@@ -1,0 +1,5 @@
+Chart.js v4.5.1 — MIT License
+https://www.chartjs.org/
+https://github.com/chartjs/Chart.js
+
+Bundled as assets/chart.umd.min.js (local only; not loaded from a CDN).

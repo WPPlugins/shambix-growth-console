@@ -1,0 +1,877 @@
+<?php
+/** Builds the dashboard DATA object from the raw pulls (port of generate_dashboard.py). */
+defined( 'ABSPATH' ) || exit;
+
+class SHAMGRCO_Builder {
+	private $rx = array();
+	private $page2hub = array();
+	/** @var bool Product money paths (shop or Woo catalog): Woo URLs count as service even when unmapped. */
+	private $is_shop = false;
+	/** @var bool True shop with cart: purchase KPIs. False for services and catalog-mode. */
+	private $is_purchase = false;
+
+	private static function iso_week( $ds ) {
+		return ( new DateTimeImmutable( $ds ) )->format( 'o-\WW' );
+	}
+
+	/** Monday (Y-m-d) of the ISO week that contains $ds. */
+	private static function iso_week_monday( $ds ) {
+		$d   = new DateTimeImmutable( (string) $ds );
+		$dow = (int) $d->format( 'N' ); // 1=Mon … 7=Sun
+		return $d->modify( '-' . ( $dow - 1 ) . ' days' )->format( 'Y-m-d' );
+	}
+
+	public function qclass( $q ) {
+		if ( preg_match( $this->rx['brand'], $q ) ) {
+			return 'brand';
+		}
+		if ( preg_match( $this->rx['hobby'], $q ) ) {
+			return 'hobby';
+		}
+		if ( preg_match( $this->rx['buyer'], $q ) ) {
+			return 'buyer';
+		}
+		return 'other';
+	}
+
+	/**
+	 * Woo / shop money URL heuristic (product categories, PDPs, shop base).
+	 * Includes common localized bases (IT: categoria-prodotto / prodotto / negozio).
+	 *
+	 * @param string $pk path_key-normalized path
+	 * @return bool
+	 */
+	public static function is_shop_money_path( $pk ) {
+		$pk = (string) $pk;
+		if ( '' === $pk || '/' === $pk ) {
+			return false;
+		}
+		foreach ( array( '/product-category/', '/categoria-prodotto/' ) as $seg ) {
+			if ( false !== strpos( $pk, $seg ) ) {
+				return true;
+			}
+		}
+		foreach ( array( '/product/', '/prodotto/' ) as $prefix ) {
+			if ( 0 === strpos( $pk, $prefix ) ) {
+				return true;
+			}
+		}
+		foreach ( array( '/shop/', '/negozio/' ) as $base ) {
+			if ( $pk === $base || 0 === strpos( $pk, $base ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Hub key for a page path (path_key exact, then longest non-root prefix).
+	 *
+	 * @param string $page
+	 * @return string Empty when unmapped.
+	 */
+	public function hub_for( $page ) {
+		$pk = SHAMGRCO_Collector::path_key( $page );
+		if ( isset( $this->page2hub[ $pk ] ) ) {
+			return $this->page2hub[ $pk ];
+		}
+		$best     = '';
+		$best_len = 0;
+		foreach ( $this->page2hub as $hub_path => $hub_key ) {
+			if ( '/' === $hub_path ) {
+				continue;
+			}
+			$len = strlen( $hub_path );
+			if ( $len <= $best_len ) {
+				continue;
+			}
+			if ( 0 === strpos( $pk, $hub_path ) ) {
+				$best     = $hub_key;
+				$best_len = $len;
+			}
+		}
+		return $best;
+	}
+
+	public function pclass( $p ) {
+		$hub = $this->hub_for( $p );
+		if ( $hub ) {
+			return 'home' !== $hub ? 'service' : 'home';
+		}
+		$pk = SHAMGRCO_Collector::path_key( $p );
+		if ( 0 === strpos( $pk, '/category/' ) || 0 === strpos( $pk, '/blog/' ) || 0 === strpos( $pk, '/it/blog/' ) ) {
+			return 'archive';
+		}
+		if ( $this->is_shop && self::is_shop_money_path( $pk ) ) {
+			return 'service';
+		}
+		return 'blog';
+	}
+
+	private static function num( $x ) {
+		return is_numeric( $x ) ? (float) $x : 0.0;
+	}
+
+	/**
+	 * Count matching GA4 events from rows [eventName, eventCount, ...].
+	 * Pass $present=true when the report key exists (empty list = 0).
+	 * Exact event-name match (Settings outcomes / seeds).
+	 *
+	 * @param array $rows
+	 * @param bool  $present
+	 * @param array $needles Exact event names.
+	 * @return array{n:int|null,has:bool}
+	 */
+	private static function events_count( $rows, $present, $needles ) {
+		if ( ! $present ) {
+			return array( 'n' => null, 'has' => false );
+		}
+		$n = 0;
+		foreach ( (array) $rows as $r ) {
+			if ( ! is_array( $r ) || empty( $r[0] ) ) {
+				continue;
+			}
+			if ( self::event_name_matches( $r[0], $needles ) ) {
+				$n += (int) self::num( isset( $r[1] ) ? $r[1] : 0 );
+			}
+		}
+		return array( 'n' => $n, 'has' => true );
+	}
+
+	/**
+	 * Exact event name membership (Plan_Util sanitize + in_list).
+	 *
+	 * @param string $name
+	 * @param array  $needles
+	 * @return bool
+	 */
+	private static function event_name_matches( $name, $needles ) {
+		if ( class_exists( 'SHAMGRCO_Plan_Util' ) ) {
+			return SHAMGRCO_Plan_Util::ga4_event_name_in_list( $name, $needles );
+		}
+		$n = strtolower( (string) $name );
+		foreach ( (array) $needles as $x ) {
+			if ( $n === strtolower( (string) $x ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Lowercase eventName => total count from GA rows [eventName, eventCount, ...].
+	 *
+	 * @param array $rows
+	 * @return array<string,int>
+	 */
+	private static function ga_event_count_map( $rows ) {
+		$map = array();
+		foreach ( (array) $rows as $r ) {
+			if ( ! is_array( $r ) || empty( $r[0] ) ) {
+				continue;
+			}
+			// Match Plan_Util::sanitize_kpi_event_names charset so exclusion filters align.
+			$name = preg_replace( '/[^a-z0-9_]/', '', strtolower( (string) $r[0] ) );
+			if ( '' === $name ) {
+				continue;
+			}
+			$map[ $name ] = ( isset( $map[ $name ] ) ? (int) $map[ $name ] : 0 ) + (int) self::num( isset( $r[1] ) ? $r[1] : 0 );
+		}
+		return $map;
+	}
+
+	/**
+	 * Lead/purchase GA4 rows with page + date for KPI exclusion detail matching.
+	 *
+	 * @param array $rows     Raw GA rows.
+	 * @param array $needles  Outcome event needles.
+	 * @return array<int,array<int,mixed>>
+	 */
+	private static function filter_lead_event_detail( $rows, $needles ) {
+		$out = array();
+		foreach ( (array) $rows as $r ) {
+			if ( ! is_array( $r ) || count( $r ) < 4 ) {
+				continue;
+			}
+			if ( ! self::event_name_matches( isset( $r[0] ) ? $r[0] : '', $needles ) ) {
+				continue;
+			}
+			$out[] = $r;
+		}
+		return $out;
+	}
+
+	/** @return array|WP_Error */
+	public function build() {
+		$D = SHAMGRCO_Store::get( 'kpi_data' );
+		if ( ! $D || empty( $D['gsc_daily'] ) ) {
+			return new WP_Error( 'shamgrco_nodata', 'No Search Console data yet: run a refresh first.' );
+		}
+		$KW  = SHAMGRCO_Store::get( 'kw_research', array() );
+		$AUD = SHAMGRCO_Store::get( 'site_audit', array() );
+		foreach ( array( 'brand', 'hobby', 'buyer' ) as $k ) {
+			$this->rx[ $k ] = SHAMGRCO_Settings::rx( $k );
+		}
+		$site_kind        = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::site_kind() : 'services';
+		$catalog_mode     = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::catalog_mode() : false;
+		$this->is_shop    = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::is_product_site() : ( 'shop' === $site_kind );
+		$this->is_purchase = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::is_purchase_site() : ( 'shop' === $site_kind );
+		$HUBS = $D['hubs'];
+		foreach ( $HUBS as $k => $h ) {
+			foreach ( array( 'en', 'it', 'legacy' ) as $t ) {
+				foreach ( (array) $h[ $t ] as $u ) {
+					$this->page2hub[ SHAMGRCO_Collector::path_key( $u ) ] = $k;
+				}
+			}
+		}
+		$today = SHAMGRCO_Collector::today();
+
+		/* ---------------- time series (finalized GSC days only; skip incomplete / partial trailing buckets) */
+		$daily = is_array( $D['gsc_daily'] ) ? $D['gsc_daily'] : array();
+		// Cap at range ends (d(3) at pull) so older pulls that used dataState=all cannot dip charts.
+		$final_end = null;
+		if ( ! empty( $D['ranges']['last90'][1] ) ) {
+			$final_end = (string) $D['ranges']['last90'][1];
+		} elseif ( ! empty( $D['ranges']['last28'][1] ) ) {
+			$final_end = (string) $D['ranges']['last28'][1];
+		}
+		if ( $final_end ) {
+			$daily = array_values(
+				array_filter(
+					$daily,
+					static function ( $r ) use ( $final_end ) {
+						return is_array( $r ) && isset( $r['d'] ) && (string) $r['d'] <= $final_end;
+					}
+				)
+			);
+		}
+		$wk = array();
+		foreach ( $daily as $r ) {
+			$k = self::iso_week( $r['d'] );
+			if ( ! isset( $wk[ $k ] ) ) {
+				$wk[ $k ] = array( 'w' => $k, 'start' => self::iso_week_monday( $r['d'] ), 'c' => 0, 'i' => 0, 'pw' => 0.0 );
+			}
+			$wk[ $k ]['c']  += $r['c'];
+			$wk[ $k ]['i']  += $r['i'];
+			$wk[ $k ]['pw'] += $r['p'] * $r['i'];
+		}
+		$weekly = array();
+		foreach ( $wk as $v ) {
+			$weekly[] = array( 'w' => $v['w'], 'start' => $v['start'], 'c' => $v['c'], 'i' => $v['i'], 'p' => $v['i'] ? round( $v['pw'] / $v['i'], 1 ) : null );
+		}
+		// Drop in-progress calendar weeks (fewer days → misleading chart dip).
+		while ( $weekly ) {
+			$last = $weekly[ count( $weekly ) - 1 ];
+			$days_open = (int) $today->diff( new DateTimeImmutable( $last['start'], wp_timezone() ) )->days;
+			if ( $days_open < 7 ) {
+				array_pop( $weekly );
+				continue;
+			}
+			break;
+		}
+		$monthly = array();
+		foreach ( $daily as $r ) {
+			$m = substr( $r['d'], 0, 7 );
+			if ( ! isset( $monthly[ $m ] ) ) {
+				$monthly[ $m ] = array( 'm' => $m, 'c' => 0, 'i' => 0 );
+			}
+			$monthly[ $m ]['c'] += $r['c'];
+			$monthly[ $m ]['i'] += $r['i'];
+		}
+		$EVENTS = array();
+		foreach ( SHAMGRCO_Settings::dated_lines( 'milestones' ) as $e ) {
+			$EVENTS[] = array( 'd' => $e[0], 'label' => $e[1] );
+		}
+		usort( $EVENTS, function ( $a, $b ) { return strcmp( $a['d'], $b['d'] ); } );
+
+		$svc_daily = isset( $D['gsc_svc_daily'] ) && is_array( $D['gsc_svc_daily'] ) ? $D['gsc_svc_daily'] : array();
+		if ( $final_end ) {
+			$svc_daily = array_values(
+				array_filter(
+					$svc_daily,
+					static function ( $r ) use ( $final_end ) {
+						return is_array( $r ) && isset( $r['d'] ) && (string) $r['d'] <= $final_end;
+					}
+				)
+			);
+		}
+		$hub_week   = array();
+		$weeks_axis = array();
+		foreach ( $svc_daily as $r ) {
+			$w = self::iso_week( $r['d'] );
+			$hub_key = $this->hub_for( $r['page'] );
+			$h = $hub_key ? $hub_key : '?';
+			$hub_week[ $h ][ $w ] = ( isset( $hub_week[ $h ][ $w ] ) ? $hub_week[ $h ][ $w ] : 0 ) + $r['i'];
+			$weeks_axis[ $w ] = true;
+		}
+		$weeks_axis = array_keys( $weeks_axis );
+		sort( $weeks_axis );
+		// Keep hub chart weeks aligned with complete weekly buckets only.
+		$complete_weeks = array();
+		foreach ( $weekly as $wr ) {
+			if ( ! empty( $wr['w'] ) ) {
+				$complete_weeks[ $wr['w'] ] = true;
+			}
+		}
+		if ( $complete_weeks ) {
+			$weeks_axis = array_values(
+				array_filter(
+					$weeks_axis,
+					static function ( $w ) use ( $complete_weeks ) {
+						return isset( $complete_weeks[ $w ] );
+					}
+				)
+			);
+		}
+		$hub_series = array();
+		foreach ( $HUBS as $h => $_ ) {
+			$hub_series[ $h ] = array_map( function ( $w ) use ( $hub_week, $h ) { return isset( $hub_week[ $h ][ $w ] ) ? $hub_week[ $h ][ $w ] : 0; }, $weeks_axis );
+		}
+		$last_day = $daily ? $daily[ count( $daily ) - 1 ]['d'] : $D['generated'];
+		$CHANGE   = SHAMGRCO_Settings::get( 'change_date' );
+		if ( ! $CHANGE ) {
+			$CHANGE = $EVENTS ? $EVENTS[ count( $EVENTS ) - 1 ]['d'] : $D['ranges']['last28'][0];
+		}
+		$avg_daily = function ( $rows, $a, $b ) use ( $daily ) {
+			$days = array();
+			foreach ( $daily as $r ) {
+				if ( $r['d'] >= $a && $r['d'] <= $b ) {
+					$days[ $r['d'] ] = 1;
+				}
+			}
+			$n = max( 1, count( $days ) );
+			$s = 0;
+			foreach ( $rows as $r ) {
+				if ( $r['d'] >= $a && $r['d'] <= $b ) {
+					$s += $r['i'];
+				}
+			}
+			return $s / $n;
+		};
+		$pre_a      = ( new DateTimeImmutable( $CHANGE ) )->modify( '-28 days' )->format( 'Y-m-d' );
+		$change_cmp = array(
+			'change'    => $CHANGE,
+			'pre'       => round( $avg_daily( $svc_daily, $pre_a, $CHANGE ), 1 ),
+			'post'      => round( $avg_daily( $svc_daily, $CHANGE, $last_day ), 1 ),
+			'post_days' => max( 0, (int) round( ( strtotime( $last_day ) - strtotime( $CHANGE ) ) / DAY_IN_SECONDS ) ),
+			'last_day'  => $last_day,
+		);
+
+		/* ---------------- queries */
+		$enrich = function ( $rows ) {
+			return array_map( function ( $r ) { $r['cls'] = $this->qclass( $r['q'] ); return $r; }, (array) $rows );
+		};
+		$Q90  = $enrich( isset( $D['gsc_queries_l90'] ) ? $D['gsc_queries_l90'] : array() );
+		$Q28  = $enrich( isset( $D['gsc_queries_l28'] ) ? $D['gsc_queries_l28'] : array() );
+		$QP28 = $enrich( isset( $D['gsc_queries_p28'] ) ? $D['gsc_queries_p28'] : array() );
+		$sum_by = function ( $rows ) {
+			$o = array();
+			foreach ( array( 'buyer', 'other', 'hobby', 'brand' ) as $c ) {
+				$o[ $c ] = array( 'c' => 0, 'i' => 0 );
+			}
+			foreach ( $rows as $r ) {
+				$o[ $r['cls'] ]['c'] += $r['c'];
+				$o[ $r['cls'] ]['i'] += $r['i'];
+			}
+			return $o;
+		};
+		$mix90  = $sum_by( $Q90 );
+		$mix28  = $sum_by( $Q28 );
+		$mixp28 = $sum_by( $QP28 );
+		$pmap28 = array();
+		foreach ( $QP28 as $r ) {
+			$pmap28[ $r['q'] ] = $r;
+		}
+		$movers = array();
+		foreach ( $Q28 as $r ) {
+			if ( in_array( $r['cls'], array( 'buyer', 'other' ), true ) && $r['i'] >= 5 ) {
+				$prev     = isset( $pmap28[ $r['q'] ] ) ? $pmap28[ $r['q'] ] : null;
+				$movers[] = array( 'q' => $r['q'], 'cls' => $r['cls'], 'i' => $r['i'], 'p' => $r['p'], 'pi' => $prev ? $prev['i'] : 0, 'pp' => $prev ? $prev['p'] : null );
+			}
+		}
+		usort( $movers, function ( $a, $b ) { return ( $b['i'] - $b['pi'] ) <=> ( $a['i'] - $a['pi'] ); } );
+		$PQ        = isset( $D['gsc_page_query_l90'] ) ? $D['gsc_page_query_l90'] : array();
+		$best_page = array();
+		$pq_by_page = array();
+		foreach ( $PQ as $r ) {
+			if ( ! isset( $best_page[ $r['q'] ] ) || $r['i'] > $best_page[ $r['q'] ]['i'] ) {
+				$best_page[ $r['q'] ] = $r;
+			}
+			$pq_by_page[ SHAMGRCO_Collector::path_key( $r['page'] ) ][] = $r;
+		}
+		$striking = array();
+		foreach ( $Q90 as $r ) {
+			// Floor ~15 impr (was 3): low-impr pos 4–30 noise should not drive "fast win" tasks.
+			if ( 'buyer' !== $r['cls'] || $r['p'] < 3.5 || $r['p'] > 30 || $r['i'] < 15 ) {
+				continue;
+			}
+			$bp         = isset( $best_page[ $r['q'] ] ) ? $best_page[ $r['q'] ] : array();
+			$page       = isset( $bp['page'] ) ? $bp['page'] : '?';
+			$page_key   = isset( $bp['page'] ) ? $bp['page'] : '';
+			$striking[] = array( 'q' => $r['q'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'], 'page' => $page, 'pcls' => $this->pclass( $page_key ), 'hub' => $this->hub_for( $page_key ) );
+		}
+		usort( $striking, function ( $a, $b ) { return $b['i'] <=> $a['i']; } );
+		$conversational = array();
+		foreach ( $striking as $s ) {
+			$n = count( preg_split( '/\s+/u', trim( $s['q'] ) ) );
+			if ( $n >= 7 ) {
+				$s['words']       = $n;
+				$conversational[] = $s;
+			}
+		}
+
+		/* ---------------- pages */
+		$pages = array();
+		$p90   = array();
+		foreach ( isset( $D['gsc_pages_p90'] ) ? $D['gsc_pages_p90'] : array() as $r ) {
+			$p90[ $r['page'] ] = $r;
+		}
+		foreach ( isset( $D['gsc_pages_l90'] ) ? $D['gsc_pages_l90'] : array() as $r ) {
+			$pk  = SHAMGRCO_Collector::path_key( $r['page'] );
+			$qs  = isset( $pq_by_page[ $pk ] ) ? $pq_by_page[ $pk ] : array();
+			$top = '';
+			$ti  = -1;
+			foreach ( $qs as $x ) {
+				if ( 'brand' !== $this->qclass( $x['q'] ) && $x['i'] > $ti ) {
+					$ti  = $x['i'];
+					$top = $x['q'];
+				}
+			}
+			$pr      = isset( $p90[ $r['page'] ] ) ? $p90[ $r['page'] ] : null;
+			$pages[] = array(
+				'page' => $r['page'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'], 'pc' => $pr ? $pr['c'] : 0, 'pi' => $pr ? $pr['i'] : 0,
+				'cls' => $this->pclass( $r['page'] ), 'hub' => $this->hub_for( $r['page'] ), 'top' => $top,
+				'hobby' => (bool) preg_match( $this->rx['hobby'], $r['page'] . ' ' . $top ),
+			);
+		}
+		usort( $pages, function ( $a, $b ) { return $b['i'] <=> $a['i']; } );
+		$page_idx = array();
+		foreach ( $pages as $p ) {
+			$page_idx[ SHAMGRCO_Collector::path_key( $p['page'] ) ] = $p;
+		}
+
+		/* ---------------- hubs */
+		$insp = array();
+		foreach ( isset( $D['url_inspection'] ) ? $D['url_inspection'] : array() as $x ) {
+			$insp[ $x['page'] ] = $x;
+		}
+		$aud = array();
+		foreach ( isset( $AUD['pages'] ) ? $AUD['pages'] : array() as $x ) {
+			$aud[ $x['page'] ] = $x;
+		}
+		$hubs_out = array();
+		foreach ( $HUBS as $k => $h ) {
+			$side_urls = array();
+			foreach ( array( 'en', 'it' ) as $side ) {
+				foreach ( (array) ( isset( $h[ $side ] ) ? $h[ $side ] : array() ) as $u ) {
+					$side_urls[] = array( 'u' => $u, 'side' => $side );
+				}
+			}
+			$urls = array_column( $side_urls, 'u' );
+			$i    = 0;
+			$li   = 0;
+			$c    = 0;
+			foreach ( $urls as $u ) {
+				$uk = SHAMGRCO_Collector::path_key( $u );
+				if ( isset( $page_idx[ $uk ] ) ) {
+					$i += $page_idx[ $uk ]['i'];
+					$c += $page_idx[ $uk ]['c'];
+				}
+			}
+			foreach ( (array) $h['legacy'] as $u ) {
+				$uk = SHAMGRCO_Collector::path_key( $u );
+				if ( isset( $page_idx[ $uk ] ) ) {
+					$li += $page_idx[ $uk ]['i'];
+					$c  += $page_idx[ $uk ]['c'];
+				}
+			}
+			$qs = array();
+			foreach ( array_merge( $urls, (array) $h['legacy'] ) as $u ) {
+				$uk = SHAMGRCO_Collector::path_key( $u );
+				if ( isset( $pq_by_page[ $uk ] ) ) {
+					$qs = array_merge( $qs, $pq_by_page[ $uk ] );
+				}
+			}
+			$brand_i = 0;
+			$nb      = array();
+			foreach ( $qs as $x ) {
+				if ( 'brand' === $this->qclass( $x['q'] ) ) {
+					$brand_i += $x['i'];
+				} else {
+					$nb[] = $x;
+				}
+			}
+			usort( $nb, function ( $a, $b ) { return $b['i'] <=> $a['i']; } );
+			$u_out = array();
+			foreach ( $side_urls as $row ) {
+				$u    = $row['u'];
+				$side = $row['side'];
+				$uk   = SHAMGRCO_Collector::path_key( $u );
+				$lc   = class_exists( 'SHAMGRCO_Wizard' )
+					? SHAMGRCO_Wizard::path_lang_code( $u, $side )
+					: ( ( 0 === strpos( $uk, '/it/' ) ) ? 'it' : 'en' );
+				$u_out[] = array(
+					'page' => $u, 'lang' => strtoupper( $lc ),
+					'i' => isset( $page_idx[ $uk ] ) ? $page_idx[ $uk ]['i'] : 0, 'c' => isset( $page_idx[ $uk ] ) ? $page_idx[ $uk ]['c'] : 0,
+					'p' => isset( $page_idx[ $uk ] ) ? $page_idx[ $uk ]['p'] : null,
+					'insp' => isset( $insp[ $u ] ) ? $insp[ $u ] : ( isset( $insp[ $uk ] ) ? $insp[ $uk ] : new stdClass() ),
+					'audit' => isset( $aud[ $u ] ) ? $aud[ $u ] : ( isset( $aud[ $uk ] ) ? $aud[ $uk ] : new stdClass() ),
+				);
+			}
+			$hubs_out[] = array(
+				'key' => $k, 'label' => $h['label'], 'urls' => $u_out, 'i' => $i, 'legacy_i' => $li, 'c' => $c,
+				'brand_i' => $brand_i, 'nonbrand_i' => array_sum( array_column( $nb, 'i' ) ),
+				'nonbrand' => array_map( function ( $x ) { return array( 'q' => $x['q'], 'i' => $x['i'], 'p' => $x['p'], 'page' => $x['page'] ); }, array_slice( $nb, 0, 8 ) ),
+				'series' => isset( $hub_series[ $k ] ) ? $hub_series[ $k ] : array(),
+			);
+		}
+
+		/* ---------------- GA4 + data quality */
+		$ga  = isset( $D['ga4'] ) ? $D['ga4'] : array();
+		$src = array();
+		foreach ( isset( $ga['sources'] ) ? $ga['sources'] : array() as $r ) {
+			$src[] = array( 'src' => $r[0], 'med' => $r[1], 's' => (int) self::num( $r[2] ), 'e' => (int) self::num( $r[3] ), 'dur' => (int) round( self::num( $r[4] ) ) );
+		}
+		$tot_sess = max( 1, array_sum( array_column( $src, 's' ) ) );
+		$spam     = array_values( array_filter( $src, function ( $s ) use ( $tot_sess ) { return 'referral' === $s['med'] && $s['s'] >= 30 && $s['s'] / $tot_sess > 0.2; } ) );
+		$spam_s   = array_sum( array_column( $spam, 's' ) );
+		$channels = array();
+		foreach ( isset( $ga['channels'] ) ? $ga['channels'] : array() as $r ) {
+			$ch = array( 'ch' => $r[0], 's' => (int) self::num( $r[1] ), 'e' => (int) self::num( $r[2] ), 'k' => (int) self::num( $r[3] ) );
+			if ( 'Referral' === $ch['ch'] ) {
+				$ch['spam'] = $spam_s;
+			}
+			$channels[] = $ch;
+		}
+		$events = array();
+		foreach ( isset( $ga['events'] ) ? $ga['events'] : array() as $r ) {
+			$events[] = array( 'ev' => $r[0], 'n' => (int) self::num( $r[1] ), 'k' => (int) self::num( $r[2] ) );
+		}
+		$is_shop     = $this->is_shop;
+		$is_purchase = $this->is_purchase;
+		// Active list already applies seed fallback minus suppressed (do not re-seed here).
+		$out_needles   = class_exists( 'SHAMGRCO_Settings' )
+			? SHAMGRCO_Settings::ga4_outcome_events_active()
+			: ( class_exists( 'SHAMGRCO_Plan_Util' )
+				? ( $is_purchase ? SHAMGRCO_Plan_Util::ga4_seed_purchases() : SHAMGRCO_Plan_Util::ga4_seed_leads() )
+				: array() );
+		$outcome_leads = class_exists( 'SHAMGRCO_Settings' )
+			? SHAMGRCO_Settings::ga4_outcome_event_names( 'leads' )
+			: array();
+		$outcome_purch = class_exists( 'SHAMGRCO_Settings' )
+			? SHAMGRCO_Settings::ga4_outcome_event_names( 'purchases' )
+			: array();
+		if ( ! $outcome_leads && class_exists( 'SHAMGRCO_Plan_Util' ) ) {
+			$outcome_leads = SHAMGRCO_Plan_Util::ga4_seed_leads();
+		}
+		if ( ! $outcome_purch && class_exists( 'SHAMGRCO_Plan_Util' ) ) {
+			$outcome_purch = SHAMGRCO_Plan_Util::ga4_seed_purchases();
+		}
+		$platform_events = class_exists( 'SHAMGRCO_Plan_Util' )
+			? array_keys( SHAMGRCO_Plan_Util::ga4_platform_events() )
+			: array();
+		$leads_90 = 0;
+		foreach ( $events as $e ) {
+			if ( self::event_name_matches( $e['ev'], $out_needles ) ) {
+				$leads_90 += $e['n'];
+			}
+		}
+		$lead_90 = array_values( array_filter( isset( $ga['lead_events'] ) ? $ga['lead_events'] : array(), function ( $r ) use ( $out_needles ) {
+			return self::event_name_matches( isset( $r[0] ) ? $r[0] : '', $out_needles );
+		} ) );
+		$landing  = array();
+		foreach ( isset( $ga['landing'] ) ? $ga['landing'] : array() as $r ) {
+			if ( 'Referral' === $r[1] && $spam ) {
+				continue;
+			}
+			$landing[] = array( 'lp' => explode( '?', $r[0] )[0], 'ch' => $r[1], 's' => (int) self::num( $r[2] ), 'e' => (int) self::num( $r[3] ), 'k' => (int) self::num( $r[4] ) );
+		}
+		$landing   = array_slice( $landing, 0, 40 );
+		$countries = array();
+		foreach ( isset( $ga['countries'] ) ? $ga['countries'] : array() as $r ) {
+			$countries[] = array( 'c' => $r[0], 's' => (int) self::num( $r[1] ), 'e' => (int) self::num( $r[2] ) );
+		}
+		$ga_errors = array();
+		foreach ( $ga as $k => $v ) {
+			if ( is_string( $v ) ) {
+				$ga_errors[] = $k . ': ' . $v;
+			}
+		}
+
+		/* ---------------- KPIs */
+		$L28   = $D['ranges']['last28'];
+		$PR28  = $D['ranges']['prev28'];
+		$svc28 = 0;
+		$svcp28 = 0;
+		foreach ( $svc_daily as $r ) {
+			$h = $this->hub_for( $r['page'] );
+			if ( 'home' === $h ) {
+				continue;
+			}
+			if ( $r['d'] >= $L28[0] && $r['d'] <= $L28[1] ) {
+				$svc28 += $r['i'];
+			}
+			if ( $r['d'] >= $PR28[0] && $r['d'] <= $PR28[1] ) {
+				$svcp28 += $r['i'];
+			}
+		}
+		$has_ga  = ! empty( $src ) || ! empty( $ga['sources_l28'] );
+		$out_l28 = self::events_count( isset( $ga['events_l28'] ) ? $ga['events_l28'] : array(), array_key_exists( 'events_l28', $ga ), $out_needles );
+		$out_p28 = self::events_count( isset( $ga['events_p28'] ) ? $ga['events_p28'] : array(), array_key_exists( 'events_p28', $ga ), $out_needles );
+		// Owner test exclusions (Profiles kpi_adjustments): subtract when date range overlaps each window.
+		$kpi_adj_rows = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::get_kpi_adjustments() : array();
+		$kpi_adj_kind = $is_purchase ? 'purchases' : 'leads';
+		$sub_l28      = 0;
+		$sub_p28      = 0;
+		$sub_90       = 0;
+		$sub_card     = 0;
+		if ( $kpi_adj_rows && class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$map_l28    = self::ga_event_count_map( isset( $ga['events_l28'] ) ? $ga['events_l28'] : array() );
+			$map_p28    = self::ga_event_count_map( isset( $ga['events_p28'] ) ? $ga['events_p28'] : array() );
+			$map_90     = self::ga_event_count_map( isset( $ga['events'] ) ? $ga['events'] : array() );
+			$detail_l28 = self::filter_lead_event_detail( isset( $ga['lead_events_l28'] ) ? $ga['lead_events_l28'] : array(), $out_needles );
+			$detail_p28 = self::filter_lead_event_detail( isset( $ga['lead_events_p28'] ) ? $ga['lead_events_p28'] : array(), $out_needles );
+			$detail_90  = self::filter_lead_event_detail( isset( $ga['lead_events'] ) ? $ga['lead_events'] : array(), $out_needles );
+			$sub_l28    = SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $L28[0], $L28[1], $kpi_adj_rows, $map_l28, $detail_l28 );
+			$sub_p28    = SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $PR28[0], $PR28[1], $kpi_adj_rows, $map_p28, $detail_p28 );
+			$L90     = isset( $D['ranges']['last90'] ) && is_array( $D['ranges']['last90'] ) ? $D['ranges']['last90'] : null;
+			if ( $L90 && isset( $L90[0], $L90[1] ) ) {
+				$sub_90 = SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $L90[0], $L90[1], $kpi_adj_rows, $map_90, $detail_90 );
+			}
+			if ( $sub_90 > 0 ) {
+				$leads_90 = max( 0, (int) $leads_90 - $sub_90 );
+			}
+		}
+		if ( $out_l28['has'] ) {
+			$kpi_leads_v = max( 0, (int) $out_l28['n'] - $sub_l28 );
+			$sub_card    = $sub_l28;
+		} elseif ( $has_ga ) {
+			$kpi_leads_v = $leads_90; // already 90d-adjusted
+			$sub_card    = $sub_90;
+		} else {
+			$kpi_leads_v = null;
+		}
+		$kpi_leads_prev = $out_p28['has'] ? max( 0, (int) $out_p28['n'] - $sub_p28 ) : null;
+		$w16            = array_slice( $weekly, -16 );
+		$week_keys      = array_values( array_filter( array_column( $w16, 'w' ) ) );
+		// Weekly sparks for buyer / money-page KPIs (same complete-week axis as clicks/impr).
+		$svc_wk = array();
+		foreach ( $svc_daily as $r ) {
+			// Match KPI: skip home hub; keep unmapped money URLs (empty hub key).
+			if ( 'home' === $this->hub_for( $r['page'] ) ) {
+				continue;
+			}
+			$wk = self::iso_week( $r['d'] );
+			$svc_wk[ $wk ] = ( isset( $svc_wk[ $wk ] ) ? $svc_wk[ $wk ] : 0 ) + (int) $r['i'];
+		}
+		$svc_spark = array();
+		if ( $week_keys && ( $svc_wk || $svc28 > 0 ) ) {
+			foreach ( $week_keys as $wk ) {
+				$svc_spark[] = isset( $svc_wk[ $wk ] ) ? (int) $svc_wk[ $wk ] : 0;
+			}
+		}
+		$buyer_daily = isset( $D['gsc_buyer_daily'] ) && is_array( $D['gsc_buyer_daily'] ) ? $D['gsc_buyer_daily'] : array();
+		if ( $final_end ) {
+			$buyer_daily = array_values(
+				array_filter(
+					$buyer_daily,
+					static function ( $r ) use ( $final_end ) {
+						return is_array( $r ) && isset( $r['d'] ) && (string) $r['d'] <= $final_end;
+					}
+				)
+			);
+		}
+		$buyer_wk = array();
+		foreach ( $buyer_daily as $r ) {
+			$wk = self::iso_week( $r['d'] );
+			$buyer_wk[ $wk ] = ( isset( $buyer_wk[ $wk ] ) ? $buyer_wk[ $wk ] : 0 ) + (int) $r['i'];
+		}
+		$buyer_spark = array();
+		if ( $week_keys && $buyer_wk ) {
+			foreach ( $week_keys as $wk ) {
+				$buyer_spark[] = isset( $buyer_wk[ $wk ] ) ? (int) $buyer_wk[ $wk ] : 0;
+			}
+		} elseif ( $week_keys && ! empty( $mix28['buyer']['i'] ) && ! empty( $D['gsc_last28']['impr'] ) ) {
+			// No buyer-daily pull yet (or GSC filter failed): shape from site weekly impr × L28 buyer share.
+			$share = min( 1.0, max( 0.0, (float) $mix28['buyer']['i'] / max( 1, (int) $D['gsc_last28']['impr'] ) ) );
+			foreach ( $w16 as $wr ) {
+				$buyer_spark[] = (int) round( ( isset( $wr['i'] ) ? (float) $wr['i'] : 0.0 ) * $share );
+			}
+		}
+		$svc_label      = $is_shop ? 'Product page impressions' : 'Service page impressions';
+		$out_label      = $is_purchase ? 'Purchases' : 'Tracked leads';
+		// Fixed 5 slots; product chrome vs purchase KPIs can diverge (Woo catalog mode).
+		$kpi_buyer = array( 'id' => 'buyer', 'label' => 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $is_purchase ? 'kpi_buyer_shop' : 'kpi_buyer' );
+		if ( count( $buyer_spark ) >= 2 ) {
+			$kpi_buyer['spark'] = $buyer_spark;
+		}
+		$kpi_svc = array( 'id' => 'svc', 'label' => $svc_label, 'v' => $svc28, 'prev' => $svcp28, 'help' => $is_shop ? 'kpi_svc_shop' : 'kpi_svc' );
+		if ( count( $svc_spark ) >= 2 ) {
+			$kpi_svc['spark'] = $svc_spark;
+		}
+		$kpi_leads_card = array(
+			'id'    => 'leads',
+			'label' => $out_label,
+			'v'     => $kpi_leads_v,
+			'prev'  => $kpi_leads_prev,
+			'alarm' => null !== $kpi_leads_v && 0 === (int) $kpi_leads_v,
+			'help'  => $is_purchase ? 'kpi_leads_shop' : 'kpi_leads',
+		);
+		if ( $sub_card > 0 ) {
+			$kpi_leads_card['adj'] = (int) $sub_card;
+		}
+		$kpis           = array(
+			array( 'id' => 'clicks', 'label' => 'Organic clicks', 'v' => $D['gsc_last28']['clicks'], 'prev' => $D['gsc_prev28']['clicks'], 'spark' => array_column( $w16, 'c' ), 'help' => 'kpi_clicks' ),
+			array( 'id' => 'impr', 'label' => 'Impressions', 'v' => $D['gsc_last28']['impr'], 'prev' => $D['gsc_prev28']['impr'], 'spark' => array_column( $w16, 'i' ), 'help' => 'kpi_impr' ),
+			$kpi_buyer,
+			$kpi_svc,
+			$kpi_leads_card,
+		);
+
+		/* ---------------- rule-based verdict (fallback when there is no Claude report) */
+		$verdict = array();
+		if ( $has_ga && 0 === $leads_90 && ! $lead_90 ) {
+			if ( $is_purchase ) {
+				$verdict[] = array( 'crit', 'Zero purchases: no configured GA4 purchase outcome events in 90 days (Settings → GA4 purchase events). Send a test purchase (or add-to-cart) to confirm tracking, then treat it as a traffic-quality problem.' );
+			} elseif ( $catalog_mode ) {
+				$verdict[] = array( 'crit', 'Zero leads: no configured GA4 lead outcome events in 90 days (Settings → GA4 lead events). This site is Woo catalog mode (no cart sales), so missing purchases are expected. Confirm lead/inquiry tracking with one test submission, then treat it as a traffic-quality problem.' );
+			} else {
+				$verdict[] = array( 'crit', 'Zero leads: no configured GA4 lead outcome events in 90 days (Settings → GA4 lead events). Send one test submission to confirm tracking works, then treat it as a traffic-quality problem.' );
+			}
+		}
+		if ( $spam_s ) {
+			$verdict[] = array( 'crit', $spam_s . ' of ' . $tot_sess . ' GA4 sessions (' . round( $spam_s / $tot_sess * 100 ) . '%) are referral spam from ' . implode( ', ', array_column( $spam, 'src' ) ) . '. Filter it out.' );
+		}
+		$mix_total   = max( 1, array_sum( array_column( $mix90, 'i' ) ) );
+		$share_buyer = round( $mix90['buyer']['i'] / $mix_total * 100, 1 );
+		$verdict[]   = array( $share_buyer < 25 ? 'warn' : 'info', 'Only ' . $share_buyer . '% of search impressions (90d) come from buyer-intent queries.' );
+		if ( $change_cmp['post_days'] < 21 && $change_cmp['post_days'] >= 0 ) {
+			$verdict[] = array( 'info', 'The ' . $CHANGE . ' change has ' . $change_cmp['post_days'] . ' days of data. Ranking effects of structural changes need 4 to 8 weeks.' );
+		}
+		if ( $striking ) {
+			$ex = $striking[0];
+			foreach ( $striking as $s ) {
+				$money = in_array( $s['pcls'], array( 'service', 'home' ), true );
+				$clk   = (int) $s['c'] > 0;
+				if ( $clk && $money ) {
+					$ex = $s;
+					break;
+				}
+				if ( $clk && ! ( (int) $ex['c'] > 0 ) ) {
+					$ex = $s;
+				} elseif ( $money && ! in_array( $ex['pcls'], array( 'service', 'home' ), true ) && ! ( (int) $ex['c'] > 0 ) ) {
+					$ex = $s;
+				}
+			}
+			$verdict[] = array( 'good', count( $striking ) . ' buyer queries already sit in positions 4 to 30. These are the fastest wins, e.g. "' . $ex['q'] . '" (pos ' . $ex['p'] . ' on ' . $ex['page'] . ').' );
+		}
+		if ( $svcp28 && $svc28 < $svcp28 * 0.8 ) {
+			$money_label = $is_shop ? 'Product-page' : 'Service-page';
+			$verdict[]   = array( 'warn', $money_label . ' impressions fell from ' . $svcp28 . ' to ' . $svc28 . ' (28d vs prior 28d).' );
+		}
+		$verdict = array_map( function ( $v ) { return array( 'sev' => $v[0], 'msg' => $v[1] ); }, $verdict );
+		$verdict_rules = array_values( $verdict );
+
+		/* ---------------- keyword research */
+		$kws = array();
+		foreach ( isset( $KW['keywords'] ) ? $KW['keywords'] : array() as $r ) {
+			if ( ( isset( $r['opportunity'] ) ? $r['opportunity'] : 0 ) < 4 && empty( $r['gsc_pos'] ) ) {
+				continue;
+			}
+			$kws[] = array(
+				'kw' => $r['kw'], 'lang' => $r['lang'], 'hub' => $r['hub'], 'intent' => $r['intent'], 'opp' => $r['opportunity'], 'sug' => round( $r['score'], 2 ),
+				'tr' => isset( $r['trend_rel'] ) ? $r['trend_rel'] : null,
+				'td' => class_exists( 'SHAMGRCO_Trends' ) ? SHAMGRCO_Trends::normalize_dir( isset( $r['trend_dir'] ) ? $r['trend_dir'] : null ) : ( isset( $r['trend_dir'] ) ? $r['trend_dir'] : null ),
+				'pos' => isset( $r['gsc_pos'] ) ? $r['gsc_pos'] : null,
+				'gi'  => isset( $r['gsc_impr'] ) ? (int) $r['gsc_impr'] : 0,
+				'gc'  => isset( $r['gsc_clicks'] ) ? (int) $r['gsc_clicks'] : 0,
+				'src' => isset( $r['src'] ) ? $r['src'] : '',
+			);
+		}
+		usort( $kws, function ( $a, $b ) { return $b['opp'] <=> $a['opp']; } );
+		$kws = array_slice( $kws, 0, 900 );
+
+		/* ---------------- plan + AI */
+		$ai   = SHAMGRCO_Profiles::get_ai_report();
+		$plan = SHAMGRCO_Profiles::get_plan();
+		$changelog = SHAMGRCO_Profiles::shipped_entries();
+		$verdict_src = 'Rule-based checks on this data pull';
+		if ( is_array( $ai ) && ! empty( $ai['verdict'] ) ) {
+			$verdict     = $ai['verdict'];
+			$verdict_src = 'AI (' . $ai['model'] . ') · ' . $ai['generated'];
+			if ( ! empty( $ai['incomplete'] ) ) {
+				$verdict_src .= ' · incomplete';
+			}
+		}
+
+		/* ---------------- WP live status per path (for AI digest) */
+		$path_set = array( '/' => true );
+		foreach ( $page_idx as $u => $_ ) {
+			$path_set[ $u ] = true;
+		}
+		foreach ( $HUBS as $h ) {
+			foreach ( array( 'en', 'it', 'legacy' ) as $side ) {
+				foreach ( (array) ( isset( $h[ $side ] ) ? $h[ $side ] : array() ) as $u ) {
+					if ( $u ) {
+						$path_set[ SHAMGRCO_Collector::path_key( $u ) ] = true;
+					}
+				}
+			}
+		}
+		foreach ( isset( $AUD['pages'] ) ? $AUD['pages'] : array() as $x ) {
+			if ( ! empty( $x['page'] ) ) {
+				$path_set[ $x['page'] ] = true;
+			}
+		}
+		$path_status = SHAMGRCO_Collector::path_status_map( array_keys( $path_set ) );
+
+		$lang_inv = class_exists( 'SHAMGRCO_Wizard' )
+			? SHAMGRCO_Wizard::languages_inventory()
+			: array(
+				'primary'      => 'en',
+				'codes'        => array( 'en' ),
+				'multilingual' => false,
+			);
+
+		return array(
+			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
+			'site' => isset( $D['site'] ) ? $D['site'] : SHAMGRCO_Settings::get( 'gsc_site' ), 'ga4_property' => isset( $D['ga4_property'] ) ? $D['ga4_property'] : SHAMGRCO_Settings::get( 'ga4_property' ),
+			'site_kind' => $site_kind,
+			'catalog_mode' => (bool) $catalog_mode,
+			'languages' => array(
+				'primary'      => isset( $lang_inv['primary'] ) ? $lang_inv['primary'] : 'en',
+				'codes'        => isset( $lang_inv['codes'] ) ? array_values( (array) $lang_inv['codes'] ) : array( 'en' ),
+				'multilingual' => ! empty( $lang_inv['multilingual'] ),
+			),
+			'kpis' => $kpis,
+			'kpi_adjustments' => $kpi_adj_rows,
+			'verdict' => $verdict, 'verdict_src' => $verdict_src, 'verdict_rules' => $verdict_rules,
+			'weekly' => $weekly, 'monthly' => array_values( $monthly ), 'events' => $EVENTS, 'mix90' => $mix90, 'mix28' => $mix28, 'change' => $change_cmp,
+			'weeks_axis' => $weeks_axis, 'hubs' => $hubs_out, 'striking' => array_slice( $striking, 0, 120 ), 'conversational' => array_slice( $conversational, 0, 40 ),
+			'movers' => array_slice( $movers, 0, 40 ), 'pages' => array_slice( $pages, 0, 200 ), 'channels' => $channels, 'sources' => array_slice( $src, 0, 25 ),
+			'spam' => $spam, 'events_ga' => $events, 'leads_90' => $lead_90, 'landing' => $landing, 'countries' => array_slice( $countries, 0, 15 ),
+			'outcome_events' => array(
+				'leads'     => $outcome_leads,
+				'purchases' => $outcome_purch,
+				'active'    => $out_needles,
+			),
+			'ga4_platform_events' => $platform_events,
+			'gsc_countries' => array_slice( isset( $D['gsc_country_l90'] ) ? $D['gsc_country_l90'] : array(), 0, 12 ), 'devices' => isset( $D['gsc_device_l90'] ) ? $D['gsc_device_l90'] : array(),
+			'kw' => $kws, 'kw_meta' => array(
+				'generated'         => isset( $KW['generated'] ) ? $KW['generated'] : null,
+				'trends_generated'  => SHAMGRCO_Collector::kw_trends_date( $KW ),
+				'trends_configured' => class_exists( 'SHAMGRCO_Trends' ) && SHAMGRCO_Trends::configured(),
+				'show_trends'       => ( class_exists( 'SHAMGRCO_Trends' ) && SHAMGRCO_Trends::configured() ) || (bool) SHAMGRCO_Collector::kw_trends_date( $KW ),
+				'method'            => isset( $KW['method'] ) ? $KW['method'] : null,
+				'hubs'              => isset( $KW['hubs'] ) ? $KW['hubs'] : new stdClass(),
+			),
+			// Profile geo body (no delimiters) for Keywords “local” filter; empty = hide checkbox.
+			'regex_geo' => trim( (string) SHAMGRCO_Settings::get( 'regex_geo' ) ),
+			'audit' => isset( $AUD['pages'] ) ? $AUD['pages'] : array(), 'plan' => array_values( (array) $plan ), 'changelog' => $changelog,
+			'sitemaps' => isset( $D['sitemaps'] ) ? $D['sitemaps'] : array(), 'ga_errors' => $ga_errors,
+			'path_status' => $path_status,
+			'ai' => is_array( $ai ) ? $ai : null,
+			'stats' => array( 'leads_90' => $leads_90, 'spam_s' => $spam_s, 'tot_sess' => $tot_sess, 'share_buyer' => $share_buyer, 'svc28' => $svc28, 'svcp28' => $svcp28 ),
+		);
+	}
+}

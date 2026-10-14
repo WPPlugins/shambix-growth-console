@@ -1,0 +1,1281 @@
+<?php
+/**
+ * Data collection, split into resumable steps (shared hosting kills long requests).
+ * PHP port of _kpi_pull_v2.py, _site_audit.py and _kw_research.py.
+ * Every step receives the job array by reference and a deadline (unix time); it returns true when finished.
+ */
+defined( 'ABSPATH' ) || exit;
+
+class SHAMGRCO_Collector {
+
+	/* ================================================================ helpers */
+	public static function today() {
+		return new DateTimeImmutable( 'now', wp_timezone() );
+	}
+
+	public static function d( $n ) {
+		return self::today()->modify( '-' . (int) $n . ' days' )->format( 'Y-m-d' );
+	}
+
+	public static function path( $u ) {
+		$p = preg_replace( '~^https?://[^/]+~i', '', (string) $u );
+		return '' === $p ? '/' : $p;
+	}
+
+	/**
+	 * Normalize a path for map keys / lookup: leading slash, no query/hash, trailing slash except root.
+	 *
+	 * @param string $path
+	 * @return string
+	 */
+	public static function path_key( $path ) {
+		$path = self::path( $path );
+		$path = preg_replace( '~[?#].*$~', '', $path );
+		if ( '' === $path || '/' === $path ) {
+			return '/';
+		}
+		if ( '/' !== $path[0] ) {
+			$path = '/' . $path;
+		}
+		return trailingslashit( $path );
+	}
+
+	/**
+	 * Map a URL path to WP live status for digest/AI: live|scheduled|draft|private|pending|unknown.
+	 * Home `/` is always live. Tries with and without trailing slash for url_to_postid.
+	 *
+	 * @param string $path
+	 * @return string
+	 */
+	public static function path_post_status( $path ) {
+		$key = self::path_key( $path );
+		if ( '/' === $key ) {
+			return 'live';
+		}
+		$id = url_to_postid( home_url( $key ) );
+		if ( ! $id ) {
+			$id = url_to_postid( home_url( untrailingslashit( $key ) ) );
+		}
+		if ( ! $id ) {
+			return 'unknown';
+		}
+		$st = get_post_status( $id );
+		if ( 'publish' === $st ) {
+			return 'live';
+		}
+		if ( 'future' === $st ) {
+			return 'scheduled';
+		}
+		if ( in_array( $st, array( 'draft', 'private', 'pending' ), true ) ) {
+			return $st;
+		}
+		return 'unknown';
+	}
+
+	/**
+	 * Resolve unique paths → WP admin edit URLs (keys via path_key).
+	 * Only includes paths the current user can edit. Home `/` uses the static front page when set.
+	 *
+	 * @param string[] $paths
+	 * @return array<string,string>
+	 */
+	public static function path_edit_map( $paths ) {
+		$out = array();
+		foreach ( (array) $paths as $p ) {
+			$key = self::path_key( $p );
+			if ( isset( $out[ $key ] ) ) {
+				continue;
+			}
+			$id = 0;
+			if ( '/' === $key ) {
+				if ( 'page' === get_option( 'show_on_front' ) ) {
+					$id = (int) get_option( 'page_on_front' );
+				}
+			} else {
+				$id = url_to_postid( home_url( $key ) );
+				if ( ! $id ) {
+					$id = url_to_postid( home_url( untrailingslashit( $key ) ) );
+				}
+			}
+			if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
+				continue;
+			}
+			$link = get_edit_post_link( $id, 'raw' );
+			if ( $link ) {
+				$out[ $key ] = $link;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Resolve unique paths → path_status map (keys via path_key).
+	 *
+	 * @param string[] $paths
+	 * @return array<string,string>
+	 */
+	public static function path_status_map( $paths ) {
+		$out = array();
+		foreach ( (array) $paths as $p ) {
+			$key = self::path_key( $p );
+			if ( isset( $out[ $key ] ) ) {
+				continue;
+			}
+			$out[ $key ] = self::path_post_status( $key );
+		}
+		return $out;
+	}
+
+	public static function path_if_url( $v ) {
+		return ( is_string( $v ) && preg_match( '~^https?://~i', $v ) ) ? self::path( $v ) : $v;
+	}
+
+	private static function slim( $r, $dims ) {
+		$o = array();
+		foreach ( $dims as $i => $k ) {
+			$o[ $k ] = $r['keys'][ $i ];
+		}
+		$o['c'] = (int) round( $r['clicks'] );
+		$o['i'] = (int) round( $r['impressions'] );
+		$o['p'] = round( $r['position'], 1 );
+		return $o;
+	}
+
+	private static function work() {
+		return SHAMGRCO_Store::get( 'kpi_work', array() );
+	}
+
+	private static function save_work( $w ) {
+		SHAMGRCO_Store::put( 'kpi_work', $w );
+	}
+
+	private static function fail_soft( &$job, $step, $err ) {
+		$msg = is_wp_error( $err ) ? $err->get_error_message() : (string) $err;
+		$job['warnings'][] = $step . ': ' . $msg;
+		if ( class_exists( 'SHAMGRCO_Log' ) ) {
+			$ch = 'job';
+			if ( 0 === strpos( (string) $step, 'gsc' ) ) {
+				$ch = 'gsc';
+			} elseif ( 0 === strpos( (string) $step, 'ga4' ) ) {
+				$ch = 'ga4';
+			}
+			SHAMGRCO_Log::add(
+				$ch,
+				false,
+				is_wp_error( $err ) ? $err->get_error_code() : 'warn',
+				$step . ': ' . $msg,
+				array( 'step' => $step ),
+				$msg,
+				array(
+					'method' => 'JOB',
+					'url'    => 'refresh/' . sanitize_key( (string) $step ),
+				)
+			);
+		}
+	}
+
+	/* ================================================================ KPI pull (GSC + GA4) */
+	public static function step_init( &$job ) {
+		$hubs = SHAMGRCO_Settings::hubs();
+		$slim_hubs = array();
+		foreach ( $hubs as $k => $h ) {
+			$slim_hubs[ $k ] = array( 'label' => $h['label'], 'en' => array_values( (array) $h['en'] ), 'it' => array_values( (array) $h['it'] ), 'legacy' => array_values( (array) $h['legacy'] ) );
+		}
+		$w = array(
+			'generated' => self::today()->format( 'Y-m-d' ),
+			'version'   => 2,
+			'hubs'      => $slim_hubs,
+			'site'      => SHAMGRCO_Settings::get( 'gsc_site' ),
+			'ga4_property' => SHAMGRCO_Settings::get( 'ga4_property' ),
+			'ranges'    => array(
+				// Inclusive day counts with GSC lag ending at d(3): N days → start = d(3+N-1).
+				'last28' => array( self::d( 30 ), self::d( 3 ) ),
+				'prev28' => array( self::d( 58 ), self::d( 31 ) ),
+				'last90' => array( self::d( 92 ), self::d( 3 ) ),
+				'prev90' => array( self::d( 182 ), self::d( 93 ) ),
+			),
+		);
+		self::save_work( $w );
+		return true;
+	}
+
+	public static function step_gsc_daily( &$job ) {
+		$g = new SHAMGRCO_Google();
+		$w = self::work();
+		// End at d(3) with dataState=final (gsc_query): skip GSC incomplete recent days that dip charts.
+		$r = $g->gsc_query( array( self::d( 490 ), self::d( 3 ) ), array( 'date' ) );
+		if ( is_wp_error( $r ) ) {
+			throw new Exception( esc_html( 'Search Console: ' . $r->get_error_message() ) );
+		}
+		$w['gsc_daily'] = array();
+		foreach ( $r as $x ) {
+			$w['gsc_daily'][] = array( 'd' => $x['keys'][0], 'c' => (int) round( $x['clicks'] ), 'i' => (int) round( $x['impressions'] ), 'p' => round( $x['position'], 1 ) );
+		}
+		usort( $w['gsc_daily'], function ( $a, $b ) { return strcmp( $a['d'], $b['d'] ); } );
+		foreach ( $w['ranges'] as $name => $rng ) {
+			$c = 0;
+			$i = 0;
+			foreach ( $w['gsc_daily'] as $x ) {
+				if ( $x['d'] >= $rng[0] && $x['d'] <= $rng[1] ) {
+					$c += $x['c'];
+					$i += $x['i'];
+				}
+			}
+			$w[ 'gsc_' . $name ] = array( 'clicks' => $c, 'impr' => $i );
+		}
+		self::save_work( $w );
+		return true;
+	}
+
+	/** Several GSC slices, one per call so a slow host never times out. */
+	public static function step_gsc_slices( &$job, $deadline ) {
+		$w    = self::work();
+		$R    = $w['ranges'];
+		$jobs = array(
+			array( 'gsc_queries_l90', $R['last90'], array( 'query' ), array( 'q' ), false ),
+			array( 'gsc_queries_l28', $R['last28'], array( 'query' ), array( 'q' ), false ),
+			array( 'gsc_queries_p28', $R['prev28'], array( 'query' ), array( 'q' ), false ),
+			array( 'gsc_pages_l90', $R['last90'], array( 'page' ), array( 'page' ), true ),
+			array( 'gsc_pages_p90', $R['prev90'], array( 'page' ), array( 'page' ), true ),
+			array( 'gsc_page_query_l90', $R['last90'], array( 'page', 'query' ), array( 'page', 'q' ), true ),
+			array( 'gsc_country_l90', $R['last90'], array( 'country' ), array( 'country' ), false ),
+			array( 'gsc_device_l90', $R['last90'], array( 'device' ), array( 'device' ), false ),
+		);
+		$g   = new SHAMGRCO_Google();
+		$cur = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		while ( $cur < count( $jobs ) ) {
+			list( $key, $rng, $dims, $names, $has_page ) = $jobs[ $cur ];
+			$r = $g->gsc_query( $rng, $dims );
+			if ( is_wp_error( $r ) ) {
+				self::fail_soft( $job, $key, $r );
+				$r = array();
+			}
+			$rows = array();
+			foreach ( $r as $x ) {
+				$o = self::slim( $x, $names );
+				if ( $has_page ) {
+					$o['page'] = self::path( $x['keys'][0] );
+				}
+				$rows[] = $o;
+			}
+			if ( 'gsc_country_l90' === $key ) {
+				$rows = array_slice( $rows, 0, 25 );
+			}
+			$w[ $key ] = $rows;
+			$cur++;
+			$job['cursor'] = $cur;
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		self::save_work( $w );
+		if ( $cur >= count( $jobs ) ) {
+			unset( $job['cursor'] );
+			return true;
+		}
+		return false;
+	}
+
+	public static function service_urls( $hubs ) {
+		$svc = array();
+		foreach ( $hubs as $h ) {
+			foreach ( array( 'en', 'it', 'legacy' ) as $k ) {
+				foreach ( (array) $h[ $k ] as $u ) {
+					$svc[ $u ] = true;
+				}
+			}
+		}
+		$svc = array_keys( $svc );
+		sort( $svc );
+		return $svc;
+	}
+
+	public static function step_gsc_svc_daily( &$job ) {
+		$w    = self::work();
+		$host = (string) wp_parse_url( SHAMGRCO_Settings::get( 'site_base' ), PHP_URL_HOST );
+		$bare = preg_replace( '/^www\./', '', $host );
+		$svc  = self::service_urls( $w['hubs'] );
+		$alts = implode( '|', array_map( function ( $u ) { return str_replace( '.', '\\.', $u ); }, $svc ) );
+		// RE2 syntax (Google): no lookarounds; escape dots only (paths are simple).
+		$expr = '^https?://(www\\.)?' . str_replace( '.', '\\.', $bare ) . '(' . $alts . ')$';
+		$r    = ( new SHAMGRCO_Google() )->gsc_query( array( self::d( 115 ), self::d( 3 ) ), array( 'date', 'page' ), 25000, array( array( 'filters' => array( array( 'dimension' => 'page', 'operator' => 'includingRegex', 'expression' => $expr ) ) ) ) );
+		$w['gsc_svc_daily'] = array();
+		if ( is_wp_error( $r ) ) {
+			self::fail_soft( $job, 'gsc_svc_daily', $r );
+		} else {
+			foreach ( $r as $x ) {
+				$w['gsc_svc_daily'][] = array( 'd' => $x['keys'][0], 'page' => self::path( $x['keys'][1] ), 'c' => (int) round( $x['clicks'] ), 'i' => (int) round( $x['impressions'] ), 'p' => round( $x['position'], 1 ) );
+			}
+		}
+		self::save_work( $w );
+		return true;
+	}
+
+	/**
+	 * Daily impressions for buyer-intent queries (sparkline source).
+	 * GSC RE2 filter approximates Builder qclass (buyer, excluding brand/hobby).
+	 *
+	 * @param array $job
+	 * @return bool
+	 */
+	public static function step_gsc_buyer_daily( &$job ) {
+		$w     = self::work();
+		$buyer = trim( (string) SHAMGRCO_Settings::get( 'regex_buyer' ) );
+		$w['gsc_buyer_daily'] = array();
+		if ( '' === $buyer ) {
+			self::save_work( $w );
+			return true;
+		}
+		$include = array(
+			array(
+				'dimension'  => 'query',
+				'operator'   => 'includingRegex',
+				'expression' => $buyer,
+			),
+		);
+		$filters = $include;
+		foreach ( array( 'brand', 'hobby' ) as $k ) {
+			$pat = trim( (string) SHAMGRCO_Settings::get( 'regex_' . $k ) );
+			if ( '' === $pat ) {
+				continue;
+			}
+			$filters[] = array(
+				'dimension'  => 'query',
+				'operator'   => 'excludingRegex',
+				'expression' => $pat,
+			);
+		}
+		$g     = new SHAMGRCO_Google();
+		$range = array( self::d( 115 ), self::d( 3 ) );
+		// Prefer buyer ∩ ¬brand ∩ ¬hobby; if GSC rejects the combined RE2, retry buyer-only.
+		$attempts = array( $filters );
+		if ( count( $filters ) > 1 ) {
+			$attempts[] = $include;
+		}
+		$r = null;
+		foreach ( $attempts as $idx => $filt ) {
+			$r = $g->gsc_query(
+				$range,
+				array( 'date' ),
+				25000,
+				array(
+					array(
+						'groupType' => 'and',
+						'filters'   => $filt,
+					),
+				)
+			);
+			if ( ! is_wp_error( $r ) ) {
+				break;
+			}
+			if ( 0 === $idx && count( $attempts ) > 1 ) {
+				self::fail_soft( $job, 'gsc_buyer_daily_excludes', $r );
+				continue;
+			}
+			self::fail_soft( $job, 'gsc_buyer_daily', $r );
+		}
+		if ( ! is_wp_error( $r ) && is_array( $r ) ) {
+			foreach ( $r as $x ) {
+				$w['gsc_buyer_daily'][] = array(
+					'd' => $x['keys'][0],
+					'c' => (int) round( $x['clicks'] ),
+					'i' => (int) round( $x['impressions'] ),
+					'p' => round( $x['position'], 1 ),
+				);
+			}
+			usort(
+				$w['gsc_buyer_daily'],
+				static function ( $a, $b ) {
+					return strcmp( $a['d'], $b['d'] );
+				}
+			);
+		}
+		self::save_work( $w );
+		return true;
+	}
+
+	public static function step_gsc_inspect( &$job, $deadline ) {
+		$w    = self::work();
+		$base = SHAMGRCO_Settings::get( 'site_base' );
+		$urls = array();
+		foreach ( $w['hubs'] as $h ) {
+			$urls = array_merge( $urls, (array) $h['en'], (array) $h['it'] );
+		}
+		$cur = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		if ( 0 === $cur ) {
+			$w['url_inspection'] = array();
+		}
+		$g = new SHAMGRCO_Google();
+		while ( $cur < count( $urls ) ) {
+			$u   = $urls[ $cur ];
+			$res = $g->gsc_inspect( $base . $u );
+			if ( is_wp_error( $res ) ) {
+				$w['url_inspection'][] = array( 'page' => $u, 'error' => substr( $res->get_error_message(), 0, 160 ) );
+			} else {
+				$s = isset( $res['indexStatusResult'] ) ? $res['indexStatusResult'] : array();
+				$w['url_inspection'][] = array(
+					'page'            => $u,
+					'verdict'         => isset( $s['verdict'] ) ? $s['verdict'] : null,
+					'coverage'        => isset( $s['coverageState'] ) ? $s['coverageState'] : null,
+					'lastCrawl'       => isset( $s['lastCrawlTime'] ) ? $s['lastCrawlTime'] : null,
+					'googleCanonical' => self::path( isset( $s['googleCanonical'] ) ? $s['googleCanonical'] : '' ),
+					'fetch'           => isset( $s['pageFetchState'] ) ? $s['pageFetchState'] : null,
+				);
+			}
+			$cur++;
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		$job['cursor'] = $cur;
+		self::save_work( $w );
+		if ( $cur >= count( $urls ) ) {
+			unset( $job['cursor'] );
+			return true;
+		}
+		return false;
+	}
+
+	public static function step_gsc_sitemaps( &$job ) {
+		$w = self::work();
+		$r = ( new SHAMGRCO_Google() )->gsc_sitemaps();
+		if ( is_wp_error( $r ) ) {
+			$w['sitemaps_error'] = substr( $r->get_error_message(), 0, 160 );
+		} else {
+			$w['sitemaps'] = array();
+			foreach ( $r as $s ) {
+				$w['sitemaps'][] = array( 'path' => isset( $s['path'] ) ? $s['path'] : '', 'lastDownloaded' => isset( $s['lastDownloaded'] ) ? $s['lastDownloaded'] : null, 'errors' => isset( $s['errors'] ) ? $s['errors'] : null, 'warnings' => isset( $s['warnings'] ) ? $s['warnings'] : null );
+			}
+		}
+		self::save_work( $w );
+		return true;
+	}
+
+	public static function step_ga4( &$job, $deadline ) {
+		$w = self::work();
+		if ( ! SHAMGRCO_Settings::get( 'ga4_property' ) ) {
+			$w['ga4'] = array( 'error' => 'No GA4 property configured' );
+			self::save_work( $w );
+			return true;
+		}
+		$G90 = array( self::d( 91 ), self::d( 1 ) );
+		$L28 = isset( $w['ranges']['last28'] ) ? $w['ranges']['last28'] : array( self::d( 30 ), self::d( 3 ) );
+		$P28 = isset( $w['ranges']['prev28'] ) ? $w['ranges']['prev28'] : array( self::d( 58 ), self::d( 31 ) );
+		// 90d rows keep Tracking tab / verdict; *_l28 / *_p28 align Overview KPIs with GSC last28 vs prev28.
+		$jobs = array(
+			'events'       => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $G90, 100, 'eventCount' ),
+			'events_l28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $L28, 100, 'eventCount' ),
+			'events_p28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $P28, 100, 'eventCount' ),
+			'channels'     => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 20, 'sessions' ),
+			'sources'      => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $G90, 40, 'sessions' ),
+			'sources_l28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $L28, 40, 'sessions' ),
+			'sources_p28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $P28, 40, 'sessions' ),
+			'landing'      => array( array( 'landingPagePlusQueryString', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 250, 'sessions' ),
+			'countries'    => array( array( 'country' ), array( 'sessions', 'engagedSessions' ), $G90, 25, 'sessions' ),
+			'monthly'      => array( array( 'yearMonth', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), array( self::d( 400 ), self::d( 1 ) ), 500, null ),
+			'weekly_org'   => array( array( 'isoYearIsoWeek' ), array( 'sessions' ), array( self::d( 120 ), self::d( 1 ) ), 60, null ),
+			'lead_events'      => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $G90, 500, 'eventCount' ),
+			'lead_events_l28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $L28, 500, 'eventCount' ),
+			'lead_events_p28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $P28, 500, 'eventCount' ),
+		);
+		$keys = array_keys( $jobs );
+		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		if ( 0 === $cur ) {
+			$w['ga4'] = array();
+		}
+		$outcome_blob  = SHAMGRCO_Settings::normalize_ga4_outcome_events( SHAMGRCO_Settings::get( 'ga4_outcome_events' ) );
+		$outcome_leads = $outcome_blob['leads'];
+		$outcome_purch = $outcome_blob['purchases'];
+		$outcome_supp  = $outcome_blob['suppressed'];
+		$g             = new SHAMGRCO_Google();
+		while ( $cur < count( $keys ) ) {
+			$k = $keys[ $cur ];
+			$a = $jobs[ $k ];
+			$r = $g->ga4_report( $a[0], $a[1], $a[2], $a[3], $a[4] );
+			if ( is_wp_error( $r ) ) {
+				$w['ga4'][ $k . '_error' ] = substr( $r->get_error_message(), 0, 200 );
+			} else {
+				if ( 0 === strpos( $k, 'lead_events' ) && class_exists( 'SHAMGRCO_Plan_Util' ) ) {
+					// Seeds ∪ Settings lists ∪ non-platform customs; skip suppressed (Builder filters by site kind).
+					$r = array_values(
+						array_filter(
+							$r,
+							function ( $x ) use ( $outcome_leads, $outcome_purch, $outcome_supp ) {
+								return SHAMGRCO_Plan_Util::ga4_outcome_keep_event(
+									isset( $x[0] ) ? $x[0] : '',
+									$outcome_leads,
+									$outcome_purch,
+									$outcome_supp
+								);
+							}
+						)
+					);
+				}
+				$w['ga4'][ $k ] = $r;
+			}
+			$cur++;
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		$job['cursor'] = $cur;
+		self::save_work( $w );
+		if ( $cur >= count( $keys ) ) {
+			unset( $job['cursor'] );
+			// Discover outcome names from unfiltered events* (zero extra Data API calls).
+			$seen = array();
+			foreach ( array( 'events', 'events_l28', 'events_p28' ) as $ek ) {
+				if ( empty( $w['ga4'][ $ek ] ) || ! is_array( $w['ga4'][ $ek ] ) ) {
+					continue;
+				}
+				foreach ( $w['ga4'][ $ek ] as $row ) {
+					if ( ! empty( $row[0] ) ) {
+						$seen[ (string) $row[0] ] = true;
+					}
+				}
+			}
+			if ( $seen ) {
+				SHAMGRCO_Settings::merge_ga4_outcome_events( array_keys( $seen ), (string) SHAMGRCO_Settings::get( 'ga4_property' ) );
+			}
+			return true;
+		}
+		return false;
+	}
+
+	public static function step_kpi_commit( &$job ) {
+		SHAMGRCO_Store::put( 'kpi_data', self::work() );
+		SHAMGRCO_Store::delete( 'kpi_work' );
+		return true;
+	}
+
+	/* ================================================================ on-page audit */
+	const JARGON   = '/\b(hub|hubs|service line|scope split|live here|live there|sales live)\b/u';
+	const IT_NOACC = "/\\b(produttivita|piu|puo|perche|gia|qualita|citta|funzionalita|possibilita|cioe|affidabilita|sicurezza e|e molto|e alto|Si\\.|cos'e)\\b/u";
+
+	public static function audit_page( $p ) {
+		$base = SHAMGRCO_Settings::get( 'site_base' );
+		$r    = wp_remote_get( $base . $p, array(
+			'timeout'     => 40,
+			'redirection' => 3,
+			'headers'     => array( 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128 Safari/537.36 SGC-Audit' ),
+		) );
+		if ( is_wp_error( $r ) ) {
+			return array( 'page' => $p, 'error' => substr( $r->get_error_message(), 0, 150 ), 'issues' => array() );
+		}
+		$html = wp_remote_retrieve_body( $r );
+		$x    = self::parse_html( $html );
+		$issues = array();
+		$desc   = $x['desc'];
+		$title  = $x['title'];
+		$noncontact = ! preg_match( '~/(contact|contatti)/$~', $p );
+		if ( ! $desc ) {
+			$issues[] = array( 'high', 'Missing meta description' );
+		} elseif ( mb_strlen( $desc ) > 165 ) {
+			$issues[] = array( 'low', 'Meta description long (' . mb_strlen( $desc ) . ' chars)' );
+		}
+		if ( mb_strlen( $title ) > 62 ) {
+			$issues[] = array( 'low', 'Title long (' . mb_strlen( $title ) . ' chars)' );
+		}
+		if ( 1 !== count( $x['h1'] ) ) {
+			$issues[] = array( 'medium', count( $x['h1'] ) . ' H1 tags' );
+		}
+		if ( ! in_array( 'FAQPage', $x['schema'], true ) && $noncontact ) {
+			// Low: Google no longer shows FAQ rich results (May 2026); markup remains optional for page understanding.
+			$issues[] = array( 'low', 'No FAQPage schema (optional; Google no longer shows FAQ rich results)' );
+		}
+		if ( preg_match_all( self::JARGON, $x['text'], $m ) ) {
+			$j = array_unique( $m[0] );
+			sort( $j );
+			$issues[] = array( 'high', 'Internal jargon in copy: ' . implode( ', ', $j ) );
+		}
+		if ( 0 === strpos( $p, '/it/' ) && preg_match_all( self::IT_NOACC, $x['text'], $m ) ) {
+			$a = array_unique( $m[0] );
+			sort( $a );
+			$issues[] = array( 'high', 'Italian words missing accents: ' . implode( ', ', array_slice( $a, 0, 8 ) ) );
+		}
+		if ( $x['words'] < 600 && $noncontact ) {
+			$issues[] = array( 'medium', 'Thin copy (' . $x['words'] . ' words)' );
+		}
+		if ( ! preg_match( SHAMGRCO_Settings::rx( 'geo' ), $title . ' ' . $desc ) ) {
+			$issues[] = array( 'low', 'No location signal in title/meta' );
+		}
+		return array(
+			'page'    => $p,
+			'status'  => wp_remote_retrieve_response_code( $r ),
+			'title'   => $title,
+			'desc'    => $desc,
+			'h1'      => $x['h1'],
+			'words'   => $x['words'],
+			'schema'  => $x['schema'],
+			'hreflang' => $x['hreflang'],
+			'issues'  => array_map( function ( $i ) { return array( 'sev' => $i[0], 'msg' => $i[1] ); }, $issues ),
+		);
+	}
+
+	/**
+	 * Whether $node is $root or a descendant of it.
+	 *
+	 * @param DOMNode      $node
+	 * @param DOMNode|null $root
+	 * @return bool
+	 */
+	private static function node_under( $node, $root ) {
+		if ( ! $root ) {
+			return false;
+		}
+		for ( $n = $node; $n; $n = $n->parentNode ) {
+			if ( $n === $root ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Same-site anchors as { path, text }, bucketed into content / header / footer chrome.
+	 * Semantic chrome only: header/footer + banner/contentinfo roles.
+	 *
+	 * @param DOMDocument $doc
+	 * @param DOMXPath    $xp
+	 * @return array{links:array,links_header:array,links_footer:array}
+	 */
+	private static function extract_same_site_links( $doc, $xp ) {
+		$empty = array( 'links' => array(), 'links_header' => array(), 'links_footer' => array() );
+		$body  = $doc->getElementsByTagName( 'body' )->item( 0 );
+		if ( ! $body ) {
+			return $empty;
+		}
+		$host = (string) wp_parse_url( SHAMGRCO_Settings::get( 'site_base' ), PHP_URL_HOST );
+		$bare = preg_replace( '/^www\./', '', strtolower( $host ) );
+
+		$header_roots = array();
+		foreach ( $xp->query( '//header|//*[@role="banner"]' ) as $n ) {
+			$header_roots[] = $n;
+		}
+		$footer_roots = array();
+		foreach ( $xp->query( '//footer|//*[@role="contentinfo"]' ) as $n ) {
+			$footer_roots[] = $n;
+		}
+
+		$out  = $empty;
+		$seen = array( 'links' => array(), 'links_header' => array(), 'links_footer' => array() );
+		$caps = array( 'links' => 40, 'links_header' => 30, 'links_footer' => 30 );
+
+		foreach ( $xp->query( './/a[@href]', $body ) as $a ) {
+			$href = trim( $a->getAttribute( 'href' ) );
+			if ( '' === $href || '#' === $href[0] ) {
+				continue;
+			}
+			$lower = strtolower( $href );
+			if ( 0 === strpos( $lower, 'mailto:' ) || 0 === strpos( $lower, 'tel:' ) || 0 === strpos( $lower, 'javascript:' ) ) {
+				continue;
+			}
+			// Same-site gate (path() strips https?://host only — not //host — and does not verify).
+			if ( 0 === strpos( $href, '//' ) ) {
+				$parsed = wp_parse_url( 'https:' . $href );
+				$h      = isset( $parsed['host'] ) ? preg_replace( '/^www\./', '', strtolower( (string) $parsed['host'] ) ) : '';
+				// Require a known site host for protocol-relative / absolute URLs (skip if site_base empty).
+				if ( ! $bare || ! $h || $h !== $bare ) {
+					continue;
+				}
+				$href = isset( $parsed['path'] ) && '' !== $parsed['path'] ? (string) $parsed['path'] : '/';
+			} elseif ( preg_match( '~^https?://~i', $href ) ) {
+				$parsed = wp_parse_url( $href );
+				$h      = isset( $parsed['host'] ) ? preg_replace( '/^www\./', '', strtolower( (string) $parsed['host'] ) ) : '';
+				if ( ! $bare || ! $h || $h !== $bare ) {
+					continue;
+				}
+				$href = isset( $parsed['path'] ) && '' !== $parsed['path'] ? (string) $parsed['path'] : '/';
+			} elseif ( preg_match( '~^[a-z][a-z0-9+.-]*:~i', $href ) ) {
+				continue; // data:, ftp:, etc.
+			}
+
+			$path = self::path_key( self::path( $href ) );
+			$text = trim( preg_replace( '/\s+/u', ' ', $a->textContent ) );
+			if ( function_exists( 'mb_substr' ) && mb_strlen( $text ) > 80 ) {
+				$text = mb_substr( $text, 0, 80 );
+			} elseif ( strlen( $text ) > 80 ) {
+				$text = substr( $text, 0, 80 );
+			}
+
+			$bucket = 'links';
+			foreach ( $header_roots as $root ) {
+				if ( self::node_under( $a, $root ) ) {
+					$bucket = 'links_header';
+					break;
+				}
+			}
+			if ( 'links' === $bucket ) {
+				foreach ( $footer_roots as $root ) {
+					if ( self::node_under( $a, $root ) ) {
+						$bucket = 'links_footer';
+						break;
+					}
+				}
+			}
+
+			if ( count( $out[ $bucket ] ) >= $caps[ $bucket ] || isset( $seen[ $bucket ][ $path ] ) ) {
+				continue;
+			}
+			$seen[ $bucket ][ $path ] = 1;
+			$out[ $bucket ][]         = array( 'path' => $path, 'text' => $text );
+		}
+		return $out;
+	}
+
+	/** Extracts SEO-relevant bits from a page (also used by Claude's fetch_site_page tool). */
+	public static function parse_html( $html ) {
+		$out = array(
+			'title'        => '',
+			'desc'         => '',
+			'h1'           => array(),
+			'h2'           => array(),
+			'schema'       => array(),
+			'hreflang'     => array(),
+			'words'        => 0,
+			'text'         => '',
+			'canonical'    => '',
+			'robots'       => '',
+			'links'        => array(),
+			'links_header' => array(),
+			'links_footer' => array(),
+		);
+		if ( ! $html ) {
+			return $out;
+		}
+		$prev = libxml_use_internal_errors( true );
+		$doc  = new DOMDocument();
+		$doc->loadHTML( '<?xml encoding="utf-8"?>' . $html, LIBXML_NOWARNING | LIBXML_NOERROR );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $prev );
+		$xp = new DOMXPath( $doc );
+		$t  = $xp->query( '//title' );
+		if ( $t->length ) {
+			$out['title'] = trim( $t->item( 0 )->textContent );
+		}
+		foreach ( $xp->query( '//meta[@name]' ) as $m ) {
+			$n = strtolower( $m->getAttribute( 'name' ) );
+			if ( 'description' === $n && ! $out['desc'] ) {
+				$out['desc'] = trim( $m->getAttribute( 'content' ) );
+			} elseif ( 'robots' === $n ) {
+				$out['robots'] = $m->getAttribute( 'content' );
+			}
+		}
+		foreach ( $xp->query( '//link[@rel="canonical"]' ) as $l ) {
+			$out['canonical'] = $l->getAttribute( 'href' );
+		}
+		foreach ( $xp->query( '//link[@rel="alternate"][@hreflang]' ) as $l ) {
+			$out['hreflang'][] = $l->getAttribute( 'hreflang' );
+		}
+		foreach ( $xp->query( '//script[@type="application/ld+json"]' ) as $s ) {
+			$j = json_decode( $s->textContent, true );
+			if ( ! is_array( $j ) ) {
+				continue;
+			}
+			$items = isset( $j['@graph'] ) ? $j['@graph'] : ( isset( $j['@type'] ) ? array( $j ) : $j );
+			foreach ( (array) $items as $it ) {
+				if ( is_array( $it ) && ! empty( $it['@type'] ) ) {
+					foreach ( (array) $it['@type'] as $ty ) {
+						$out['schema'][] = (string) $ty;
+					}
+				}
+			}
+		}
+		foreach ( array( 'script', 'style', 'noscript', 'svg' ) as $tag ) {
+			$nodes = array();
+			foreach ( $doc->getElementsByTagName( $tag ) as $n ) {
+				$nodes[] = $n;
+			}
+			foreach ( $nodes as $n ) {
+				$n->parentNode->removeChild( $n );
+			}
+		}
+		$main = $doc->getElementsByTagName( 'main' )->item( 0 );
+		if ( ! $main ) {
+			$main = $doc->getElementsByTagName( 'body' )->item( 0 );
+		}
+		if ( $main ) {
+			$out['text']  = trim( preg_replace( '/\s+/u', ' ', $main->textContent ) );
+			$out['words'] = count( preg_split( '/\s+/u', $out['text'], -1, PREG_SPLIT_NO_EMPTY ) );
+			foreach ( $xp->query( './/h1', $main ) as $h ) {
+				$out['h1'][] = trim( preg_replace( '/\s+/u', ' ', $h->textContent ) );
+			}
+			foreach ( $xp->query( './/h2', $main ) as $h ) {
+				$out['h2'][] = trim( preg_replace( '/\s+/u', ' ', $h->textContent ) );
+			}
+		}
+		$link_bags           = self::extract_same_site_links( $doc, $xp );
+		$out['links']        = $link_bags['links'];
+		$out['links_header'] = $link_bags['links_header'];
+		$out['links_footer'] = $link_bags['links_footer'];
+		return $out;
+	}
+
+	public static function step_audit( &$job, $deadline ) {
+		$pages = SHAMGRCO_Settings::lines( 'audit_pages' );
+		$cur   = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		$w     = 0 === $cur ? array( 'generated' => self::today()->format( 'Y-m-d' ), 'pages' => array() ) : SHAMGRCO_Store::get( 'audit_work', array( 'pages' => array() ) );
+		while ( $cur < count( $pages ) ) {
+			$w['pages'][] = self::audit_page( $pages[ $cur ] );
+			$cur++;
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		$job['cursor'] = $cur;
+		if ( $cur >= count( $pages ) ) {
+			SHAMGRCO_Store::put( 'site_audit', $w );
+			SHAMGRCO_Store::delete( 'audit_work' );
+			unset( $job['cursor'] );
+			return true;
+		}
+		SHAMGRCO_Store::put( 'audit_work', $w );
+		return false;
+	}
+
+	/* ================================================================ keyword research */
+	const NOISE = '/\b(job|jobs|lavoro|lavora|offerte di lavoro|salary|stipendio|corso|course|courses|tutorial|udemy|reddit|free download|gratis download|pdf|github|wikipedia|login|youtube|linkedin|certificat|university|università|tesi|intern|stage|remote jobs|upwork|fiverr|freelancer\.com|meaning|significato|definizione)\b/iu';
+	/**
+	 * Transactional / hire-or-buy stems. No hard-coded cities/countries (regex_geo owns geo boosts).
+	 * Bare company|companies|aziende di is not enough — see intent().
+	 */
+	const TRANS = '/\b(agency|agenzia|services?|servizi|hire|developer|developers|sviluppatore|sviluppatori|consulen|consultant|consulting|preventivo|quote|near me|outsourc|freelance|partner|expert|esperto|web agency|software house|buy|purchase|acquist\w*|cart|checkout|shipping|spedizion\w*|disponibil\w*|in stock)\b/iu';
+	/** Company-shaped tokens: only transactional when paired with a service/product stem. */
+	const TRANS_COMPANY = '/\b(company|companies|aziende? di)\b/iu';
+	const TRANS_COMPANY_STEM = '/\b(agency|agenzia|services?|servizi|hire|developer|developers|sviluppatore|sviluppatori|consultant|consulting|consulen|wordpress|woocommerce|\bwoo\b|software|plugin|web ?app|freelance|outsourc|preventivo|quote)\b/iu';
+	const COMM  = '/\b(cost|costs|costo|costi|price|pricing|prezz|quanto costa|best|migliori|top|vs|alternative|review|compare|confronto|per aziende|for business|enterprise|b2b|pmi|small business|su misura|custom)\b/iu';
+	const PROB  = '/\b(non funziona|lento|slow|hackerato|hacked|errore|error|problema|problemi|broken|down|fix|risolvere|migrare|migrazione|migration)\b/iu';
+	const INFO  = "/\\b(what is|cos'?è|come|how|why|perché|guide|guida|example|esempi|tutorial)\\b/iu";
+	const BAD   = '/\b(corsi|corso|courses?|certificazion\w*|certification|elenco|quante|cosa si intende|telefono|facebook|instagram|whatsapp|tiktok|industriale|industrial|nyc|new york|india|pakistan|\buk\b|london|australia|sydney|melbourne|dubai|canada|toronto|usa|germany|chicago|texas|florida|california|philippines|nigeria|bangladesh|jobs?|remote|salary|stipendi|template|theme free|temi gratis|gratis|free|app io|pmi in italia|for developers|github|download|login|wiki|annunci|bandi?|stage|tirocinio|laurea|esame|exam|students?|studenti|legal\w*|che cercano|blog|wikipedia|significato|meaning)\b/iu';
+	const IW    = array( 'transactional' => 1.0, 'problem' => 0.9, 'commercial' => 0.8, 'generic' => 0.45, 'informational' => 0.3 );
+	/** Min sitewide GSC impressions before position 4–30 gets the opportunity rank boost. */
+	const OPP_RANK_IMPR_FLOOR = 15;
+
+	public static function intent( $k ) {
+		if ( preg_match( self::TRANS, $k ) ) {
+			return 'transactional';
+		}
+		// "AI company for business" / "aziende di automazione" alone are not hire/buy intent.
+		if ( preg_match( self::TRANS_COMPANY, $k ) && preg_match( self::TRANS_COMPANY_STEM, $k ) ) {
+			return 'transactional';
+		}
+		if ( preg_match( self::PROB, $k ) ) {
+			return 'problem';
+		}
+		if ( preg_match( self::COMM, $k ) ) {
+			return 'commercial';
+		}
+		if ( preg_match( self::INFO, $k ) ) {
+			return 'informational';
+		}
+		return 'generic';
+	}
+
+	private static function suggest( $src, $q, $lang ) {
+		$lang = strtolower( substr( preg_replace( '/[^a-z]/i', '', (string) $lang ), 0, 2 ) );
+		if ( '' === $lang ) {
+			$lang = class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::primary_lang_code() : 'en';
+		}
+		// Market / gl heuristics for autocomplete (not limited to IT/EN).
+		$gl_map = array(
+			'en' => 'us', 'it' => 'it', 'de' => 'de', 'fr' => 'fr', 'es' => 'es', 'pt' => 'br',
+			'nl' => 'nl', 'pl' => 'pl', 'ru' => 'ru', 'ja' => 'jp', 'ko' => 'kr', 'zh' => 'cn',
+			'sv' => 'se', 'da' => 'dk', 'fi' => 'fi', 'no' => 'no', 'tr' => 'tr', 'ar' => 'sa',
+			'hi' => 'in', 'cs' => 'cz', 'ro' => 'ro', 'hu' => 'hu', 'el' => 'gr', 'uk' => 'ua',
+		);
+		$gl     = isset( $gl_map[ $lang ] ) ? $gl_map[ $lang ] : $lang;
+		$region = strtoupper( ( 'us' === $gl ) ? 'US' : $gl );
+		$market = $lang . '-' . $region;
+		if ( 'g' === $src ) {
+			$url = add_query_arg( array( 'client' => 'firefox', 'hl' => $lang, 'gl' => $gl, 'q' => rawurlencode( $q ) ), 'https://suggestqueries.google.com/complete/search' );
+		} else {
+			$url = add_query_arg( array( 'query' => rawurlencode( $q ), 'market' => $market ), 'https://api.bing.com/osjson.aspx' );
+		}
+		$r    = wp_remote_get( $url, array( 'timeout' => 10, 'headers' => array( 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128 Safari/537.36' ) ) );
+		$code = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );
+		if ( is_wp_error( $r ) || ( 200 !== $code && 429 !== $code ) ) {
+			return array();
+		}
+		if ( 429 === $code ) {
+			usleep( 800000 + wp_rand( 0, 400000 ) );
+			return array();
+		}
+		$body = wp_remote_retrieve_body( $r );
+		if ( function_exists( 'wp_is_valid_utf8' ) ) {
+			$utf8_ok = wp_is_valid_utf8( $body );
+		} else {
+			// phpcs:ignore WordPress.WP.DeprecatedFunctions.seems_utf8Found -- WP < 6.9 fallback (Requires at least 6.0)
+			$utf8_ok = seems_utf8( $body );
+		}
+		if ( ! $utf8_ok ) {
+			$body = mb_convert_encoding( $body, 'UTF-8', 'ISO-8859-1' );
+		}
+		$j = json_decode( $body, true );
+		return ( is_array( $j ) && isset( $j[1] ) && is_array( $j[1] ) ) ? $j[1] : array();
+	}
+
+	/** Clamped keyword cache TTL days (14–90). */
+	public static function kw_refresh_days() {
+		return max( 14, min( 90, (int) SHAMGRCO_Settings::get( 'kw_refresh_days' ) ) );
+	}
+
+	/**
+	 * Unix timestamp of last full autocomplete research (not rematch writes).
+	 * @param array|null $kw kw_research blob; null = load from store
+	 */
+	public static function kw_researched_ts( $kw = null ) {
+		if ( null === $kw ) {
+			$kw = SHAMGRCO_Store::get( 'kw_research', array() );
+		}
+		if ( ! is_array( $kw ) || ! $kw ) {
+			return 0;
+		}
+		if ( ! empty( $kw['researched_at'] ) ) {
+			return (int) $kw['researched_at'];
+		}
+		if ( ! empty( $kw['generated'] ) ) {
+			$t = strtotime( (string) $kw['generated'] );
+			if ( $t ) {
+				return $t;
+			}
+		}
+		$m = SHAMGRCO_Store::mtime( 'kw_research' );
+		return $m ? (int) $m : 0;
+	}
+
+	/** Fingerprint of hubs seeds + modifiers (autocomplete query inputs only). */
+	public static function kw_source_fp() {
+		$hubs = SHAMGRCO_Settings::hubs();
+		$mods = SHAMGRCO_Settings::modifiers();
+		$pack = array( 'seeds' => array(), 'mods' => array() );
+		foreach ( (array) $hubs as $hk => $h ) {
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			$row = array();
+			foreach ( array( 'seeds_en', 'seeds_it' ) as $sk ) {
+				$seeds = isset( $h[ $sk ] ) && is_array( $h[ $sk ] ) ? array_values( $h[ $sk ] ) : array();
+				$seeds = array_map( function ( $s ) {
+					return mb_strtolower( trim( (string) $s ) );
+				}, $seeds );
+				sort( $seeds );
+				$row[ $sk ] = $seeds;
+			}
+			$pack['seeds'][ (string) $hk ] = $row;
+		}
+		ksort( $pack['seeds'] );
+		foreach ( array( 'en', 'it' ) as $lang ) {
+			$m = isset( $mods[ $lang ] ) && is_array( $mods[ $lang ] ) ? array_values( $mods[ $lang ] ) : array( '' );
+			$m = array_map( function ( $s ) {
+				return (string) $s;
+			}, $m );
+			sort( $m );
+			$pack['mods'][ $lang ] = $m;
+		}
+		return hash( 'sha256', wp_json_encode( $pack ) );
+	}
+
+	/** Hub page meta stored on kw_research (Target chips). */
+	private static function kw_hubs_meta() {
+		$meta = array();
+		foreach ( SHAMGRCO_Settings::hubs() as $k => $h ) {
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			if ( isset( $h['page_en'] ) || isset( $h['page_it'] ) ) {
+				$meta[ $k ] = array(
+					'label'   => isset( $h['label'] ) ? $h['label'] : '',
+					'page_en' => isset( $h['page_en'] ) ? $h['page_en'] : '',
+					'page_it' => isset( $h['page_it'] ) ? $h['page_it'] : '',
+				);
+			}
+		}
+		return $meta;
+	}
+
+	/**
+	 * True when cached autocomplete is within Settings TTL.
+	 * Seed/modifier changes do not auto-invalidate: tick Dashboard "+ keywords" (force_kw) after hub edits.
+	 */
+	public static function kw_is_fresh() {
+		$kw = SHAMGRCO_Store::get( 'kw_research', array() );
+		$t  = self::kw_researched_ts( $kw );
+		if ( ! $t ) {
+			return false;
+		}
+		$days = self::kw_refresh_days();
+		return ( time() - $t ) < DAY_IN_SECONDS * $days;
+	}
+
+	public static function step_keywords( &$job, $deadline ) {
+		$days = self::kw_refresh_days();
+		if ( ! SHAMGRCO_Settings::get( 'kw_enabled' ) ) {
+			$job['log'][] = 'Keyword research disabled in Settings: kept existing data.';
+			self::kw_remerge_gsc();
+			return true;
+		}
+		if ( empty( $job['cursor'] ) && empty( $job['force_kw'] ) && self::kw_is_fresh() ) {
+			$job['log'][] = 'Keyword research is recent (< ' . $days . ' days): kept it, refreshed your GSC positions.';
+			self::kw_remerge_gsc(); // So "you: pos" stays current.
+			return true;
+		}
+		if ( empty( $job['cursor'] ) ) {
+			$job['kw_full'] = true;
+			if ( ! empty( $job['force_kw'] ) ) {
+				$job['log'][] = 'Keyword research forced (+ keywords).';
+			} else {
+				$job['log'][] = 'Keyword research due (missing or older than ' . $days . ' days).';
+			}
+		}
+		$hubs = SHAMGRCO_Settings::hubs();
+		$mods = SHAMGRCO_Settings::modifiers();
+		$qs   = array();
+		foreach ( $hubs as $hk => $h ) {
+			foreach ( array( 'en', 'it' ) as $side ) {
+				// Schema buckets en|it → real language for autocomplete + dashboard chips.
+				$lang = class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::hub_side_lang_code( $side ) : $side;
+				foreach ( isset( $h[ 'seeds_' . $side ] ) ? (array) $h[ 'seeds_' . $side ] : array() as $seed ) {
+					$mod_list = isset( $mods[ $side ] ) ? (array) $mods[ $side ] : ( isset( $mods[ $lang ] ) ? (array) $mods[ $lang ] : array( '' ) );
+					foreach ( $mod_list as $m ) {
+						$qs[] = array( $hk, $lang, $seed, $seed . $m );
+					}
+				}
+			}
+		}
+		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		$work = 0 === $cur ? array() : SHAMGRCO_Store::get( 'kw_work', array() );
+		while ( $cur < count( $qs ) ) {
+			list( $hub, $lang, $seed, $q ) = $qs[ $cur ];
+			$got = 0;
+			foreach ( array( 'g', 'b' ) as $src ) {
+				$sugs = self::suggest( $src, $q, $lang );
+				$got += count( $sugs );
+				foreach ( $sugs as $rank => $s ) {
+					$s = mb_strtolower( trim( (string) $s ) );
+					if ( mb_strlen( $s ) < 6 || preg_match( self::NOISE, $s ) ) {
+						continue;
+					}
+					$key = $lang . '|' . $s;
+					if ( ! isset( $work[ $key ] ) ) {
+						$work[ $key ] = array( 'kw' => $s, 'lang' => $lang, 'hub' => $hub, 'hits' => 0, 'score' => 0.0, 'src' => array(), 'seeds' => array() );
+					}
+					$work[ $key ]['hits']++;
+					$work[ $key ]['score'] += 1.0 / ( 1 + $rank );
+					$work[ $key ]['src'][ $src ]    = 1;
+					$work[ $key ]['seeds'][ $seed ] = 1;
+				}
+			}
+			$cur++;
+			// Longer pause when both sources returned nothing (likely throttle).
+			$delay = ( $got > 0 ) ? ( 120000 + wp_rand( 0, 100000 ) ) : ( 350000 + wp_rand( 0, 250000 ) );
+			usleep( $delay );
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		$job['cursor']   = $cur;
+		$job['progress'] = 'keywords ' . $cur . '/' . count( $qs );
+		if ( $cur < count( $qs ) ) {
+			SHAMGRCO_Store::put( 'kw_work', $work );
+			return false;
+		}
+		// Finalise.
+		$rows = array();
+		foreach ( $work as $r ) {
+			$src = array_keys( $r['src'] );
+			sort( $src );
+			$seeds = array_keys( $r['seeds'] );
+			sort( $seeds );
+			$r['src']       = implode( '+', $src );
+			$r['seeds']     = array_slice( $seeds, 0, 3 );
+			$r['trend_rel'] = null;
+			$r['trend_dir'] = null;
+			$rows[]         = $r;
+		}
+		$trends_from = self::kw_carry_trends( $rows );
+		if ( class_exists( 'SHAMGRCO_Trends' ) && SHAMGRCO_Trends::configured() ) {
+			$need = array();
+			foreach ( $rows as $r ) {
+				if ( null === $r['trend_rel'] || '' === $r['trend_rel'] ) {
+					$need[] = array( 'lang' => $r['lang'], 'kw' => $r['kw'] );
+				}
+			}
+			$need = array_slice( $need, 0, 60 );
+			if ( $need ) {
+				$enriched = SHAMGRCO_Trends::enrich( $need );
+				if ( is_wp_error( $enriched ) ) {
+					$job['warnings'][] = 'DataForSEO Trends: ' . $enriched->get_error_message();
+				} else {
+					$n = 0;
+					foreach ( $rows as &$r ) {
+						$key = $r['lang'] . '|' . $r['kw'];
+						if ( isset( $enriched[ $key ] ) ) {
+							$r['trend_rel'] = $enriched[ $key ]['trend_rel'];
+							$r['trend_dir'] = $enriched[ $key ]['trend_dir'];
+							$n++;
+						}
+					}
+					unset( $r );
+					if ( $n ) {
+						$trends_from = 'DataForSEO ' . self::today()->format( 'Y-m-d' );
+						$job['log'][] = 'DataForSEO enriched Trends for ' . $n . ' keywords.';
+					}
+				}
+			}
+		}
+		$rows = self::kw_score( self::kw_merge_gsc( $rows ) );
+		SHAMGRCO_Store::put( 'kw_research', array(
+			'generated'        => self::today()->format( 'Y-m-d' ),
+			'researched_at'    => time(),
+			'source_fp'        => self::kw_source_fp(),
+			'method'           => 'Google+Bing autocomplete (IT: hl=it,gl=it; EN: hl=en,gl=us) x modifiers; GSC 90d merge' . ( $trends_from ? '; Google Trends from ' . $trends_from : '; no Google Trends (optional, DataForSEO in Settings)' ),
+			'trends_generated' => $trends_from,
+			'hubs'             => self::kw_hubs_meta(),
+			'keywords'         => $rows,
+		) );
+		SHAMGRCO_Store::delete( 'kw_work' );
+		unset( $job['cursor'], $job['progress'] );
+		return true;
+	}
+
+	/** Date of the Trends data in a keyword-research file, or null. */
+	public static function kw_trends_date( $kw ) {
+		if ( ! empty( $kw['trends_generated'] ) ) {
+			return $kw['trends_generated'];
+		}
+		foreach ( isset( $kw['keywords'] ) ? $kw['keywords'] : array() as $r ) {
+			if ( ! empty( $r['trend_rel'] ) ) {
+				return isset( $kw['generated'] ) ? $kw['generated'] : 'unknown date';
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Carry previously stored Trends onto matching keywords (lang + kw).
+	 * Fresh Trends only run when DataForSEO is configured in Settings.
+	 * @return string|null date of the Trends data
+	 */
+	private static function kw_carry_trends( &$rows ) {
+		$old  = SHAMGRCO_Store::get( 'kw_research', array() );
+		$date = self::kw_trends_date( $old );
+		if ( ! $date ) {
+			return null;
+		}
+		$map = array();
+		foreach ( $old['keywords'] as $r ) {
+			if ( isset( $r['trend_rel'] ) && null !== $r['trend_rel'] ) {
+				$map[ $r['lang'] . '|' . $r['kw'] ] = array( $r['trend_rel'], isset( $r['trend_dir'] ) ? $r['trend_dir'] : null );
+			}
+		}
+		foreach ( $rows as &$r ) {
+			$k = $r['lang'] . '|' . $r['kw'];
+			if ( isset( $map[ $k ] ) ) {
+				$r['trend_rel'] = $map[ $k ][0];
+				$r['trend_dir'] = $map[ $k ][1];
+			}
+		}
+		unset( $r );
+		return $date;
+	}
+
+	private static function kw_merge_gsc( $rows ) {
+		$K   = SHAMGRCO_Store::get( 'kpi_data', array() );
+		$gsc = array();
+		foreach ( isset( $K['gsc_queries_l90'] ) ? $K['gsc_queries_l90'] : array() as $r ) {
+			$gsc[ mb_strtolower( $r['q'] ) ] = $r;
+		}
+		foreach ( $rows as &$r ) {
+			$g               = isset( $gsc[ $r['kw'] ] ) ? $gsc[ $r['kw'] ] : null;
+			$r['gsc_pos']    = $g ? $g['p'] : null;
+			$r['gsc_impr']   = $g ? (int) $g['i'] : 0;
+			$r['gsc_clicks'] = $g ? (int) $g['c'] : 0;
+		}
+		return $rows;
+	}
+
+	private static function kw_remerge_gsc() {
+		$o = SHAMGRCO_Store::get( 'kw_research' );
+		if ( ! is_array( $o ) || ! $o ) {
+			return;
+		}
+		if ( ! empty( $o['keywords'] ) && is_array( $o['keywords'] ) ) {
+			$o['keywords'] = self::kw_score( self::kw_merge_gsc( $o['keywords'] ), false );
+		}
+		$o['hubs'] = self::kw_hubs_meta();
+		if ( empty( $o['source_fp'] ) ) {
+			$o['source_fp'] = self::kw_source_fp();
+		}
+		// researched_at / generated / Trends fields preserved, do not reset research age.
+		SHAMGRCO_Store::put( 'kw_research', $o );
+	}
+
+	/** Opportunity score (port of score_rows). $filter=false keeps rows already filtered. */
+	public static function kw_score( $rows, $filter = true ) {
+		$hubs = SHAMGRCO_Settings::hubs();
+		$core = array();
+		foreach ( $hubs as $k => $h ) {
+			if ( ! empty( $h['core'] ) ) {
+				$core[ $k ] = '~' . str_replace( '~', '\~', $h['core'] ) . '~iu';
+			}
+		}
+		$geo = SHAMGRCO_Settings::rx( 'geo' );
+		$has_trends = false;
+		foreach ( array( 'en', 'it' ) as $lang ) {
+			$trs = array();
+			foreach ( $rows as $r ) {
+				if ( $r['lang'] === $lang && ! empty( $r['trend_rel'] ) && $r['trend_rel'] > 0 ) {
+					$trs[] = $r['trend_rel'];
+				}
+			}
+			sort( $trs );
+			$has_trends = $has_trends || (bool) $trs;
+			foreach ( $rows as &$r ) {
+				if ( $r['lang'] !== $lang ) {
+					continue;
+				}
+				$t = ! empty( $r['trend_rel'] ) ? $r['trend_rel'] : 0;
+				if ( $t > 0 && $trs ) {
+					$n = 0;
+					foreach ( $trs as $x ) {
+						if ( $x <= $t ) {
+							$n++;
+						}
+					}
+					$r['trend_idx'] = (int) round( 100 * $n / count( $trs ) );
+				} else {
+					$r['trend_idx'] = 0;
+				}
+			}
+			unset( $r );
+		}
+		foreach ( $rows as &$r ) {
+			$k   = $r['kw'];
+			$fit = ( isset( $core[ $r['hub'] ] ) && preg_match( $core[ $r['hub'] ], $k ) ) ? 1.0 : 0.0;
+			if ( ! $fit ) {
+				foreach ( $core as $h => $rx ) {
+					if ( preg_match( $rx, $k ) ) {
+						$r['hub'] = $h;
+						$fit      = 0.85;
+						break;
+					}
+				}
+			}
+			$r['intent'] = self::intent( $k );
+			$r['keep']   = $fit > 0 && ! preg_match( self::BAD, $k ) && count( preg_split( '/\s+/u', $k ) ) <= 9;
+			$sig         = min( 1.0, $r['score'] / 4.0 );
+			$demand      = $has_trends ? $sig * 0.7 + ( $r['trend_idx'] / 100.0 ) * 0.3 : $sig;
+			$g           = preg_match( $geo, $k ) ? 1.2 : 1.0;
+			// Sitewide pos 4–30 boost only with enough impressions (avoids 1-impr noise).
+			$impr        = isset( $r['gsc_impr'] ) ? (int) $r['gsc_impr'] : 0;
+			$rb          = ( ! empty( $r['gsc_pos'] ) && $r['gsc_pos'] >= 4 && $r['gsc_pos'] <= 30 && $impr >= self::OPP_RANK_IMPR_FLOOR ) ? 1.25 : 1.0;
+			$r['opportunity'] = round( min( 100.0, 100 * $demand * self::IW[ $r['intent'] ] * max( $fit, 0.01 ) * $g * $rb ), 1 );
+		}
+		unset( $r );
+		if ( $filter ) {
+			$rows = array_values( array_filter( $rows, function ( $r ) { return $r['keep']; } ) );
+		}
+		usort( $rows, function ( $a, $b ) { return $b['opportunity'] <=> $a['opportunity']; } );
+		return $rows;
+	}
+}

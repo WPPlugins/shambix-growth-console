@@ -1,0 +1,5 @@
+Flag SVG icons from lipis/flag-icons (MIT License)
+https://github.com/lipis/flag-icons
+
+Bundled under assets/flags/4x3/ so the plugin does not load flags from a CDN
+(WordPress.org Plugin Directory guideline: no remote CSS/JS/image offloading).
