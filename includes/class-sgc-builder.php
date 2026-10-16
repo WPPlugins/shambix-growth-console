@@ -21,6 +21,23 @@ class SHAMGRCO_Builder {
 		return $d->modify( '-' . ( $dow - 1 ) . ' days' )->format( 'Y-m-d' );
 	}
 
+	/**
+	 * Prior-window CIP fields for dashboard arrows. Missing row → null (not 0).
+	 *
+	 * @param array|null $prev Slim GSC row with c/i/p, or null.
+	 * @return array{pi: ?int, pc: ?int, pp: ?float}
+	 */
+	private static function prior_row( $prev ) {
+		if ( ! is_array( $prev ) ) {
+			return array( 'pi' => null, 'pc' => null, 'pp' => null );
+		}
+		return array(
+			'pi' => array_key_exists( 'i', $prev ) ? (int) $prev['i'] : null,
+			'pc' => array_key_exists( 'c', $prev ) ? (int) $prev['c'] : null,
+			'pp' => array_key_exists( 'p', $prev ) ? (float) $prev['p'] : null,
+		);
+	}
+
 	public function qclass( $q ) {
 		if ( preg_match( $this->rx['brand'], $q ) ) {
 			return 'brand';
@@ -36,7 +53,7 @@ class SHAMGRCO_Builder {
 
 	/**
 	 * Woo / shop money URL heuristic (product categories, PDPs, shop base).
-	 * Includes common localized bases (IT: categoria-prodotto / prodotto / negozio).
+	 * Common localized bases (EN/IT/DE/FR/ES/NL). Prefer hub paths as SoT when mapped.
 	 *
 	 * @param string $pk path_key-normalized path
 	 * @return bool
@@ -46,17 +63,24 @@ class SHAMGRCO_Builder {
 		if ( '' === $pk || '/' === $pk ) {
 			return false;
 		}
-		foreach ( array( '/product-category/', '/categoria-prodotto/' ) as $seg ) {
+		foreach ( array(
+			'/product-category/',
+			'/categoria-prodotto/',
+			'/produkt-kategorie/',
+			'/categorie-produit/',
+			'/categoria-producto/',
+			'/productcategorie/',
+		) as $seg ) {
 			if ( false !== strpos( $pk, $seg ) ) {
 				return true;
 			}
 		}
-		foreach ( array( '/product/', '/prodotto/' ) as $prefix ) {
+		foreach ( array( '/product/', '/prodotto/', '/produkt/', '/produit/', '/producto/' ) as $prefix ) {
 			if ( 0 === strpos( $pk, $prefix ) ) {
 				return true;
 			}
 		}
-		foreach ( array( '/shop/', '/negozio/' ) as $base ) {
+		foreach ( array( '/shop/', '/negozio/', '/boutique/', '/tienda/', '/winkel/' ) as $base ) {
 			if ( $pk === $base || 0 === strpos( $pk, $base ) ) {
 				return true;
 			}
@@ -99,7 +123,8 @@ class SHAMGRCO_Builder {
 			return 'home' !== $hub ? 'service' : 'home';
 		}
 		$pk = SHAMGRCO_Collector::path_key( $p );
-		if ( 0 === strpos( $pk, '/category/' ) || 0 === strpos( $pk, '/blog/' ) || 0 === strpos( $pk, '/it/blog/' ) ) {
+		// Any /{lang}/blog|category/ (2-letter prefix) or unprefixed /blog|/category/.
+		if ( preg_match( '~^/(?:[a-z]{2}/)?(?:category|blog)/~', $pk ) ) {
 			return 'archive';
 		}
 		if ( $this->is_shop && self::is_shop_money_path( $pk ) ) {
@@ -364,6 +389,7 @@ class SHAMGRCO_Builder {
 		$Q90  = $enrich( isset( $D['gsc_queries_l90'] ) ? $D['gsc_queries_l90'] : array() );
 		$Q28  = $enrich( isset( $D['gsc_queries_l28'] ) ? $D['gsc_queries_l28'] : array() );
 		$QP28 = $enrich( isset( $D['gsc_queries_p28'] ) ? $D['gsc_queries_p28'] : array() );
+		$QP90 = $enrich( isset( $D['gsc_queries_p90'] ) ? $D['gsc_queries_p90'] : array() );
 		$sum_by = function ( $rows ) {
 			$o = array();
 			foreach ( array( 'buyer', 'other', 'hobby', 'brand' ) as $c ) {
@@ -382,14 +408,28 @@ class SHAMGRCO_Builder {
 		foreach ( $QP28 as $r ) {
 			$pmap28[ $r['q'] ] = $r;
 		}
+		$pmap90 = array();
+		foreach ( $QP90 as $r ) {
+			$pmap90[ $r['q'] ] = $r;
+		}
 		$movers = array();
 		foreach ( $Q28 as $r ) {
 			if ( in_array( $r['cls'], array( 'buyer', 'other' ), true ) && $r['i'] >= 5 ) {
-				$prev     = isset( $pmap28[ $r['q'] ] ) ? $pmap28[ $r['q'] ] : null;
-				$movers[] = array( 'q' => $r['q'], 'cls' => $r['cls'], 'i' => $r['i'], 'p' => $r['p'], 'pi' => $prev ? $prev['i'] : 0, 'pp' => $prev ? $prev['p'] : null );
+				$pr       = self::prior_row( isset( $pmap28[ $r['q'] ] ) ? $pmap28[ $r['q'] ] : null );
+				$movers[] = array(
+					'q' => $r['q'], 'cls' => $r['cls'], 'i' => $r['i'], 'p' => $r['p'],
+					'pi' => $pr['pi'], 'pp' => $pr['pp'],
+				);
 			}
 		}
-		usort( $movers, function ( $a, $b ) { return ( $b['i'] - $b['pi'] ) <=> ( $a['i'] - $a['pi'] ); } );
+		usort(
+			$movers,
+			function ( $a, $b ) {
+				$da = $a['i'] - ( null !== $a['pi'] ? $a['pi'] : 0 );
+				$db = $b['i'] - ( null !== $b['pi'] ? $b['pi'] : 0 );
+				return $db <=> $da;
+			}
+		);
 		$PQ        = isset( $D['gsc_page_query_l90'] ) ? $D['gsc_page_query_l90'] : array();
 		$best_page = array();
 		$pq_by_page = array();
@@ -398,6 +438,10 @@ class SHAMGRCO_Builder {
 				$best_page[ $r['q'] ] = $r;
 			}
 			$pq_by_page[ SHAMGRCO_Collector::path_key( $r['page'] ) ][] = $r;
+		}
+		$hub_pq_prior = array();
+		foreach ( isset( $D['gsc_hub_page_query_p90'] ) ? $D['gsc_hub_page_query_p90'] : array() as $r ) {
+			$hub_pq_prior[ SHAMGRCO_Collector::path_key( $r['page'] ) . "\0" . $r['q'] ] = $r;
 		}
 		$striking = array();
 		foreach ( $Q90 as $r ) {
@@ -408,7 +452,12 @@ class SHAMGRCO_Builder {
 			$bp         = isset( $best_page[ $r['q'] ] ) ? $best_page[ $r['q'] ] : array();
 			$page       = isset( $bp['page'] ) ? $bp['page'] : '?';
 			$page_key   = isset( $bp['page'] ) ? $bp['page'] : '';
-			$striking[] = array( 'q' => $r['q'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'], 'page' => $page, 'pcls' => $this->pclass( $page_key ), 'hub' => $this->hub_for( $page_key ) );
+			$pr         = self::prior_row( isset( $pmap90[ $r['q'] ] ) ? $pmap90[ $r['q'] ] : null );
+			$striking[] = array(
+				'q' => $r['q'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'],
+				'pi' => $pr['pi'], 'pc' => $pr['pc'], 'pp' => $pr['pp'],
+				'page' => $page, 'pcls' => $this->pclass( $page_key ), 'hub' => $this->hub_for( $page_key ),
+			);
 		}
 		usort( $striking, function ( $a, $b ) { return $b['i'] <=> $a['i']; } );
 		$conversational = array();
@@ -437,9 +486,10 @@ class SHAMGRCO_Builder {
 					$top = $x['q'];
 				}
 			}
-			$pr      = isset( $p90[ $r['page'] ] ) ? $p90[ $r['page'] ] : null;
+			$pr      = self::prior_row( isset( $p90[ $r['page'] ] ) ? $p90[ $r['page'] ] : null );
 			$pages[] = array(
-				'page' => $r['page'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'], 'pc' => $pr ? $pr['c'] : 0, 'pi' => $pr ? $pr['i'] : 0,
+				'page' => $r['page'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'],
+				'pi' => $pr['pi'], 'pc' => $pr['pc'], 'pp' => $pr['pp'],
 				'cls' => $this->pclass( $r['page'] ), 'hub' => $this->hub_for( $r['page'] ), 'top' => $top,
 				'hobby' => (bool) preg_match( $this->rx['hobby'], $r['page'] . ' ' . $top ),
 			);
@@ -521,7 +571,17 @@ class SHAMGRCO_Builder {
 			$hubs_out[] = array(
 				'key' => $k, 'label' => $h['label'], 'urls' => $u_out, 'i' => $i, 'legacy_i' => $li, 'c' => $c,
 				'brand_i' => $brand_i, 'nonbrand_i' => array_sum( array_column( $nb, 'i' ) ),
-				'nonbrand' => array_map( function ( $x ) { return array( 'q' => $x['q'], 'i' => $x['i'], 'p' => $x['p'], 'page' => $x['page'] ); }, array_slice( $nb, 0, 8 ) ),
+				'nonbrand' => array_map(
+					function ( $x ) use ( $hub_pq_prior ) {
+						$hk = SHAMGRCO_Collector::path_key( $x['page'] ) . "\0" . $x['q'];
+						$pr = self::prior_row( isset( $hub_pq_prior[ $hk ] ) ? $hub_pq_prior[ $hk ] : null );
+						return array(
+							'q' => $x['q'], 'i' => $x['i'], 'p' => $x['p'], 'page' => $x['page'],
+							'pi' => $pr['pi'], 'pp' => $pr['pp'],
+						);
+					},
+					array_slice( $nb, 0, 8 )
+				),
 				'series' => isset( $hub_series[ $k ] ) ? $hub_series[ $k ] : array(),
 			);
 		}
@@ -833,6 +893,19 @@ class SHAMGRCO_Builder {
 				'multilingual' => false,
 			);
 
+		$country_p90 = array();
+		foreach ( isset( $D['gsc_country_p90'] ) ? $D['gsc_country_p90'] : array() as $r ) {
+			$country_p90[ $r['country'] ] = $r;
+		}
+		$gsc_countries = array();
+		foreach ( array_slice( isset( $D['gsc_country_l90'] ) ? $D['gsc_country_l90'] : array(), 0, 12 ) as $r ) {
+			$pr              = self::prior_row( isset( $country_p90[ $r['country'] ] ) ? $country_p90[ $r['country'] ] : null );
+			$gsc_countries[] = array(
+				'country' => $r['country'], 'c' => $r['c'], 'i' => $r['i'], 'p' => $r['p'],
+				'pi' => $pr['pi'], 'pc' => $pr['pc'], 'pp' => $pr['pp'],
+			);
+		}
+
 		return array(
 			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
 			'site' => isset( $D['site'] ) ? $D['site'] : SHAMGRCO_Settings::get( 'gsc_site' ), 'ga4_property' => isset( $D['ga4_property'] ) ? $D['ga4_property'] : SHAMGRCO_Settings::get( 'ga4_property' ),
@@ -856,7 +929,8 @@ class SHAMGRCO_Builder {
 				'active'    => $out_needles,
 			),
 			'ga4_platform_events' => $platform_events,
-			'gsc_countries' => array_slice( isset( $D['gsc_country_l90'] ) ? $D['gsc_country_l90'] : array(), 0, 12 ), 'devices' => isset( $D['gsc_device_l90'] ) ? $D['gsc_device_l90'] : array(),
+			'gsc_countries' => $gsc_countries,
+			'devices' => isset( $D['gsc_device_l90'] ) ? $D['gsc_device_l90'] : array(),
 			'kw' => $kws, 'kw_meta' => array(
 				'generated'         => isset( $KW['generated'] ) ? $KW['generated'] : null,
 				'trends_generated'  => SHAMGRCO_Collector::kw_trends_date( $KW ),

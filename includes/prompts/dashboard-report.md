@@ -2,7 +2,7 @@ TASK: produce the dashboard report. Research with the tools as needed (a few foc
 
 `ask_user` is available but rare: call it **only** when a critical ambiguity would make Overview or the Action plan wrong (e.g. site sells both services and products and the profile look wrong, or a money page intent is unclear after tools). One question; pass **`options`** (2–5 short button labels) when choices are discrete. Prefer inferring from digest + tools. Do not ask to confirm routine findings.
 
-SITE KIND for this run: **{{site_kind}}**; catalog_mode={{catalog_mode}}. Follow outcomes end-to-end (services → leads/enquiries; shop → purchases / product pages; catalog_mode → leads + product category pages). Do not mix scenarios.
+SITE KIND for this run: **{{site_kind}}**; catalog_mode={{catalog_mode}}. Follow outcomes end-to-end (services → leads/enquiries; shop + catalog_mode=false → purchases / product pages; catalog_mode=true → leads + product category pages). Do not mix scenarios.
 
 publish_report is only the plain-language read at the top of the Overview — a headline a non-expert grasps, a **1–2 sentence** summary (no KPI or tab_notes rehash), and 4-6 verdict findings describing the current situation (problems, risks, wins). Do NOT put the to-do list here. Severity labels: Opportunity (good), Critical (crit), Watch (warn), Note (info) — prefer Opportunity before Critical when both apply; keep Critical for real blockers.
 

@@ -92,13 +92,37 @@ class SHAMGRCO_Trends {
 	 * @param string[] $chunk up to 5 keywords
 	 * @return array|WP_Error
 	 */
+	/**
+	 * DataForSEO Google Trends market for a keyword lang code (not IT-or-EN-only).
+	 *
+	 * @param string $lang ISO-ish code from keyword rows.
+	 * @return array{0:int,1:string} location_code, language_code
+	 */
+	private static function dfs_market( $lang ) {
+		$lang = strtolower( preg_replace( '/[^a-z]/', '', (string) $lang ) );
+		if ( strlen( $lang ) > 2 ) {
+			$lang = substr( $lang, 0, 2 );
+		}
+		$map = array(
+			'it' => array( 2380, 'it' ), // Italy
+			'de' => array( 2276, 'de' ), // Germany
+			'fr' => array( 2250, 'fr' ), // France
+			'es' => array( 2724, 'es' ), // Spain
+			'nl' => array( 2528, 'nl' ), // Netherlands
+			'pt' => array( 2076, 'pt' ), // Brazil (larger Trends sample)
+			'pl' => array( 2616, 'pl' ), // Poland
+			'en' => array( 2840, 'en' ), // United States
+		);
+		return isset( $map[ $lang ] ) ? $map[ $lang ] : array( 2840, 'en' );
+	}
+
 	private static function explore_chunk( $chunk, $lang, $auth ) {
-		$location = ( 'it' === $lang ) ? 2380 : 2840;
+		list( $location, $language ) = self::dfs_market( $lang );
 		$payload  = array(
 			array(
 				'keywords'      => array_values( $chunk ),
 				'location_code' => $location,
-				'language_code' => ( 'it' === $lang ) ? 'it' : 'en',
+				'language_code' => $language,
 				'type'          => 'web',
 				'time_range'    => 'past_12_months',
 			),

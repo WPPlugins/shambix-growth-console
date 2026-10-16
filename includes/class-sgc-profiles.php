@@ -1657,20 +1657,6 @@ class SHAMGRCO_Profiles {
 				$changed            = true;
 			}
 		}
-		$hubs = isset( $s['hubs_json'] ) ? json_decode( $s['hubs_json'], true ) : null;
-		if ( is_array( $hubs ) ) {
-			$defs = shamgrco_default_hubs();
-			foreach ( $hubs as $hk => &$h ) {
-				if ( isset( $h['core'], $defs[ $hk ]['core'] ) && $h['core'] !== $defs[ $hk ]['core'] && stripslashes( $defs[ $hk ]['core'] ) === $h['core'] ) {
-					$h['core'] = $defs[ $hk ]['core'];
-					$changed   = true;
-				}
-			}
-			unset( $h );
-			if ( $changed ) {
-				$s['hubs_json'] = wp_json_encode( $hubs, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-			}
-		}
 		if ( $changed ) {
 			update_option( SHAMGRCO_Settings::OPT, $s, false );
 		}
@@ -1713,8 +1699,9 @@ class SHAMGRCO_Profiles {
 		self::repair_settings_unslash();
 		update_option( 'shamgrco_unslash_repaired', 1, false );
 
+		// Author sites that already migrated under id "shambix" keep that profile.
 		if ( self::exists( 'shambix' ) ) {
-			self::finish_shambix_copy();
+			self::finish_legacy_root_copy( 'shambix' );
 			if ( ! self::verify_profile( 'shambix' ) ) {
 				return;
 			}
@@ -1737,24 +1724,39 @@ class SHAMGRCO_Profiles {
 		if ( ! is_array( $plan ) || ! $plan ) {
 			$plan = shamgrco_default_plan();
 		}
-		$r = self::create( 'shambix', 'Shambix', $model, $plan );
+		// Site-agnostic id/label (never bake "Shambix" into third-party upgrades).
+		$label = trim( (string) get_bloginfo( 'name' ) );
+		if ( '' === $label ) {
+			$label = __( 'Default', 'shambix-growth-console' );
+		}
+		$pid = self::sanitize_id( $label );
+		if ( ! $pid || 'shambix' === $pid ) {
+			$pid = 'default';
+		}
+		if ( self::exists( $pid ) ) {
+			$pid = 'default';
+		}
+		if ( self::exists( $pid ) ) {
+			$pid = 'site-' . substr( md5( (string) home_url( '/' ) ), 0, 8 );
+		}
+		$r = self::create( $pid, $label, $model, $plan );
 		if ( is_wp_error( $r ) ) {
 			return;
 		}
-		self::put_blob( 'shambix', 'plan_done', (array) get_option( 'shamgrco_plan_done', array() ) );
-		self::put_blob( 'shambix', 'plan_ignored', (array) get_option( 'shamgrco_plan_ignored', array() ) );
+		self::put_blob( $pid, 'plan_done', (array) get_option( 'shamgrco_plan_done', array() ) );
+		self::put_blob( $pid, 'plan_ignored', (array) get_option( 'shamgrco_plan_ignored', array() ) );
 		$ai = get_option( 'shamgrco_ai_report' );
 		if ( is_array( $ai ) ) {
 			$hist = (array) get_option( 'shamgrco_ai_history', array() );
 			$ai['history'] = array_slice( $hist, 0, 20 );
-			self::put_blob( 'shambix', 'ai_report', $ai );
+			self::put_blob( $pid, 'ai_report', $ai );
 		}
-		self::finish_shambix_copy();
-		if ( ! self::verify_profile( 'shambix' ) ) {
+		self::finish_legacy_root_copy( $pid );
+		if ( ! self::verify_profile( $pid ) ) {
 			return; // Leave schema < 2 so migrate retries on next load.
 		}
-		self::set_default( 'shambix' );
-		self::stamp_migrated_ready( 'shambix', 'migrated_legacy' );
+		self::set_default( $pid );
+		self::stamp_migrated_ready( $pid, 'migrated_legacy' );
 		update_option( self::SCHEMA_OPT, self::SCHEMA, false );
 	}
 
@@ -1764,16 +1766,20 @@ class SHAMGRCO_Profiles {
 		return is_array( $m ) && ! empty( $m['id'] ) && self::exists( $id );
 	}
 
-	/** COPY root store blobs into profiles/shambix/ (leave originals). */
-	private static function finish_shambix_copy() {
+	/** COPY root store blobs into profiles/{id}/ (leave originals). */
+	private static function finish_legacy_root_copy( $id ) {
+		$id = self::sanitize_id( $id );
+		if ( ! $id ) {
+			return;
+		}
 		foreach ( self::STORE_BLOBS as $name ) {
-			$existing = self::get_blob( 'shambix', $name );
+			$existing = self::get_blob( $id, $name );
 			if ( null !== $existing ) {
 				continue;
 			}
 			$root = SHAMGRCO_Store::get_root( $name );
 			if ( null !== $root ) {
-				self::put_blob( 'shambix', $name, $root );
+				self::put_blob( $id, $name, $root );
 			}
 		}
 	}

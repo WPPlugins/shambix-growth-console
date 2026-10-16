@@ -429,18 +429,6 @@ class SHAMGRCO_Settings {
 					$changed            = true;
 				}
 			}
-			$hubs = isset( $s['hubs_json'] ) ? json_decode( $s['hubs_json'], true ) : null;
-			if ( is_array( $hubs ) ) {
-				$defs = shamgrco_default_hubs();
-				foreach ( $hubs as $hk => &$h ) {
-					if ( isset( $h['core'], $defs[ $hk ]['core'] ) && $h['core'] !== $defs[ $hk ]['core'] && stripslashes( $defs[ $hk ]['core'] ) === $h['core'] ) {
-						$h['core'] = $defs[ $hk ]['core'];
-						$changed   = true;
-					}
-				}
-				unset( $h );
-				$s['hubs_json'] = wp_json_encode( $hubs, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-			}
 			if ( $changed ) {
 				remove_all_filters( 'sanitize_option_' . self::OPT );
 				update_option( self::OPT, $s );

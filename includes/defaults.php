@@ -1,8 +1,8 @@
 <?php
 /**
  * Factory defaults for a fresh install (generic, site-agnostic).
- * Shambix-specific model/plan live only in includes/profiles/shambix/ (Import) and _dev backups.
- * Everything here is editable from Profiles (site model) and Settings (connections).
+ * Author seed model lives in includes/profiles/shambix/ (Import only; zip-excluded).
+ * Site model: Profiles. Connections: Settings.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -18,41 +18,44 @@ function shamgrco_default_hubs() {
 	);
 }
 
+/** Neutral stubs (schema ≥2 Profiles usually start empty; Claude Build fills site-specific modifiers). */
 function shamgrco_default_modifiers() {
 	return array(
-		'en' => array( '', ' cost', ' services', ' company', ' agency', ' near me' ),
-		'it' => array( '', ' costo', ' prezzi', ' agenzia', ' preventivo' ),
+		'en' => array( '' ),
+		'it' => array( '' ),
 	);
 }
 
-function shamgrco_default_audit_pages() {
-	return array( '/' );
+/**
+ * Soft buyer-intent PCRE body by site kind (factory / AI fallback only).
+ * Claude Build must infer site-specific tokens; use these only when inference fails.
+ *
+ * @param string $site_kind    services|shop.
+ * @param bool   $catalog_mode Woo catalog-only (leads, not cart).
+ * @return string
+ */
+function shamgrco_default_regex_buyer_for_kind( $site_kind = 'services', $catalog_mode = false ) {
+	if ( $catalog_mode ) {
+		return '\b(quote|project|inquiry|catalogue|catalog|download|request|rfq|preventivo|progetto|catalogo)\b';
+	}
+	if ( 'shop' === $site_kind ) {
+		return '\b(buy|purchase|price|order|shipping|cart|checkout|acquista|prezzo|spedizione|ordine)\b';
+	}
+	return '\b(hire|agency|cost|quote|service|consult|near me|agenzia|costo|preventivo|consulenza)\b';
 }
 
-/** Query classification regexes (PCRE body, no delimiters, case-insensitive). Empty until Profiles/Claude. */
+/** Query classification regexes (PCRE body, no delimiters, case-insensitive). Soft factory only. */
 function shamgrco_default_regex() {
-	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-	$host = preg_replace( '/^www\./', '', $host );
+	$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	$host  = preg_replace( '/^www\./', '', $host );
 	$brand = $host ? preg_quote( preg_replace( '/\.[a-z]{2,}$/i', '', $host ), '~' ) : '';
 	return array(
 		'brand' => $brand,
 		'hobby' => '',
-		'buyer' => '\b(hire|agency|compan(y|ies)|service|cost|price|quote|developer|consultant|near me)\b',
+		// Services-shaped soft default; AI profiling must replace with site_kind-matched tokens.
+		'buyer' => shamgrco_default_regex_buyer_for_kind( 'services', false ),
 		'geo'   => '',
 	);
-}
-
-function shamgrco_default_context() {
-	$name = get_bloginfo( 'name' );
-	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-	$who  = $name ? $name : __( 'This site', 'shambix-growth-console' );
-	return $who . ( $host ? ' (' . $host . ')' : '' )
-		. ".\n" . __( 'Describe who you sell to, your main services or product lines, and what a good lead looks like. AI uses this on every analysis.', 'shambix-growth-console' );
-}
-
-/** Milestones drawn on the trend charts: "YYYY-MM-DD | label" per line. */
-function shamgrco_default_milestones() {
-	return '';
 }
 
 /**

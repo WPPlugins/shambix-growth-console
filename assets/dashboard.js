@@ -89,6 +89,16 @@ function delta(v, p, goodUp = true, label = t("deltaVsPrior")){ if (p == null ||
   const d = Math.round((vn - pn) / pn * 100); const cls = d === 0 ? "flat" : ((d > 0) === goodUp ? "up" : "down");
   if (d === 0) return `<span class="delta flat">${esc(t("deltaUnchanged", {label, prior: fmt(pn)}))}</span>`;
   return `<span class="delta ${cls}">${esc(t("deltaPct", {signedPct: (d > 0 ? "+" : "") + d, label, prior: fmt(pn)}))}</span>`; }
+/** Compact ▲/▼ beside CIP cells when a prior equal window exists. Omit on null/equal. Position: goodUp=false. */
+function cipArrow(cur, prev, goodUp = true){
+  if (prev == null || prev === "") return "";
+  const vn = Number(cur), pn = Number(prev);
+  if (!Number.isFinite(vn) || !Number.isFinite(pn) || vn === pn) return "";
+  const rose = vn > pn;
+  const better = goodUp ? rose : !rose;
+  const tip = esc(t("cipPriorWas", {n: fmt(pn)}));
+  return ` <span class="${better ? "up" : "down"}" title="${tip}" aria-label="${tip}">${rose ? "▲" : "▼"}</span>`;
+}
 /* Hub colors: 10 hues ~36° apart. Greedy assign prefers unused slots, then max min-distance to colors already taken, then max distance from the previous hub (stacked chart neighbors). */
 const HUB_PAL = [
   {v: "--hub1", h: 0}, {v: "--hub2", h: 18}, {v: "--hub3", h: 42}, {v: "--hub4", h: 85}, {v: "--hub5", h: 155},
@@ -477,13 +487,16 @@ function pathKey(p){
   if (!path.endsWith("/")) path += "/";
   return path;
 }
-/** Mirror SHAMGRCO_Builder::is_shop_money_path — Woo cats/PDPs/shop base (EN + common IT). */
+/** Mirror SHAMGRCO_Builder::is_shop_money_path — Woo cats/PDPs/shop base (common locales). */
 function isShopMoneyPath(p){
   const pk = pathKey(p);
   if (pk === "/" || !pk) return false;
-  return pk.includes("/product-category/") || pk.includes("/categoria-prodotto/")
-    || pk.startsWith("/product/") || pk.startsWith("/prodotto/")
-    || pk === "/shop/" || pk.startsWith("/shop/") || pk === "/negozio/" || pk.startsWith("/negozio/");
+  const cats = ["/product-category/", "/categoria-prodotto/", "/produkt-kategorie/", "/categorie-produit/", "/categoria-producto/", "/productcategorie/"];
+  if (cats.some(s => pk.includes(s))) return true;
+  const pdps = ["/product/", "/prodotto/", "/produkt/", "/produit/", "/producto/"];
+  if (pdps.some(s => pk.startsWith(s))) return true;
+  const shops = ["/shop/", "/negozio/", "/boutique/", "/tienda/", "/winkel/"];
+  return shops.some(s => pk === s || pk.startsWith(s));
 }
 /** Woo catalog-only (products, no cart): leads KPI, product hub chrome. */
 function isCatalogMode(){ return !!DATA.catalog_mode; }
@@ -1342,7 +1355,10 @@ R.queries = el => {
     <div class="panel"><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNote")}</p><div id="qM" style="margin-top:10px"></div></div>
   </div>`;
   const hubCol = product ? t("filterProduct") : t("colHub");
-  const cols = [{k: "q", h: t("colQuery"), cls: "q"}, {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i)}, {k: "c", h: t("colClicks"), n: 1}, {k: "p", h: t("colPos"), n: 1},
+  const cols = [{k: "q", h: t("colQuery"), cls: "q"},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
+    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
     {k: "page", h: t("colRankingPage"), f: x => `<span class="chip">${esc(x.page)}</span>`}, {k: "hub", h: hubCol, f: x => x.hub ? esc(HUBL[x.hub] || x.hub) : `<span class="note">${hubFallbackLabel(x)}</span>`}];
   let pg = "all"; const tbl = table($("#qT"), cols, DATA.striking, {sort: "i"});
   const filtStriking = () => {
@@ -1360,8 +1376,18 @@ R.queries = el => {
     downloadCSV(exportFileName("striking-distance", "csv"), headers, rows, PREFS.csv_delim);
     const o = qCsv.textContent; qCsv.textContent = t("btnExportedN", {n: rows.length}); setTimeout(() => { qCsv.textContent = o; }, 2000);
   };
-  table($("#qC"), [{k: "q", h: t("colQuery"), cls: "q"}, {k: "i", h: t("colImpr"), n: 1}, {k: "p", h: t("colPos"), n: 1}, {k: "page", h: t("colPage"), f: x => `<span class="chip">${esc(x.page)}</span>`}], DATA.conversational, {sort: "i"});
-  table($("#qM"), [{k: "q", h: t("colQuery"), cls: "q"}, {k: "i", h: t("colImpr28d"), n: 1}, {k: "pi", h: t("colPrev"), n: 1}, {k: "p", h: t("colPos"), n: 1}], DATA.movers, {sort: "i"});
+  table($("#qC"), [
+    {k: "q", h: t("colQuery"), cls: "q"},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
+    {k: "page", h: t("colPage"), f: x => `<span class="chip">${esc(x.page)}</span>`},
+  ], DATA.conversational, {sort: "i"});
+  table($("#qM"), [
+    {k: "q", h: t("colQuery"), cls: "q"},
+    {k: "i", h: t("colImpr28d"), n: 1},
+    {k: "pi", h: t("colPrev"), n: 1, f: x => fmt(x.pi)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
+  ], DATA.movers, {sort: "i"});
   wireRecommendedPlan(el);
   wireHelp(el);
 };
@@ -1455,8 +1481,8 @@ R.hubs = el => {
     </div>`; }).join("")}</div>`;
   const nbCols = [
     {k: "q", h: t("colQuery"), cls: "q", f: x => `${esc(x.q)}${x.page ? `<div class="note">${esc(x.page)}</div>` : ""}`},
-    {k: "i", h: t("colImpr"), n: 1, f: x => t("imprPrefix", {n: fmt(x.i)})},
-    {k: "p", h: t("colPos"), n: 1, dir: 1, f: x => x.p == null || x.p === "" ? "–" : t("posPrefix", {n: x.p}), v: x => x.p == null || x.p === "" ? null : +x.p},
+    {k: "i", h: t("colImpr"), n: 1, f: x => t("imprPrefix", {n: fmt(x.i)}) + cipArrow(x.i, x.pi, true)},
+    {k: "p", h: t("colPos"), n: 1, dir: 1, f: x => (x.p == null || x.p === "" ? "–" : t("posPrefix", {n: x.p})) + cipArrow(x.p, x.pp, false), v: x => x.p == null || x.p === "" ? null : +x.p},
   ];
   hubs.forEach(h => {
     if (!h.nonbrand || !h.nonbrand.length) return;
@@ -1587,7 +1613,7 @@ R.keywords = el => {
         const fromKw = (kw || []).map(x => String(x.lang || "").toLowerCase()).filter(Boolean);
         const fromSite = (DATA.languages && Array.isArray(DATA.languages.codes)) ? DATA.languages.codes.map(c => String(c).toLowerCase()) : [];
         const codes = [...new Set([...fromSite, ...fromKw])].filter(Boolean);
-        const order = codes.length ? codes : ["en", "it"];
+        const order = codes.length ? codes : ["en"];
         return order.map(c => `<button data-v="${esc(c)}">${langBadgeInner(c)}</button>`).join("");
       })()}</div>
       <div class="seg" id="kR" aria-label="${t("ariaRankingStatus")}"><button data-v="all">${t("filterAll")}</button><button data-v="ranking">${t("filterAlreadyRanking", {n: fmt(nRank)})}</button><button data-v="new">${t("filterNotYetRanking")}</button></div>
@@ -1710,8 +1736,12 @@ R.pages = el => {
     return x.cls;
   };
   const cols = [{k: "page", h: t("colPage"), cls: "q", f: x => `<code style="font:12px var(--f-mono)">${esc(x.page)}</code>${x.hobby ? ` <span class="chip hobby">${t("chipHobby")}</span>` : ""}`},
-    {k: "cls", h: t("colType"), f: x => `<span class="chip ${isMoneyCls(x) ? "buyer" : ""}">${esc(typeLabel(x))}</span>`}, {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i)}, {k: "pi", h: t("colPrev90d"), n: 1, f: x => fmt(x.pi)},
-    {k: "c", h: t("colClicks"), n: 1}, {k: "p", h: t("colPos"), n: 1}, {k: "top", h: t("colTopNonBrandQuery"), cls: "q"}];
+    {k: "cls", h: t("colType"), f: x => `<span class="chip ${isMoneyCls(x) ? "buyer" : ""}">${esc(typeLabel(x))}</span>`},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i)},
+    {k: "pi", h: t("colPrev90d"), n: 1, f: x => fmt(x.pi)},
+    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
+    {k: "top", h: t("colTopNonBrandQuery"), cls: "q"}];
   let f = "all"; const tbl = table($("#pT"), cols, P, {sort: "i", tall: true});
   const filtPages = () => {
     const s = $("#pS").value.toLowerCase();
@@ -1827,7 +1857,12 @@ R.tracking = el => {
   </div>`;
   table($("#trC"), [{k: "ch", h: t("colChannel")}, {k: "s", h: t("colSessions"), n: 1}, {k: t("chipSpam"), h: t("colOfWhichSpam"), n: 1, f: x => x.spam ? `<span class="down">${fmt(x.spam)}</span>` : "–"}, {k: "e", h: t("colEngaged"), n: 1}, {k: "k", h: t("colKeyEvents"), n: 1}], DATA.channels, {sort: "s"});
   table($("#trS"), [{k: "src", h: t("colSource"), f: x => esc(x.src) + (spam.some(s => s.src === x.src) ? ` <span class="chip hobby">${t("chipSpam")}</span>` : "")}, {k: "med", h: t("sevMedium")}, {k: "s", h: t("colSessions"), n: 1}, {k: "e", h: t("colEngaged"), n: 1}], DATA.sources, {sort: "s"});
-  table($("#trG"), [{k: "country", h: t("colCountry"), f: x => esc(String(x.country).toUpperCase())}, {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i)}, {k: "c", h: t("colClicks"), n: 1}, {k: "p", h: t("colPos"), n: 1}], DATA.gsc_countries, {sort: "i"});
+  table($("#trG"), [
+    {k: "country", h: t("colCountry"), f: x => esc(String(x.country).toUpperCase())},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
+    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
+  ], DATA.gsc_countries, {sort: "i"});
   el.querySelectorAll(".sgc-kpi-excl-minus").forEach((btn) => {
     btn.onclick = () => {
       if (btn.disabled) return;

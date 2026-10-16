@@ -54,7 +54,7 @@ class SHAMGRCO_Advisor {
 					),
 					'hint'     => array(
 						'type'        => 'string',
-						'description' => 'Optional note under the question, or pipe-separated choices if options is omitted (legacy: services|shop|catalog).',
+						'description' => 'Optional note under the question. Prefer options[] for choices; pipe-separated text is accepted only if options is omitted.',
 					),
 				),
 				'required'   => array( 'question' ),
@@ -123,7 +123,7 @@ class SHAMGRCO_Advisor {
 		$kind    = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::site_kind() : 'services';
 		$catalog = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::catalog_mode();
 		if ( 'profile' === $slug ) {
-			return "You are building or checking the Growth Console site-model.\nWrite user-facing questions in {$lang}.\nUse tools; ask_user only for real residual ambiguity (prefer options[] for button choices); call publish_model once when complete.\nInclude site_kind (services|shop) and catalog_mode (bool for Woo catalog-only). Home hub + money hubs with paths/seeds for languages actually in use (trust inventory languages.primary/codes; do not assume English or invent bilingual EN+IT without WPML/Polylang), regexes, audit_pages. Never invent secrets.\nOptional publish_model notes: short owner-facing change summary only (no plugin/prompt/schema pedagogy; stay relevant to the chosen site_kind).\nToday is {$today}.";
+			return "You are building or checking the Growth Console site-model.\nWrite user-facing questions in {$lang}.\nUse tools; ask_user only for real residual ambiguity (prefer options[] for button choices); call publish_model once when complete.\nInclude site_kind (services|shop) and catalog_mode (bool for Woo catalog-only). Home hub + money hubs (services landings, Woo root cats, or blog categories) with paths/seeds for languages actually in use (trust inventory languages.primary/codes; do not assume English or invent bilingual EN+IT without WPML/Polylang). Infer regexes from the site (regex_defaults only as fallback); infer geo from home.geo_clues or ask once. Never invent secrets.\nOptional publish_model notes: short owner-facing change summary only (no plugin/prompt/schema pedagogy; stay relevant to the chosen site_kind).\nToday is {$today}.";
 		}
 		if ( 'dashboard' === $slug ) {
 			$sc = self::site_scenario_text( $kind, $catalog );
@@ -189,7 +189,7 @@ class SHAMGRCO_Advisor {
 			. "Primary outcome = tracked leads (events in digest ga4.outcome_events active/leads), not purchases.\n"
 			. "Money pages = service hubs (\"Service page impressions\" on the dashboard).\n"
 			. "Prioritise service landing pages, hire/cost/agency queries, enquiry CTAs, and routing blog traffic to service pages.\n"
-			. "WooCommerce may be installed without making this a shop; follow site_kind=services. If inventory shows catalog_mode, use the catalog scenario instead.";
+			. "WooCommerce may be installed without making this a shop; follow site_kind=services.";
 	}
 
 	/**
@@ -453,7 +453,7 @@ class SHAMGRCO_Advisor {
 			array(
 				'name' => 'gsc_inspect_url',
 				'description' => 'URL Inspection API: index status, coverage, last crawl, Google-selected canonical, rich results for one URL path of this site.',
-				'input_schema' => array( 'type' => 'object', 'properties' => array( 'path' => array( 'type' => 'string', 'description' => 'e.g. /it/agenti-ai/' ) ), 'required' => array( 'path' ) ),
+				'input_schema' => array( 'type' => 'object', 'properties' => array( 'path' => array( 'type' => 'string', 'description' => 'e.g. /services/ or /de/leistungen/' ) ), 'required' => array( 'path' ) ),
 			),
 			array(
 				'name' => 'fetch_site_page',
@@ -507,7 +507,7 @@ class SHAMGRCO_Advisor {
 						'impact' => array( 'type' => 'string', 'enum' => array( 'Critical', 'High', 'Medium', 'Low' ), 'description' => 'User-facing priority (Critical = Do this first, High = High value, Medium = Worth doing, Low = Nice to have).' ),
 						'status' => array( 'type' => 'string', 'enum' => array( 'todo', 'partial', 'done', 'ignored' ) ),
 						'kind' => array( 'type' => 'string', 'enum' => array( 'title', 'meta', 'copy', 'heading', 'faq', 'new-post', 'new-landing', 'internal-link', 'technical', 'conversion', 'tracking', 'offpage', 'local', 'measure', 'other' ), 'description' => 'Edit modality for Recommended Action Plan slices (title/meta/copy/…). Distinct from area.' ),
-						'page' => array( 'type' => 'string', 'description' => 'The URL path this concerns: the page to edit, the source page for an internal link, or the proposed slug for new content (e.g. /it/assistenza-wordpress/).' ),
+						'page' => array( 'type' => 'string', 'description' => 'The URL path this concerns: the page to edit, the source page for an internal link, or the proposed slug for new content (e.g. /services/pricing/).' ),
 						'current' => array( 'type' => 'string', 'description' => 'For an edit (title/meta/copy): the CURRENT text you would replace, taken verbatim from fetch_site_page. Omit for brand-new content.' ),
 						'suggested' => array( 'type' => 'string', 'description' => 'Copy-paste ready. For an edit: the exact replacement text (title/meta/sentence/anchor HTML). For new content: a draft, proposed title + H1 + a short outline. Keep titles under ~60 chars.' ),
 						'evidence' => array( 'type' => 'string', 'description' => 'One line of proof from the data: the query, position and impressions that justify this action.' ),
@@ -626,8 +626,8 @@ class SHAMGRCO_Advisor {
 		} elseif ( 'profile' === $mode ) {
 			$job_mode = ( 'check' === $question ) ? 'check' : 'build';
 			$seed     = ( 'check' === $job_mode )
-				? 'Review the CURRENT model.json against the SITE INVENTORY and live pages. Prefer inventory over questions. Fix gaps with tools and ask_user only when needed. Keep site_kind unless inventory clearly shows the opposite (Woo installed ≠ shop). Honour woocommerce.catalog_mode: if true and products/categories are primary on the frontend → site_kind=shop + catalog_mode=true, root category hubs, inquiry seeds (not purchase), never treat missing purchases as a tracking gap. If site_kind=shop and not catalog, money hubs = root (is_root/parent=0) woocommerce.cats paths; nest child/subcat paths under the parent hub; demote leaf tech/feature hubs (dimming/RGB/series) back under their parent; purchase seeds/core/modifiers/regex_buyer (replace agency-shaped CURRENT values). If services and not catalog, money hubs = service landings with hire/cost seeds (do not hub incidental Woo cats). Trust languages.primary/codes/multilingual/hint: do not assume English; do not invent a second language without WPML/Polylang. Omit unchanged milestones/changelog/change_date unless correcting them. Call publish_model with the corrected full model. If you pass notes (or free-text in the same turn), make them 1–3 short owner-facing sentences about business-model changes only (context, hubs, seeds, regexes). Do not narrate schema fields, catalog_mode, “Woo is not a store”, shop/cart pedagogy, or Growth Console product/prompt changes when site_kind did not change to/from shop.'
-				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services or shop from what the site sells (Woo installed ≠ shop). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop (real cart) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (it when primary=it, else en-bucket for primary; do not invent EN+IT or assume English). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
+				? 'Review the CURRENT model.json against the SITE INVENTORY and live pages. Prefer inventory over questions. Fix gaps with tools and ask_user only when needed. Keep site_kind unless inventory clearly shows the opposite (Woo installed ≠ shop). Honour woocommerce.catalog_mode: if true and products/categories are primary on the frontend → site_kind=shop + catalog_mode=true, root category hubs, inquiry seeds (not purchase), never treat missing purchases as a tracking gap. If site_kind=shop and catalog_mode=false, money hubs = root (is_root/parent=0) woocommerce.cats paths; nest child/subcat paths under the parent hub; demote leaf tech/feature/series hubs back under their parent; purchase seeds/core/modifiers/regex_buyer (replace agency-shaped CURRENT values). If services and not catalog, money hubs = service landings with hire/cost seeds (do not hub incidental Woo cats). Pure blog/editorial → top blog categories as money hubs. Trust languages.primary/codes/multilingual/hint: do not assume English; do not invent a second language without WPML/Polylang. Infer geo from home.geo_clues (ask once if local vs global unclear); leave regex_geo empty when global. Infer regexes from the site; use regex_defaults only as fallback. Omit unchanged milestones/changelog/change_date unless correcting them. Call publish_model with the corrected full model. If you pass notes (or free-text in the same turn), make them 1–3 short owner-facing sentences about business-model changes only (context, hubs, seeds, regexes). Do not narrate schema fields, catalog_mode, “Woo is not a store”, shop/cart pedagogy, or Growth Console product/prompt changes when site_kind did not change to/from shop.'
+				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services or shop from what the site sells (Woo installed ≠ shop). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop with real cart (catalog_mode=false) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds; pure blog → top blog categories as hubs. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (it when primary=it, else en-bucket for primary; do not invent EN+IT or assume English). Infer geo from home.geo_clues or ask once; infer regexes (regex_defaults only as fallback). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
 			$conv = array(
 				'messages'   => array( array( 'role' => 'user', 'content' => $seed ) ),
 				'usage'      => array( 'in' => 0, 'out' => 0, 'cache_read' => 0 ),

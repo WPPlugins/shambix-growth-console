@@ -227,25 +227,80 @@ class SHAMGRCO_Collector {
 		return true;
 	}
 
+	/**
+	 * RE2 page filter for hub / service URLs (same shape as step_gsc_svc_daily).
+	 *
+	 * @param array $hubs Work hubs map.
+	 * @return array|null dimensionFilterGroups, or null when no hub paths (skip the GSC call).
+	 */
+	public static function hub_page_filter_groups( $hubs ) {
+		$svc = self::service_urls( $hubs );
+		if ( ! $svc ) {
+			return null;
+		}
+		$host = (string) wp_parse_url( SHAMGRCO_Settings::get( 'site_base' ), PHP_URL_HOST );
+		$bare = preg_replace( '/^www\./', '', $host );
+		if ( '' === $bare ) {
+			return null;
+		}
+		$alts = implode(
+			'|',
+			array_map(
+				function ( $u ) {
+					return str_replace( '.', '\\.', $u );
+				},
+				$svc
+			)
+		);
+		// RE2 syntax (Google): no lookarounds; escape dots only (paths are simple).
+		$expr = '^https?://(www\\.)?' . str_replace( '.', '\\.', $bare ) . '(' . $alts . ')$';
+		return array(
+			array(
+				'filters' => array(
+					array(
+						'dimension'  => 'page',
+						'operator'   => 'includingRegex',
+						'expression' => $expr,
+					),
+				),
+			),
+		);
+	}
+
 	/** Several GSC slices, one per call so a slow host never times out. */
 	public static function step_gsc_slices( &$job, $deadline ) {
 		$w    = self::work();
 		$R    = $w['ranges'];
-		$jobs = array(
-			array( 'gsc_queries_l90', $R['last90'], array( 'query' ), array( 'q' ), false ),
-			array( 'gsc_queries_l28', $R['last28'], array( 'query' ), array( 'q' ), false ),
-			array( 'gsc_queries_p28', $R['prev28'], array( 'query' ), array( 'q' ), false ),
-			array( 'gsc_pages_l90', $R['last90'], array( 'page' ), array( 'page' ), true ),
-			array( 'gsc_pages_p90', $R['prev90'], array( 'page' ), array( 'page' ), true ),
-			array( 'gsc_page_query_l90', $R['last90'], array( 'page', 'query' ), array( 'page', 'q' ), true ),
-			array( 'gsc_country_l90', $R['last90'], array( 'country' ), array( 'country' ), false ),
-			array( 'gsc_device_l90', $R['last90'], array( 'device' ), array( 'device' ), false ),
+		// Tuple: key, range, dims, slim names, has_page, optional filters (null = none).
+		$hub_filters = self::hub_page_filter_groups( isset( $w['hubs'] ) ? $w['hubs'] : array() );
+		$jobs        = array(
+			array( 'gsc_queries_l90', $R['last90'], array( 'query' ), array( 'q' ), false, null ),
+			array( 'gsc_queries_l28', $R['last28'], array( 'query' ), array( 'q' ), false, null ),
+			array( 'gsc_queries_p28', $R['prev28'], array( 'query' ), array( 'q' ), false, null ),
+			array( 'gsc_queries_p90', $R['prev90'], array( 'query' ), array( 'q' ), false, null ),
+			array( 'gsc_pages_l90', $R['last90'], array( 'page' ), array( 'page' ), true, null ),
+			array( 'gsc_pages_p90', $R['prev90'], array( 'page' ), array( 'page' ), true, null ),
+			array( 'gsc_page_query_l90', $R['last90'], array( 'page', 'query' ), array( 'page', 'q' ), true, null ),
+			// Hub-filtered page×query prior (not full-site). Skip call when no hub URLs.
+			array( 'gsc_hub_page_query_p90', $R['prev90'], array( 'page', 'query' ), array( 'page', 'q' ), true, $hub_filters ),
+			array( 'gsc_country_l90', $R['last90'], array( 'country' ), array( 'country' ), false, null ),
+			array( 'gsc_country_p90', $R['prev90'], array( 'country' ), array( 'country' ), false, null ),
+			array( 'gsc_device_l90', $R['last90'], array( 'device' ), array( 'device' ), false, null ),
 		);
 		$g   = new SHAMGRCO_Google();
 		$cur = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
 		while ( $cur < count( $jobs ) ) {
-			list( $key, $rng, $dims, $names, $has_page ) = $jobs[ $cur ];
-			$r = $g->gsc_query( $rng, $dims );
+			list( $key, $rng, $dims, $names, $has_page, $filters ) = array_pad( $jobs[ $cur ], 6, null );
+			if ( 'gsc_hub_page_query_p90' === $key && null === $filters ) {
+				$w[ $key ]     = array();
+				$cur++;
+				$job['cursor'] = $cur;
+				if ( time() >= $deadline ) {
+					break;
+				}
+				continue;
+			}
+			$r = $g->gsc_query( $rng, $dims, 25000, $filters );
 			if ( is_wp_error( $r ) ) {
 				self::fail_soft( $job, $key, $r );
 				$r = array();
@@ -258,7 +313,7 @@ class SHAMGRCO_Collector {
 				}
 				$rows[] = $o;
 			}
-			if ( 'gsc_country_l90' === $key ) {
+			if ( 'gsc_country_l90' === $key || 'gsc_country_p90' === $key ) {
 				$rows = array_slice( $rows, 0, 25 );
 			}
 			$w[ $key ] = $rows;
@@ -291,15 +346,14 @@ class SHAMGRCO_Collector {
 	}
 
 	public static function step_gsc_svc_daily( &$job ) {
-		$w    = self::work();
-		$host = (string) wp_parse_url( SHAMGRCO_Settings::get( 'site_base' ), PHP_URL_HOST );
-		$bare = preg_replace( '/^www\./', '', $host );
-		$svc  = self::service_urls( $w['hubs'] );
-		$alts = implode( '|', array_map( function ( $u ) { return str_replace( '.', '\\.', $u ); }, $svc ) );
-		// RE2 syntax (Google): no lookarounds; escape dots only (paths are simple).
-		$expr = '^https?://(www\\.)?' . str_replace( '.', '\\.', $bare ) . '(' . $alts . ')$';
-		$r    = ( new SHAMGRCO_Google() )->gsc_query( array( self::d( 115 ), self::d( 3 ) ), array( 'date', 'page' ), 25000, array( array( 'filters' => array( array( 'dimension' => 'page', 'operator' => 'includingRegex', 'expression' => $expr ) ) ) ) );
+		$w       = self::work();
+		$filters = self::hub_page_filter_groups( isset( $w['hubs'] ) ? $w['hubs'] : array() );
 		$w['gsc_svc_daily'] = array();
+		if ( null === $filters ) {
+			self::save_work( $w );
+			return true;
+		}
+		$r = ( new SHAMGRCO_Google() )->gsc_query( array( self::d( 115 ), self::d( 3 ) ), array( 'date', 'page' ), 25000, $filters );
 		if ( is_wp_error( $r ) ) {
 			self::fail_soft( $job, 'gsc_svc_daily', $r );
 		} else {
@@ -549,9 +603,6 @@ class SHAMGRCO_Collector {
 	}
 
 	/* ================================================================ on-page audit */
-	const JARGON   = '/\b(hub|hubs|service line|scope split|live here|live there|sales live)\b/u';
-	const IT_NOACC = "/\\b(produttivita|piu|puo|perche|gia|qualita|citta|funzionalita|possibilita|cioe|affidabilita|sicurezza e|e molto|e alto|Si\\.|cos'e)\\b/u";
-
 	public static function audit_page( $p ) {
 		$base = SHAMGRCO_Settings::get( 'site_base' );
 		$r    = wp_remote_get( $base . $p, array(
@@ -567,7 +618,7 @@ class SHAMGRCO_Collector {
 		$issues = array();
 		$desc   = $x['desc'];
 		$title  = $x['title'];
-		$noncontact = ! preg_match( '~/(contact|contatti)/$~', $p );
+		$noncontact = ! preg_match( '~/(contact|contatti|contacto|kontakt|contact-us)/?$~iu', $p );
 		if ( ! $desc ) {
 			$issues[] = array( 'high', 'Missing meta description' );
 		} elseif ( mb_strlen( $desc ) > 165 ) {
@@ -583,20 +634,12 @@ class SHAMGRCO_Collector {
 			// Low: Google no longer shows FAQ rich results (May 2026); markup remains optional for page understanding.
 			$issues[] = array( 'low', 'No FAQPage schema (optional; Google no longer shows FAQ rich results)' );
 		}
-		if ( preg_match_all( self::JARGON, $x['text'], $m ) ) {
-			$j = array_unique( $m[0] );
-			sort( $j );
-			$issues[] = array( 'high', 'Internal jargon in copy: ' . implode( ', ', $j ) );
-		}
-		if ( 0 === strpos( $p, '/it/' ) && preg_match_all( self::IT_NOACC, $x['text'], $m ) ) {
-			$a = array_unique( $m[0] );
-			sort( $a );
-			$issues[] = array( 'high', 'Italian words missing accents: ' . implode( ', ', array_slice( $a, 0, 8 ) ) );
-		}
 		if ( $x['words'] < 600 && $noncontact ) {
 			$issues[] = array( 'medium', 'Thin copy (' . $x['words'] . ' words)' );
 		}
-		if ( ! preg_match( SHAMGRCO_Settings::rx( 'geo' ), $title . ' ' . $desc ) ) {
+		// Only when the profile has a geo regex (empty = global / non-local: do not nag every page).
+		$geo_pat = trim( (string) SHAMGRCO_Settings::get( 'regex_geo' ) );
+		if ( '' !== $geo_pat && ! preg_match( SHAMGRCO_Settings::rx( 'geo' ), $title . ' ' . $desc ) ) {
 			$issues[] = array( 'low', 'No location signal in title/meta' );
 		}
 		return array(
@@ -731,9 +774,11 @@ class SHAMGRCO_Collector {
 			'h1'           => array(),
 			'h2'           => array(),
 			'schema'       => array(),
+			'addresses'    => array(),
 			'hreflang'     => array(),
 			'words'        => 0,
 			'text'         => '',
+			'footer_text'  => '',
 			'canonical'    => '',
 			'robots'       => '',
 			'links'        => array(),
@@ -774,12 +819,22 @@ class SHAMGRCO_Collector {
 			}
 			$items = isset( $j['@graph'] ) ? $j['@graph'] : ( isset( $j['@type'] ) ? array( $j ) : $j );
 			foreach ( (array) $items as $it ) {
-				if ( is_array( $it ) && ! empty( $it['@type'] ) ) {
+				if ( ! is_array( $it ) ) {
+					continue;
+				}
+				if ( ! empty( $it['@type'] ) ) {
 					foreach ( (array) $it['@type'] as $ty ) {
 						$out['schema'][] = (string) $ty;
 					}
 				}
+				$addr = self::jsonld_address_bits( $it );
+				if ( $addr ) {
+					$out['addresses'][] = $addr;
+				}
 			}
+		}
+		if ( count( $out['addresses'] ) > 8 ) {
+			$out['addresses'] = array_slice( $out['addresses'], 0, 8 );
 		}
 		foreach ( array( 'script', 'style', 'noscript', 'svg' ) as $tag ) {
 			$nodes = array();
@@ -808,7 +863,71 @@ class SHAMGRCO_Collector {
 		$out['links']        = $link_bags['links'];
 		$out['links_header'] = $link_bags['links_header'];
 		$out['links_footer'] = $link_bags['links_footer'];
+		$footer_bits         = array();
+		foreach ( $xp->query( '//footer|//*[@role="contentinfo"]' ) as $fn ) {
+			$ft = trim( preg_replace( '/\s+/u', ' ', $fn->textContent ) );
+			if ( $ft ) {
+				$footer_bits[] = $ft;
+			}
+			if ( count( $footer_bits ) >= 3 ) {
+				break;
+			}
+		}
+		if ( $footer_bits ) {
+			$out['footer_text'] = mb_substr( implode( ' | ', $footer_bits ), 0, 800 );
+		}
 		return $out;
+	}
+
+	/**
+	 * Pull locality / region / country strings from a JSON-LD node (address or nested).
+	 *
+	 * @param array $it JSON-LD object.
+	 * @return array<string,string>|null
+	 */
+	private static function jsonld_address_bits( $it ) {
+		$candidates = array();
+		if ( ! empty( $it['address'] ) ) {
+			$candidates[] = $it['address'];
+		}
+		if ( ! empty( $it['location'] ) && is_array( $it['location'] ) ) {
+			if ( ! empty( $it['location']['address'] ) ) {
+				$candidates[] = $it['location']['address'];
+			} else {
+				$candidates[] = $it['location'];
+			}
+		}
+		foreach ( $candidates as $addr ) {
+			if ( is_string( $addr ) ) {
+				$t = trim( $addr );
+				return $t ? array( 'raw' => mb_substr( $t, 0, 200 ) ) : null;
+			}
+			if ( ! is_array( $addr ) ) {
+				continue;
+			}
+			// address can be a list
+			if ( isset( $addr[0] ) && is_array( $addr[0] ) ) {
+				$addr = $addr[0];
+			}
+			$row = array();
+			foreach ( array( 'streetAddress', 'addressLocality', 'addressRegion', 'postalCode', 'addressCountry' ) as $k ) {
+				if ( empty( $addr[ $k ] ) ) {
+					continue;
+				}
+				$v = $addr[ $k ];
+				if ( is_array( $v ) && isset( $v['name'] ) ) {
+					$v = $v['name'];
+				}
+				$v = trim( (string) $v );
+				if ( $v ) {
+					$row[ $k ] = mb_substr( $v, 0, 80 );
+				}
+			}
+			if ( $row ) {
+				return $row;
+			}
+		}
+		return null;
 	}
 
 	public static function step_audit( &$job, $deadline ) {
@@ -846,7 +965,8 @@ class SHAMGRCO_Collector {
 	const COMM  = '/\b(cost|costs|costo|costi|price|pricing|prezz|quanto costa|best|migliori|top|vs|alternative|review|compare|confronto|per aziende|for business|enterprise|b2b|pmi|small business|su misura|custom)\b/iu';
 	const PROB  = '/\b(non funziona|lento|slow|hackerato|hacked|errore|error|problema|problemi|broken|down|fix|risolvere|migrare|migrazione|migration)\b/iu';
 	const INFO  = "/\\b(what is|cos'?è|come|how|why|perché|guide|guida|example|esempi|tutorial)\\b/iu";
-	const BAD   = '/\b(corsi|corso|courses?|certificazion\w*|certification|elenco|quante|cosa si intende|telefono|facebook|instagram|whatsapp|tiktok|industriale|industrial|nyc|new york|india|pakistan|\buk\b|london|australia|sydney|melbourne|dubai|canada|toronto|usa|germany|chicago|texas|florida|california|philippines|nigeria|bangladesh|jobs?|remote|salary|stipendi|template|theme free|temi gratis|gratis|free|app io|pmi in italia|for developers|github|download|login|wiki|annunci|bandi?|stage|tirocinio|laurea|esame|exam|students?|studenti|legal\w*|che cercano|blog|wikipedia|significato|meaning)\b/iu';
+	// Soft multilingual noise stems only. Geo stays in regex_geo / site market (never bake cities here).
+	const BAD   = '/\b(corsi|corso|courses?|certificazion\w*|certification|elenco|quante|cosa si intende|telefono|facebook|instagram|whatsapp|tiktok|industriale|industrial|jobs?|remote|salary|stipendi|template|theme free|temi gratis|gratis|free|for developers|github|download|login|wiki|annunci|bandi?|stage|tirocinio|laurea|esame|exam|students?|studenti|legal\w*|che cercano|blog|wikipedia|significato|meaning)\b/iu';
 	const IW    = array( 'transactional' => 1.0, 'problem' => 0.9, 'commercial' => 0.8, 'generic' => 0.45, 'informational' => 0.3 );
 	/** Min sitewide GSC impressions before position 4–30 gets the opportunity rank boost. */
 	const OPP_RANK_IMPR_FLOOR = 15;
@@ -1221,7 +1341,17 @@ class SHAMGRCO_Collector {
 		}
 		$geo = SHAMGRCO_Settings::rx( 'geo' );
 		$has_trends = false;
-		foreach ( array( 'en', 'it' ) as $lang ) {
+		$langs      = array();
+		foreach ( $rows as $r ) {
+			$l = isset( $r['lang'] ) ? (string) $r['lang'] : '';
+			if ( '' !== $l ) {
+				$langs[ $l ] = true;
+			}
+		}
+		if ( ! $langs ) {
+			$langs['en'] = true;
+		}
+		foreach ( array_keys( $langs ) as $lang ) {
 			$trs = array();
 			foreach ( $rows as $r ) {
 				if ( $r['lang'] === $lang && ! empty( $r['trend_rel'] ) && $r['trend_rel'] > 0 ) {

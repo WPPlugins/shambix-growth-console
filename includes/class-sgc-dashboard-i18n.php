@@ -30,6 +30,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'metaGa4' => __( 'GA4 {property}', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. default delta() label */
 			'deltaVsPrior' => __( 'vs prior', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. CIP cell arrow tooltip (prior equal window) */
+			'cipPriorWas' => __( 'Prior period: {n}', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Since baseline KPI delta label */
 			'deltaVsBaseline' => __( 'vs baseline', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. delta when prior is 0 and current > 0 */
@@ -448,10 +450,6 @@ class SHAMGRCO_Dashboard_I18n {
 			'ariaLanguage' => __( 'Language', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. lang/rank/pages seg all */
 			'filterAll' => __( 'All', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. lang filter IT */
-			'filterItaliano' => __( 'Italiano', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. lang filter EN */
-			'filterEnglish' => __( 'English', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. #kR */
 			'ariaRankingStatus' => __( 'Ranking status', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}. rank filter button */
@@ -819,7 +817,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. HELP.striking Query shop */
 			'helpStrikingQueryShop' => __( 'The exact words people typed. Prefer rows with clear buy/purchase language (buy, price, shipping, in stock) over pure how-to hobby terms.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Impr. */
-			'helpStrikingImprBody' => __( 'How often you showed in results. High impressions + mid ranking = traffic waiting if you climb a few spots.', 'shambix-growth-console' ),
+			'helpStrikingImprBody' => __( 'How often you showed in results (green/red arrows compare to the previous 90 days). High impressions + mid ranking = traffic waiting if you climb a few spots.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Clicks */
 			'helpStrikingClicksBody' => __( 'Visits you already got. Few clicks with lots of impressions often means the title/snippet isn’t persuasive yet.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Pos. */
@@ -847,7 +845,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. HELP.pages Impr./Prev shop */
 			'helpPagesImprPrevShop' => __( 'Times shown now vs the previous 90 days, the trend. A big drop on a product page is worth investigating.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages Clicks/Pos. */
-			'helpPagesClicksPosBody' => __( 'Visits from search and average ranking for the page\'s top query.', 'shambix-growth-console' ),
+			'helpPagesClicksPosBody' => __( 'Visits from search and average ranking for the page\'s top query. Arrows compare clicks and position to the previous 90 days.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages Top non-brand query */
 			'helpPagesTopQueryBody' => __( 'The strongest search (excluding your brand name) that this page ranks for, what Google thinks the page is about.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages What to do non-shop */
@@ -875,7 +873,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. HELP.hubs sub shop */
 			'helpHubsSubShop' => __( 'Each product / category hub (languages in use), its index status, and how much traffic is real demand vs your brand name.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. initial HELP.hubs sub before override */
-			'helpHubsSubInitial' => __( 'Each service hub (EN + IT), its index status, and how much of its traffic is real demand vs your brand name.', 'shambix-growth-console' ),
+			'helpHubsSubInitial' => __( 'Each service hub (for the languages in use), its index status, and how much of its traffic is real demand vs your brand name.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.hubs impr. 90d */
 			'helpHubsImpr90dBody' => __( 'Total times the hub\'s URLs appeared in Google (includes old URLs that now redirect).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.hubs non-brand */
@@ -895,7 +893,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. runtime hubs_chart shop */
 			'helpHubsChartSubShop' => __( 'Stacked search impressions for each product / category hub over recent weeks.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. initial hubs_chart What it shows */
-			'helpHubsChartWhatShowsInitial' => __( 'How often Google showed each hub\'s pages (EN + IT + legacy redirects), week by week.', 'shambix-growth-console' ),
+			'helpHubsChartWhatShowsInitial' => __( 'How often Google showed each hub\'s pages (all languages in use, plus legacy redirects), week by week.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. runtime hubs_chart What it shows */
 			'helpHubsChartWhatShowsRuntime' => __( 'How often Google showed each hub\'s pages (all language + legacy redirects), week by week.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hubs_chart Brand included */
@@ -935,7 +933,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. runtime hub_queries Query shop */
 			'helpHubQueriesQueryProductPage' => __( 'What people typed (not your brand). Across this hub\'s URLs; the path under each query is the product or category page that earned those impressions. Use the phrases in H2s, FAQs, and body copy on that page.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub_queries Impr./Pos. */
-			'helpHubQueriesImprPosBody' => __( 'How often you appeared and your average position for that query.', 'shambix-growth-console' ),
+			'helpHubQueriesImprPosBody' => __( 'How often you appeared and your average position for that query. Arrows compare to the previous 90 days on the same page.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub_queries Empty list */
 			'helpHubQueriesEmptyBody' => __( 'No non-brand queries yet: people who find these pages mostly search your brand name (or close variants). To attract new buyers, add clear service/product sections and FAQs that match hire/buy searches, and link to this hub from related blog posts.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.tracking title */
@@ -953,7 +951,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. tracking Channels/Sources */
 			'helpTrackingChannelsBody' => __( 'Where visits come from (search, direct, referral…). Use it to see which channels actually engage.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking Where searchers are */
-			'helpTrackingWhereBody' => __( 'Countries seeing you in Google, sanity-check you\'re visible in your target market.', 'shambix-growth-console' ),
+			'helpTrackingWhereBody' => __( 'Countries seeing you in Google, sanity-check you\'re visible in your target market. Arrows compare to the previous 90 days.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking What to do non-shop */
 			'helpTrackingWhatToDoService' => __( 'Send one test enquiry and confirm it shows in GA4 Realtime. Filter out any spam domains. Only then trust the traffic numbers.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking What to do shop */

@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.14
+Stable tag: 1.5.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,10 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.5.14 =
+* Service/Product pages: period arrows on impressions, clicks and position use the prior 90 days (same windows as Content).
+* Profiles / AI Build: languages come from WPML or Polylang (not assumed English or bilingual). Geo and buyer regexes are inferred from the site (or asked once); soft kind-aware defaults only as fallback. Blog categories can be money hubs on content sites.
 
 = 1.5.13 =
 * Profiles: KPI test exclusions (dated test leads/purchases) subtract from Overview and the WordPress dashboard widget; Advice digest includes the list. Soft save stays Ready and rebuilds the dashboard (no AI Recheck).

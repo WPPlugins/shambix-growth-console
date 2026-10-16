@@ -1015,7 +1015,7 @@ class SHAMGRCO_Wizard {
 		if ( ! empty( $woo['active'] ) ) {
 			$woo = self::enrich_woo_catalog_mode( $woo );
 			$cap_note = ! empty( $woo['cats_truncated'] ) ? ' Note: cats list soft-capped (roots kept first, then highest-count children); prefer root hubs.' : '';
-			$hub_recipe = ' Money hubs = top-level (is_root / parent=0) category archives from cats[] (id/slug/name/parent/parent_slug/path/count/is_root; junk Uncategorized omitted). Nest child category paths under the parent hub en/it/legacy arrays. Do NOT promote tech/feature/finish/dimming/RGB/series leaf subcategories to peer money hubs (they belong under their parent). Do not hub every leaf, PDPs, attributes, or dump the catalog.';
+			$hub_recipe = ' Money hubs = top-level (is_root / parent=0) category archives from cats[] (id/slug/name/parent/parent_slug/path/count/is_root; junk Uncategorized omitted). Nest child category paths under the parent hub en/it/legacy arrays. Do NOT promote tech/feature/finish/series leaf subcategories to peer money hubs (they belong under their parent). Do not hub every leaf, PDPs, attributes, or dump the catalog.';
 			if ( ! empty( $woo['catalog_mode'] ) ) {
 				$sig = ! empty( $woo['catalog_signals'] ) && is_array( $woo['catalog_signals'] )
 					? implode( ',', $woo['catalog_signals'] )
@@ -1031,6 +1031,15 @@ class SHAMGRCO_Wizard {
 					. $cap_note;
 			}
 		}
+
+		$regex_defaults = array(
+			'services' => shamgrco_default_regex_buyer_for_kind( 'services', false ),
+			'shop'     => shamgrco_default_regex_buyer_for_kind( 'shop', false ),
+			'catalog'  => shamgrco_default_regex_buyer_for_kind( 'shop', true ),
+			'hint'     => 'Generic buyer-regex templates by site_kind. Infer site-specific tokens from menus/pages/products first. '
+				. 'If nothing useful can be inferred, ask_user their preference (or confirm Global vs local geo). '
+				. 'Only then fall back to the matching template (services / shop / catalog). Never leave a mismatched factory pattern.',
+		);
 
 		return array(
 			'site'          => $site,
@@ -1048,6 +1057,7 @@ class SHAMGRCO_Wizard {
 			'post_types'    => $post_types,
 			'acf'           => $acf,
 			'brand_hint'    => $brand,
+			'regex_defaults'=> $regex_defaults,
 			'home'          => $home,
 		);
 	}
@@ -1513,6 +1523,32 @@ class SHAMGRCO_Wizard {
 			return array( 'error' => 'HTTP ' . $code, 'status' => $code );
 		}
 		$x = SHAMGRCO_Collector::parse_html( wp_remote_retrieve_body( $r ) );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$host = preg_replace( '/^www\./i', '', $host );
+		$tld  = '';
+		if ( preg_match( '/\.([a-z]{2,})$/i', $host, $m ) ) {
+			$tld = strtolower( $m[1] );
+		}
+		$geo = array(
+			'locale'       => function_exists( 'determine_locale' ) ? determine_locale() : get_locale(),
+			'host_tld'     => $tld,
+			'addresses'    => isset( $x['addresses'] ) ? $x['addresses'] : array(),
+			'footer_text'  => isset( $x['footer_text'] ) ? $x['footer_text'] : '',
+			'footer_paths' => array(),
+			'hint'         => 'Infer SEO geo targeting from addresses (JSON-LD), footer_text, tagline/body, locale, and host_tld. '
+				. 'If still unsure whether the site is local, regional, or global, ask_user once with options like Local city, Country-wide, Global / no geo. '
+				. 'Leave regex_geo empty when the owner wants non-local / global ranking for a language.',
+		);
+		if ( ! empty( $x['links_footer'] ) && is_array( $x['links_footer'] ) ) {
+			foreach ( array_slice( $x['links_footer'], 0, 15 ) as $row ) {
+				if ( is_array( $row ) ) {
+					$geo['footer_paths'][] = array(
+						'path' => isset( $row['path'] ) ? $row['path'] : '',
+						'text' => isset( $row['text'] ) ? $row['text'] : '',
+					);
+				}
+			}
+		}
 		return array(
 			'status'       => $code,
 			'title'        => isset( $x['title'] ) ? $x['title'] : '',
@@ -1524,6 +1560,7 @@ class SHAMGRCO_Wizard {
 			'text'         => isset( $x['text'] ) ? mb_substr( $x['text'], 0, 3000 ) : '',
 			'links_header' => isset( $x['links_header'] ) ? $x['links_header'] : array(),
 			'links_footer' => isset( $x['links_footer'] ) ? $x['links_footer'] : array(),
+			'geo_clues'    => $geo,
 		);
 	}
 

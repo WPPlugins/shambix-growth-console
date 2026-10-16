@@ -357,7 +357,7 @@ class SHAMGRCO_Profiles_Admin {
 						<textarea name="hubs_json" rows="14" class="large-text code" spellcheck="false"><?php echo esc_textarea( $fields['hubs_json'] ); ?></textarea>
 						<p class="description"><?php
 						echo wp_kses(
-							__( 'A <b>hub</b> is one offer line the dashboard tracks as money (e.g. a service landing, or a top Woo category like Interni). Each hub has: label, page URLs (<code>en</code>/<code>it</code>/<code>legacy</code>), keyword seeds, and a <code>core</code> match pattern. Always keep a <code>home</code> hub for home + contact (paths only, no seeds). Other hubs drive Product/Service page impressions, keyword research, and AI advice. Valid JSON object; prefer AI Build/Recheck over hand-edits.', 'shambix-growth-console' ),
+							__( 'A <b>hub</b> is one offer line the dashboard tracks as money (e.g. a service landing, a top product category, or a blog category). Include a name, its page URLs, and search phrases people use. Keep a <code>home</code> hub for home and contact. Prefer AI Build/Recheck over hand-edits.', 'shambix-growth-console' ),
 							array( 'b' => array(), 'code' => array() )
 						);
 						?></p>
@@ -384,19 +384,19 @@ class SHAMGRCO_Profiles_Admin {
 					$regex_fields = array(
 						'brand' => array(
 							'label' => __( 'Brand', 'shambix-growth-console' ),
-							'desc'  => __( 'Detects searches that mention your brand so brand traffic is split from demand. Plain regex body, no /delimiters/; empty is OK.', 'shambix-growth-console' ),
+							'desc'  => __( 'Matches searches that mention your brand name, so brand traffic is split from demand. Leave empty if unsure.', 'shambix-growth-console' ),
 						),
 						'hobby' => array(
 							'label' => __( 'Hobbyist', 'shambix-growth-console' ),
-							'desc'  => __( 'Detects how-to / enthusiast queries that rarely convert. Flags hobby pages and keywords on the dashboard. Plain regex body, no /delimiters/; empty is OK.', 'shambix-growth-console' ),
+							'desc'  => __( 'Matches how-to or enthusiast searches that rarely convert. Leave empty if unsure.', 'shambix-growth-console' ),
 						),
 						'buyer' => array(
 							'label' => __( 'Buyer-intent', 'shambix-growth-console' ),
-							'desc'  => __( 'Detects hire, quote, or purchase intent (matches site kind / catalog mode). Powers buyer-intent KPIs and keyword scoring. Plain regex body, no /delimiters/; empty is OK.', 'shambix-growth-console' ),
+							'desc'  => __( 'Matches hire, quote, or buy-intent searches for your kind of site. Leave empty if unsure.', 'shambix-growth-console' ),
 						),
 						'geo'   => array(
 							'label' => __( 'Geo', 'shambix-growth-console' ),
-							'desc'  => __( 'Detects place names and local intent (city, region, near me). Plain regex body, no /delimiters/; empty is OK.', 'shambix-growth-console' ),
+							'desc'  => __( 'Matches place names and local searches (city, region, near me). Leave empty for worldwide targeting.', 'shambix-growth-console' ),
 						),
 					);
 					foreach ( $regex_fields as $k => $rf ) :
