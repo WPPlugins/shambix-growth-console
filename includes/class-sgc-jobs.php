@@ -907,8 +907,9 @@ class SHAMGRCO_Jobs {
 
 	/**
 	 * Post-build: recompute kpi_baseline from activation + stored GSC daily rows.
+	 * Overview UI for this panel is parked (duplicated At a glance absolutes); keep computing for a later redesign.
 	 * Baseline window = 28 calendar days before install (Activated milestone).
-	 * Compared to current last-28. Shown only once last-28 is fully after activation.
+	 * Compared to current last-28. Payload only once last-28 is fully after activation.
 	 *
 	 * @param array $d dashboard payload (by ref)
 	 */
@@ -1433,10 +1434,15 @@ class SHAMGRCO_Jobs {
 	/** Map raw API/exception text into a clearer job error for the regeneration log. */
 	private static function friendly_ai_error( $raw ) {
 		$raw = (string) $raw;
+		// Decode accidental HTML entities (e.g. Exception was esc_html'd before display).
+		$raw = html_entity_decode( wp_strip_all_tags( $raw ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		if ( class_exists( 'SHAMGRCO_Cloud' ) && ( preg_match( '/<\s*(!DOCTYPE|html|script|style)\b/i', $raw ) || false !== stripos( $raw, 'Service Unavailable' ) ) ) {
 			$raw = SHAMGRCO_Cloud::summarize_http_body( $raw, 503 );
 		}
 		$low = strtolower( $raw );
+		if ( false !== strpos( $low, 'tool_choice' ) && ( false !== strpos( $low, '"tool"' ) || false !== strpos( $low, 'type "tool"' ) || false !== strpos( $low, 'not supported for this model' ) ) ) {
+			return __( 'AI hit a turn limit while finishing the report. Regenerate AI advice to continue (a full new analysis).', 'shambix-growth-console' );
+		}
 		if ( false !== strpos( $low, 'insufficient' ) || false !== strpos( $low, 'not enough growth cloud credits' ) || false !== strpos( $low, 'shamgrco_credits' ) || false !== strpos( $raw, '402' ) ) {
 			$portal = class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::portal_credits_url() : 'https://growthcloud.shambix.com';
 			return sprintf(

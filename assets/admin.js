@@ -871,6 +871,11 @@
           close(out);
           return;
         }
+        const doneNote = wrap.querySelector("#sgc-done-note");
+        if (doneNote) {
+          close({ note: (doneNote.value || "").trim() });
+          return;
+        }
         const ta = wrap.querySelector("#sgc-ign-reason");
         close({ reason: ta ? (ta.value || "").trim() : "" });
       });
@@ -878,7 +883,7 @@
       document.addEventListener("keydown", onDashModalKey);
       document.body.appendChild(wrap);
       dashModal = { id, el: wrap };
-      const focusEl = wrap.querySelector("[data-sgc-modal-focus]") || wrap.querySelector("#sgc-ign-reason");
+      const focusEl = wrap.querySelector("[data-sgc-modal-focus]") || wrap.querySelector("#sgc-done-note") || wrap.querySelector("#sgc-ign-reason");
       if (focusEl) setTimeout(() => { try { focusEl.focus(); } catch (e) {} }, 30);
       else if (panel) {
         const primary = panel.querySelector(".primary,[data-close]");

@@ -190,7 +190,7 @@ function canHostModalInParent() {
     return false;
   }
 }
-/** Collect OK result: named form fields when present, else askIgnore reason only. */
+/** Collect OK result: named form fields when present, else Done note or Ignore reason. */
 function collectModalOkResult(root) {
   const form = root.querySelector("[data-sgc-modal-form]");
   if (form) {
@@ -202,6 +202,8 @@ function collectModalOkResult(root) {
     });
     return out;
   }
+  const doneNote = root.querySelector("#sgc-done-note");
+  if (doneNote) return { note: (doneNote.value || "").trim() };
   const ta = root.querySelector("#sgc-ign-reason");
   return { reason: ta ? (ta.value || "").trim() : "" };
 }
@@ -211,7 +213,7 @@ function wireModalControls(root, close) {
   if (cancel) cancel.onclick = () => close(null);
   const ok = root.querySelector('[data-a="ok"]');
   if (ok) ok.onclick = () => close(collectModalOkResult(root));
-  const focusEl = root.querySelector("[data-sgc-modal-focus]") || root.querySelector("#sgc-ign-reason");
+  const focusEl = root.querySelector("[data-sgc-modal-focus]") || root.querySelector("#sgc-done-note") || root.querySelector("#sgc-ign-reason");
   if (focusEl) setTimeout(() => { try { focusEl.focus(); } catch (e) {} }, 30);
 }
 function openModalLocal(inner, opts) {
@@ -615,10 +617,15 @@ function recommendedPlanHTML(tabKey, helpId){
   } else {
     body = tasks.map(task => {
       const done = taskState(task) === "done";
+      const doneTick = PLAN_STATE.done && PLAN_STATE.done[task.id];
+      const doneNote = done && doneTick && typeof doneTick === "object" && doneTick.note ? doneTick.note : "";
       const actions = done
         ? `<div class="dn-actions"><button type="button" class="btn-quiet" data-undo-done="${task.id}">${t("btnUndo")}</button><button type="button" class="btn-quiet" data-goto="plan">${t("btnViewArrow")}</button></div>`
         : `<div class="dn-actions"><button type="button" class="btn-quiet" data-done="${task.id}">${t("btnDone")}</button><button type="button" class="btn-quiet" data-ignore="${task.id}">${t("btnIgnore")}</button></div>`;
-      return `<li class="${done ? "is-done" : ""}"><span class="pill ${done ? "p-good" : (SEV[task.impact] || "p-neutral")}">${done ? t("btnDone") : esc(task.impact || "")}</span><div class="dn-body"><div class="dn-task">${esc(task.task)}</div><div class="dn-meta">${planMetaHTML(task)}</div>${!done && task.evidence ? `<div class="note">${esc(task.evidence)}</div>` : ""}</div>${actions}</li>`;
+      const extra = doneNote
+        ? `<div class="note">${t("planDoneNote")}: ${esc(doneNote)}</div>`
+        : (!done && task.evidence ? `<div class="note">${esc(task.evidence)}</div>` : "");
+      return `<li class="${done ? "is-done" : ""}"><span class="pill ${done ? "p-good" : (SEV[task.impact] || "p-neutral")}">${done ? t("btnDone") : esc(task.impact || "")}</span><div class="dn-body"><div class="dn-task">${esc(task.task)}</div><div class="dn-meta">${planMetaHTML(task)}</div>${extra}</div>${actions}</li>`;
     }).join("");
   }
   const footer = tasks.length && !openCount
@@ -859,6 +866,12 @@ const askIgnore = (taskText) => new Promise(resolve => {
     { onClose: (v) => resolve(v === undefined ? null : v) }
   );
 });
+const askDone = (taskText) => new Promise(resolve => {
+  openModal(
+    `<h3>${t("modalDoneTitle")}</h3><p>${esc(taskText)}</p><p class="note" style="margin-top:-4px">${t("modalDoneBody")}</p><textarea id="sgc-done-note" placeholder="${t("modalDonePlaceholder")}"></textarea><div class="sgc-modal-actions"><button type="button" data-a="cancel">${t("btnCancel")}</button><button type="button" class="primary" data-a="ok">${t("btnDone")}</button></div>`,
+    { onClose: (v) => resolve(v === undefined ? null : v) }
+  );
+});
 /** ISO date helpers for KPI exclusion prefill (UTC calendar day). */
 const ymdUTC = (d) => {
   const x = d instanceof Date ? d : new Date(d);
@@ -1080,11 +1093,13 @@ const maybeAckSpamClient = (taskText, maps) => {
     DATA.spam = [];
   }
 };
-const setDone = async (id, on) => {
+const setDone = async (id, on, note) => {
   const done = PLAN_STATE.done, ignored = PLAN_STATE.ignored;
   const t = DATA.plan.find(x => x.id === id);
   if (on) {
-    done[id] = { at: new Date().toISOString().slice(0, 10), task: t && t.task ? t.task : "" };
+    const row = { at: new Date().toISOString().slice(0, 10), task: t && t.task ? t.task : "" };
+    if (note) row.note = note;
+    done[id] = row;
     if (ignored[id]) { delete ignored[id]; persistIgnored(); if (hasSgc) await SGCpost("shamgrco_plan_ignore", { id, ignored: 0 }); }
     maybeAckSpamClient(t && t.task ? t.task : "");
   } else {
@@ -1093,6 +1108,7 @@ const setDone = async (id, on) => {
   if (hasSgc) {
     const payload = { id, done: on ? 1 : 0 };
     if (on && t && t.task) payload.task = t.task;
+    if (on && note) payload.note = note;
     const r = await SGCpost("shamgrco_plan_toggle", payload);
     if (r && r.success && r.data && r.data.done) {
       PLAN_STATE.done = r.data.done;
@@ -1135,7 +1151,12 @@ const setIgnored = async (id, on, reason) => {
   refreshAfterPlanChange();
 };
 function wirePlanActions(root){
-  root.querySelectorAll("[data-done]").forEach(b => b.onclick = () => setDone(b.getAttribute("data-done"), true));
+  root.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    const id = b.getAttribute("data-done");
+    const row = DATA.plan.find(x => x.id === id);
+    const ans = await askDone(row ? row.task : id); if (!ans) return;
+    await setDone(id, true, ans.note || "");
+  });
   root.querySelectorAll("[data-undo-done]").forEach(b => b.onclick = () => setDone(b.getAttribute("data-undo-done"), false));
   root.querySelectorAll("[data-ignore]").forEach(b => b.onclick = async () => {
     const id = b.getAttribute("data-ignore"); const t = DATA.plan.find(x => x.id === id);
@@ -1270,28 +1291,7 @@ R.overview = el => {
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
   <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
-  ${(() => {
-    const bl = DATA.baseline;
-    if (!bl || !Array.isArray(bl.kpis) || !bl.kpis.length) return "";
-    const byId = {};
-    (DATA.kpis || []).forEach(k => { if (k.id) byId[k.id] = k; });
-    const rangeNote = (bl.compare_range && bl.compare_range[0] && bl.compare_range[1])
-      ? ` (${esc(bl.compare_range[0])} → ${esc(bl.compare_range[1])})`
-      : (bl.at ? ` (${esc(bl.at)})` : "");
-    const blNote = t("overviewBaselineNote", {rangeNote});
-    const cells = bl.kpis.slice(0, 5).map(b => {
-      const curRaw = b.id && byId[b.id] ? byId[b.id].v : null;
-      const baseRaw = b.v;
-      const cur = curRaw == null || curRaw === "" ? null : Number(curRaw);
-      const base = baseRaw == null || baseRaw === "" ? null : Number(baseRaw);
-      let dhtml = '<span class="delta flat">-</span>';
-      if (cur != null && base != null && Number.isFinite(cur) && Number.isFinite(base)) {
-        dhtml = delta(cur, base, true, t("deltaVsBaseline"));
-      }
-      return `<div class="kpi"><div class="l">${esc(kpiLabel(b))}</div><div class="v">${cur != null && Number.isFinite(cur) ? fmt(cur) : "-"}</div>${dhtml}</div>`;
-    }).join("");
-    return `<div class="panel" style="margin-top:10px"><div class="panel-h"><div><h3>${t("overviewSinceBaseline")}</h3><p class="note">${blNote}</p></div></div><div class="kpis">${cells}</div></div>`;
-  })()}
+  ${"" /* Since baseline UI omitted: same absolutes as At a glance. DATA.baseline / kpi_baseline still filled for a later redesign. cachebust 1.5.15. */}
   <div class="panel situation">
     <div class="sit-head"><h3>${t("overviewWhereThingsStand")}</h3><span class="note">${sitSrc}</span></div>
     ${a ? `<p class="headline">${esc(a.headline)}</p>${a.summary ? `<p class="summary">${esc(a.summary)}</p>` : ""}` : ""}
@@ -1941,6 +1941,8 @@ R.plan = el => {
       if (!rows.length) return "";
       return `<div class="plan-phase"><h3 style="margin-top:6px">${esc(title)}</h3>${rows.map(task => {
         const ign = ignored[task.id], isDone = isDoneTick(task), reason = ign && ign.reason ? ign.reason : "";
+        const doneTick = done[task.id];
+        const doneNote = isDone && doneTick && typeof doneTick === "object" && doneTick.note ? doneTick.note : "";
         const statusPill = ign ? `<span class="pill p-neutral">${t("statusWontDo")}</span>` : isDone ? `<span class="pill p-good">${t("overviewShipped")}</span>` : task.status === "partial" ? `<span class="pill p-info">${t("statusInProgress")}</span>` : "";
         let actions = "";
         if (ign) {
@@ -1950,8 +1952,11 @@ R.plan = el => {
         } else {
           actions = `<button type="button" class="btn-quiet" data-done="${task.id}">${t("btnDone")}</button><button type="button" class="btn-quiet" data-ignore="${task.id}">${t("btnIgnore")}</button>`;
         }
+        const noteHtml = reason
+          ? `<div class="note" style="margin-top:6px">${t("filterIgnored")}: ${esc(reason)}</div>`
+          : (doneNote ? `<div class="note" style="margin-top:6px">${t("planDoneNote")}: ${esc(doneNote)}</div>` : "");
         return `<div class="task ${isDone ? "done" : ""} ${ign ? "ignored" : ""}" data-id="${task.id}">
-        <div><div class="tt">${esc(task.task)}</div><div class="tm">${areaChipHTML(task.area)}${planMetaHTML(task)}</div>${detailHTML(task)}${reason ? `<div class="note" style="margin-top:6px">${t("filterIgnored")}: ${esc(reason)}</div>` : ""}</div>
+        <div><div class="tt">${esc(task.task)}</div><div class="tm">${areaChipHTML(task.area)}${planMetaHTML(task)}</div>${detailHTML(task)}${noteHtml}</div>
         <div class="task-side">${statusPill}${actions}</div>
       </div>`;
       }).join("")}</div>`;
@@ -1965,12 +1970,15 @@ R.plan = el => {
     const pA = $("#pA");
     if (pA) pA.onchange = () => { areas = [...pA.querySelectorAll("input:checked")].map(i => i.value); draw(); };
     wirePlanActions(el);
-    const planCsvHeaders = ["id", "phase", "area", "kind", "task", "impact", "status", "page", "done_at", "ignore_reason", "current", "suggested", "evidence"];
+    const planCsvHeaders = ["id", "phase", "area", "kind", "task", "impact", "status", "page", "done_at", "done_note", "ignore_reason", "current", "suggested", "evidence"];
     const planCsvRows = () => DATA.plan.filter(matchFilters).map(t => {
       const ign = ignored[t.id], tick = done[t.id], st = stOf(t);
-      let doneAt = "";
-      if (tick && typeof tick === "object" && tick.at) doneAt = tick.at;
-      return [t.id || "", t.phase || "", t.area || "", t.kind || "", t.task || "", t.impact || "", st, t.page || "", doneAt, (ign && ign.reason) ? ign.reason : "", t.current || "", t.suggested || "", t.evidence || ""];
+      let doneAt = "", doneNote = "";
+      if (tick && typeof tick === "object") {
+        if (tick.at) doneAt = tick.at;
+        if (tick.note) doneNote = tick.note;
+      }
+      return [t.id || "", t.phase || "", t.area || "", t.kind || "", t.task || "", t.impact || "", st, t.page || "", doneAt, doneNote, (ign && ign.reason) ? ign.reason : "", t.current || "", t.suggested || "", t.evidence || ""];
     });
     const pCsv = $("#pCsv");
     if (pCsv) pCsv.onclick = () => {

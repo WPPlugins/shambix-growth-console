@@ -355,7 +355,7 @@ class SHAMGRCO_Plan_Util {
 	}
 
 	/**
-	 * Normalize a done map for storage: {at[, task][, spam_hosts]} kept; legacy true kept as true; false/empty omitted.
+	 * Normalize a done map for storage: {at[, task][, note][, spam_hosts]} kept; legacy true kept as true; false/empty omitted.
 	 *
 	 * @param array $done
 	 * @return array
@@ -368,6 +368,9 @@ class SHAMGRCO_Plan_Util {
 				$row = array( 'at' => (string) $v['at'] );
 				if ( ! empty( $v['task'] ) && is_scalar( $v['task'] ) ) {
 					$row['task'] = (string) $v['task'];
+				}
+				if ( ! empty( $v['note'] ) && is_scalar( $v['note'] ) ) {
+					$row['note'] = trim( (string) $v['note'] );
 				}
 				if ( ! empty( $v['spam_hosts'] ) ) {
 					$hosts = self::sanitize_spam_hosts( $v['spam_hosts'] );
@@ -544,6 +547,7 @@ class SHAMGRCO_Plan_Util {
 			$row = array(
 				'id'   => $id,
 				'task' => $task,
+				'note' => is_array( $tick ) && isset( $tick['note'] ) ? (string) $tick['note'] : '',
 				'at'   => is_array( $tick ) && isset( $tick['at'] ) ? $tick['at'] : null,
 			);
 			if ( is_array( $tick ) && ! empty( $tick['spam_hosts'] ) ) {

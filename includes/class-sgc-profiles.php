@@ -1064,7 +1064,7 @@ class SHAMGRCO_Profiles {
 	 *
 	 * @param string $task_id Task id.
 	 * @param string $state   done|ignored|todo
-	 * @param array  $args    Optional: reason (ignored), task (label stamp).
+	 * @param array  $args    Optional: reason (ignored), task (label stamp), note (done).
 	 * @return array{ok:bool,error?:string,done?:array,ignored?:array,changelog?:array}
 	 */
 	public static function set_plan_task_state( $task_id, $state, $args = array() ) {
@@ -1082,12 +1082,16 @@ class SHAMGRCO_Profiles {
 
 		if ( 'done' === $state ) {
 			$task = isset( $args['task'] ) ? sanitize_textarea_field( (string) $args['task'] ) : '';
+			$note = isset( $args['note'] ) ? sanitize_textarea_field( (string) $args['note'] ) : '';
 			if ( '' === $task ) {
 				$task = self::plan_task_text( $task_id );
 			}
 			$row = array( 'at' => gmdate( 'Y-m-d' ) );
 			if ( '' !== $task ) {
 				$row['task'] = $task;
+			}
+			if ( '' !== $note ) {
+				$row['note'] = $note;
 			}
 			$host_stamp = self::spam_hosts_stamp_for_task( $task );
 			if ( $host_stamp ) {

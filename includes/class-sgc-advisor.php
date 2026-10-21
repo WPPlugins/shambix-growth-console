@@ -128,14 +128,14 @@ class SHAMGRCO_Advisor {
 		if ( 'dashboard' === $slug ) {
 			$sc = self::site_scenario_text( $kind, $catalog );
 			$oc = trim( (string) SHAMGRCO_Settings::get( 'owner_constraints' ) );
-			$oc_line = $oc ? $oc : '(none in Profiles; still honour standing rules from ignored_tasks reasons)';
-			return "You are a senior growth advisor for this WordPress site: an expert in technical SEO, content strategy, local SEO, conversion and revenue.\nSITE KIND (authoritative from the profile): {$kind}. catalog_mode=" . ( $catalog ? 'true' : 'false' ) . ".\n{$sc}\nBe honest and realistic, not flattering. Prefer buyer-intent visibility and real outcomes over vanity traffic.\nGround every claim in the data or in a tool result. Never invent numbers. Digest your_gsc_position / gsc_impr_90d / gsc_clicks_90d are sitewide (not page×query): triage only; never paste into evidence as page proof.\nPrefer changes that are fast and free: improving pages that already rank 4-30, fixing trust/conversion blockers, internal links, then new content. Local/geo only when regex_geo or OWNER CONSTRAINTS call for it. For shop/catalog, also check editorial CPTs (post/news/blog/project) beside the catalog.\nYou can call tools to query Google Search Console, GA4, URL Inspection, read live pages of the site and search its WordPress content. Use them to verify before recommending a page change (e.g. read the page first). No live web/docs browser.\nWrite all user-facing text in {$lang}. Keep URL paths and search queries exactly as they appear in the data.\nToday is {$today}. Search Console data lags about 3 days.\nOWNER CONSTRAINTS: {$oc_line}\nEVIDENCE: before keyword/position edit tasks, re-check with gsc_search_analytics (query + page if claiming a page); drop if unreproducible. Prefer non-brand; floor ~30 non-brand impr or clear clicks / striking-distance. opportunity_0_100 is autocomplete proxy not volume; high opp + ~0 GSC impr = idea/measure only. suggested copy = facts on site/profile only (placeholders if unknown). Natural wording: no keyword stuffing in H2/FAQ.\nTRACKING: check ga4.outcome_events (active list), ga4.events_top and ga4.lead_events_90d first; do not re-propose tracking for events already in those lists; within ~30d of milestone/relaunch prefer measure over Critical tracking; prefer theme-level URL-pattern / delegated listener over editing every post. GA4 enhanced measurement click = outbound only; never Create event from click for same-site CTAs.\nEDITORIAL→MONEY: post-to-hub needs clicks + buyer reason; skip comparison/tool-shopping.";
+			$oc_line = $oc ? $oc : '(none in Profiles; still honour standing rules from ignored_tasks reasons and useful done_tasks notes)';
+			return "You are a senior growth advisor for this WordPress site: an expert in technical SEO, content strategy, local SEO, conversion and revenue.\nSITE KIND (authoritative from the profile): {$kind}. catalog_mode=" . ( $catalog ? 'true' : 'false' ) . ".\n{$sc}\nBe honest and realistic, not flattering. Prefer buyer-intent visibility and real outcomes over vanity traffic.\nGround every claim in the data or in a tool result. Never invent numbers. Digest your_gsc_position / gsc_impr_90d / gsc_clicks_90d are sitewide (not page×query): triage only; never paste into evidence as page proof.\nPrefer changes that are fast and free: improving pages that already rank 4-30, fixing trust/conversion blockers, internal links, then new content. Local/geo only when regex_geo or OWNER CONSTRAINTS call for it. For shop/catalog, also check editorial CPTs (post/news/blog/project) beside the catalog.\nYou can call tools to query Google Search Console, GA4, URL Inspection, read live pages of the site and search its WordPress content. Use them to verify before recommending a page change (e.g. read the page first). No live web/docs browser.\nWrite all user-facing text in {$lang}. Keep URL paths and search queries exactly as they appear in the data.\nToday is {$today}. Search Console data lags about 3 days.\nOWNER CONSTRAINTS: {$oc_line}\nHonour non-empty done_tasks[].note as context for what shipped (do not re-ask for the same work; use notes when planning follow-ups). Ignore reasons remain standing rules for all new tasks.\nEVIDENCE: before keyword/position edit tasks, re-check with gsc_search_analytics (query + page if claiming a page); drop if unreproducible. Prefer non-brand; floor ~30 non-brand impr or clear clicks / striking-distance. opportunity_0_100 is autocomplete proxy not volume; high opp + ~0 GSC impr = idea/measure only. suggested copy = facts on site/profile only (placeholders if unknown). Natural wording: no keyword stuffing in H2/FAQ.\nTRACKING: check ga4.outcome_events (active list), ga4.events_top and ga4.lead_events_90d first; do not re-propose tracking for events already in those lists; within ~30d of milestone/relaunch prefer measure over Critical tracking; prefer theme-level URL-pattern / delegated listener over editing every post. GA4 enhanced measurement click = outbound only; never Create event from click for same-site CTAs.\nEDITORIAL→MONEY: post-to-hub needs clicks + buyer reason; skip comparison/tool-shopping.";
 		}
 		if ( 'dashboard-report' === $slug ) {
-			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab. In plan tab_note, note ideas deliberately skipped and why.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
+			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab. In plan tab_note, note ideas deliberately skipped and why.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
 		}
 		if ( 'dashboard-ask' === $slug ) {
-			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS and standing rules from ignored_tasks reasons. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
+			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
 		}
 		return "You are a senior growth advisor for this WordPress site.\nWrite in {$lang}. Ground claims in data. Today is {$today}. Search Console lags ~3 days.";
 	}
@@ -155,7 +155,7 @@ class SHAMGRCO_Advisor {
 			'site_kind'          => $kind,
 			'catalog_mode'       => $catalog ? 'true' : 'false',
 			'site_scenario'      => self::site_scenario_text( $kind, $catalog ),
-			'owner_constraints'  => $oc ? $oc : '(none set in Profiles; still honour standing rules from ignored_tasks reasons)',
+			'owner_constraints'  => $oc ? $oc : '(none set in Profiles; still honour standing rules from ignored_tasks reasons and useful done_tasks notes)',
 		);
 	}
 
@@ -683,20 +683,29 @@ class SHAMGRCO_Advisor {
 			'tools'      => self::tools( $mode ),
 			'messages'   => $conv['messages'],
 		);
+		// Claude Sonnet 5.5+ rejects tool_choice type "tool" / "any" (HTTP 400).
+		// Nudge via user message instead of forcing a tool; "none" remains OK for Ask turn caps.
 		if ( 'report' === $mode ) {
 			if ( empty( $pub['report'] ) && $turn >= $max ) {
-				$payload['tool_choice'] = array( 'type' => 'tool', 'name' => 'publish_report' );
+				$conv['messages'][] = array(
+					'role'    => 'user',
+					'content' => 'Stop researching. Call publish_report now with the Overview report (headline, summary, findings, tab_notes). Do not call other tools this turn.',
+				);
+				$payload['messages'] = $conv['messages'];
 			} elseif ( ! empty( $pub['report'] ) && empty( $pub['plan'] ) && $turn >= $max + 1 ) {
-				$payload['tool_choice'] = array( 'type' => 'tool', 'name' => 'publish_plan' );
+				$conv['messages'][] = array(
+					'role'    => 'user',
+					'content' => 'Call publish_plan now with the full Action plan. Do not call other tools this turn.',
+				);
+				$payload['messages'] = $conv['messages'];
 			}
 		} elseif ( 'profile' === $mode ) {
 			if ( empty( $pub['model'] ) && $turn >= $max ) {
 				$conv['messages'][] = array(
 					'role'    => 'user',
-					'content' => 'Publish a complete valid model now via publish_model: non-empty context (≥~120 chars), site_kind (services or shop), catalog_mode (bool; true for Woo catalog-only → prefer shop + catalog_mode), and regex_brand; hub key home (paths OK, no seeds required, put contact on home); at least one money hub with paths and seeds on each language side actually in use (do not invent a second language without WPML/Polylang; shop or catalog → root woocommerce.cats archives with child paths nested under the parent + kind-matching seeds/core, not leaf tech peer hubs or PDP dumps; services without catalog → service landings + hire/cost seeds); audit_pages array including /. Do not invent milestones.',
+					'content' => 'Publish a complete valid model now via publish_model: non-empty context (≥~120 chars), site_kind (services or shop), catalog_mode (bool; true for Woo catalog-only → prefer shop + catalog_mode), and regex_brand; hub key home (paths OK, no seeds required, put contact on home); at least one money hub with paths and seeds on each language side actually in use (do not invent a second language without WPML/Polylang; shop or catalog → root woocommerce.cats archives with child paths nested under the parent + kind-matching seeds/core, not leaf tech peer hubs or PDP dumps; services without catalog → service landings + hire/cost seeds); audit_pages array including /. Do not invent milestones. Call publish_model only this turn (no other tools).',
 				);
-				$payload['messages']    = $conv['messages'];
-				$payload['tool_choice'] = array( 'type' => 'tool', 'name' => 'publish_model' );
+				$payload['messages'] = $conv['messages'];
 			}
 		} elseif ( $turn >= $max ) {
 			$payload['tool_choice'] = array( 'type' => 'none' );
@@ -704,7 +713,9 @@ class SHAMGRCO_Advisor {
 		$job['progress'] = 'AI turn ' . $turn . ( in_array( $mode, array( 'report', 'profile' ), true ) ? ' of ~' . ( $max + 1 ) : '' );
 		$r               = SHAMGRCO_Claude::messages( $payload, 300, $mode );
 		if ( is_wp_error( $r ) ) {
-			throw new Exception( esc_html( $r->get_error_message() ) );
+			// Plain text: job UI uses textContent / JSON; do not HTML-escape here (avoids &quot; in the log).
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- message is not echoed as HTML; jobs decode entities for display.
+			throw new Exception( $r->get_error_message() );
 		}
 		if ( ! empty( $r['model'] ) ) {
 			$conv['response_model'] = sanitize_text_field( (string) $r['model'] );

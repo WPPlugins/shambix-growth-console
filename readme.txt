@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.15
+Stable tag: 1.5.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,11 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.5.15 =
+* Action plan: optional note when marking a task Done (same idea as Ignore reasons). Notes are saved and shared with the next AI analysis.
+* Overview: Since baseline KPI row hidden (it duplicated At a glance).
+* AI: more reliable finish for advice and profiling on newer Claude models; clearer error text when a run stops mid-report.
 
 = 1.5.14 =
 * Service/Product pages: period arrows on impressions, clicks and position use the prior 90 days (same windows as Content).

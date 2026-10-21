@@ -32,7 +32,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'deltaVsPrior' => __( 'vs prior', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}. CIP cell arrow tooltip (prior equal window) */
 			'cipPriorWas' => __( 'Prior period: {n}', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Since baseline KPI delta label */
+			/* translators: Dashboard UI. Since baseline KPI delta label (panel UI parked; keep for revive). */
 			'deltaVsBaseline' => __( 'vs baseline', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. delta when prior is 0 and current > 0 */
 			'deltaNew' => __( 'new', 'shambix-growth-console' ),
@@ -254,6 +254,14 @@ class SHAMGRCO_Dashboard_I18n {
 			'modalIgnoreBody' => __( 'AI will treat this as won\'t-do and avoid suggesting it again. Reason is optional.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. ignore textarea placeholder */
 			'modalIgnorePlaceholder' => __( 'Optional reason (e.g. out of scope, already covered elsewhere)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. askDone modal h3 */
+			'modalDoneTitle' => __( 'Mark this task done?', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. askDone note */
+			'modalDoneBody' => __( 'Optional note for yourself and for the next AI analysis (what you changed, what to watch).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Done note textarea placeholder */
+			'modalDonePlaceholder' => __( 'Optional note (e.g. shipped on homepage, waiting on client copy)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Done note label on a task */
+			'planDoneNote' => __( 'Note', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. donext panel h3 */
 			'planRecommendedTitle' => __( 'Recommended Action Plan', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. recommended empty when no plan */
@@ -282,9 +290,9 @@ class SHAMGRCO_Dashboard_I18n {
 			'overviewGlanceEmbedded' => __( 'Last 28 days vs the 28 before · Search Console + GA4 · GSC ends ~3 days behind today', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {day}. standalone glance note */
 			'overviewGlanceStandalone' => __( 'Last 28 days vs the 28 before · Search Console + GA4 (referral spam removed) · data through {day}', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. baseline panel h3 */
+			/* translators: Dashboard UI. baseline panel h3 (panel UI parked; keep for revive). */
 			'overviewSinceBaseline' => __( 'Since baseline', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Placeholders: {rangeNote}. baseline panel note; rangeNote optional parenthetical */
+			/* translators: Dashboard UI. Placeholders: {rangeNote}. baseline panel note; rangeNote optional parenthetical (panel UI parked; keep for revive). */
 			'overviewBaselineNote' => __( 'This past 28 days vs the 28 days before install{rangeNote}.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. situation panel h3 */
 			'overviewWhereThingsStand' => __( 'Where things stand', 'shambix-growth-console' ),

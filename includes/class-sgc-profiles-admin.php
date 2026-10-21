@@ -425,7 +425,7 @@ class SHAMGRCO_Profiles_Admin {
 					</td></tr>
 					<tr><th scope="row"><?php esc_html_e( 'Change to evaluate', 'shambix-growth-console' ); ?></th><td>
 						<input type="date" name="change_date" value="<?php echo esc_attr( $fields['change_date'] ); ?>">
-						<p class="description"><?php esc_html_e( 'Anchor date for Overview before/after. First Refresh sets it (plus a Growth Console Activated milestone) if empty. Safe to edit; no AI Recheck. Since baseline uses the Activated day and appears once last-28 is fully after install.', 'shambix-growth-console' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Anchor date for Overview before/after charts. First Refresh sets it (plus a Growth Console Activated milestone) if empty. Safe to edit; no AI Recheck.', 'shambix-growth-console' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><?php esc_html_e( 'Shipped', 'shambix-growth-console' ); ?></th><td><p class="description"><?php
 					echo wp_kses(

@@ -1412,8 +1412,13 @@ class SHAMGRCO_Admin {
 		$id    = sanitize_key( wp_unslash( isset( $_POST['id'] ) ? $_POST['id'] : '' ) );
 		$state = ! empty( $_POST['done'] ) ? 'done' : 'todo';
 		$args  = array();
-		if ( 'done' === $state && isset( $_POST['task'] ) ) {
-			$args['task'] = sanitize_textarea_field( wp_unslash( $_POST['task'] ) );
+		if ( 'done' === $state ) {
+			if ( isset( $_POST['task'] ) ) {
+				$args['task'] = sanitize_textarea_field( wp_unslash( $_POST['task'] ) );
+			}
+			if ( isset( $_POST['note'] ) ) {
+				$args['note'] = sanitize_textarea_field( wp_unslash( $_POST['note'] ) );
+			}
 		}
 		$r = SHAMGRCO_Profiles::set_plan_task_state( $id, $state, $args );
 		if ( empty( $r['ok'] ) ) {
