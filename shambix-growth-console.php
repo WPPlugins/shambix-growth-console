@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Shambix Growth Console
  * Description:       SEO made understandable: AI reads your Google Search Console and Analytics data, then tells you what works and exactly what to change.
- * Version:           1.5.16
+ * Version:           1.5.17
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Shambix
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHAMGRCO_VERSION', '1.5.16' );
+define( 'SHAMGRCO_VERSION', '1.5.17' );
 define( 'SHAMGRCO_FILE', __FILE__ );
 define( 'SHAMGRCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SHAMGRCO_URL', plugin_dir_url( __FILE__ ) );
@@ -65,6 +65,7 @@ require_once SHAMGRCO_DIR . 'includes/class-sgc-settings.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-google.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-trends.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-collector.php';
+require_once SHAMGRCO_DIR . 'includes/class-sgc-insights.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-builder.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-claude.php';
 require_once SHAMGRCO_DIR . 'includes/class-sgc-advisor.php';

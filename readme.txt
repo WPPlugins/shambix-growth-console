@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.16
+Stable tag: 1.5.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,7 +53,7 @@ https://youtu.be/Vj9ejDnz504
 * **Ask**: ask the AI questions about your own data.
 * **Automatic refresh**: optional daily or weekly update of the default profile.
 * **WooCommerce aware**, light and dark theme, and a summary widget on the WordPress dashboard.
-* **Google Trends (optional)**: add your own DataForSEO login in Settings if you want a trend column (billed on your DataForSEO account, not Growth Cloud). Everything else works without it.
+* **Google Trends / SERP (optional)**: add your own DataForSEO login in Settings if you want a trend column and a weekly who-Google-showed panel (billed on your DataForSEO account, not Growth Cloud). Everything else works without it.
 
 == Compatible with ==
 
@@ -117,7 +117,7 @@ No. Everything runs in PHP. AI uses Growth Cloud.
 
 = Is Google Trends required? =
 
-No. Keyword opportunities use autocomplete + your Search Console positions. Add DataForSEO credentials in Settings only if you want the trend column.
+No. Keyword opportunities use autocomplete + your Search Console positions. Add DataForSEO credentials in Settings only if you want the trend column and/or the optional SERP panel.
 
 = Does it work with WooCommerce? =
 
@@ -134,7 +134,7 @@ This plugin may contact the following third-party services. By connecting an acc
 * Google OAuth + Search Console API + Analytics Data API + Analytics Admin API — used when you click Connect with Google (or when an optional operator service-account hatch is configured). Purpose: pull Search Console and Analytics reports for the dashboard, Refresh, and AI digests. Data sent: OAuth tokens and report query parameters for your selected properties (site URLs, date ranges, dimensions). No visitor PII is intentionally included. The bundled Google OAuth client ID is an application identifier for the OAuth consent flow, not a remote script or stylesheet. Google: [Terms](https://developers.google.com/terms) · [Privacy](https://policies.google.com/privacy) · [API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)
 * Growth Cloud (Shambix) — when you save a site API key (`sgc_…`). Purpose: prepaid AI (profile / report / ask) and credit balance. Data sent: AI message payloads, digests of search/lead metrics on advice jobs; profile Build/Recheck sends site inventory + page fetches only. Growth Cloud may forward those AI jobs to Anthropic for completion. Credits are prepaid in the **only official portal**: https://growthcloud.shambix.com/ (register sites, API keys, and credit purchases there only). Credits or keys from any other portal or reseller will not be honored. [Terms](https://growthcloud.shambix.com/terms) · [Privacy](https://growthcloud.shambix.com/privacy)
 * Anthropic Claude API — used by Growth Cloud to complete AI jobs for keyed sites (see Growth Cloud above). Separately, advanced / operator installs may supply an Anthropic API key via a WordPress filter so WordPress posts directly to Anthropic; normal Growth Cloud installs do not call Anthropic from WordPress. [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) · [Privacy](https://www.anthropic.com/legal/privacy)
-* DataForSEO — only if you paste DataForSEO login/password in Settings (optional Google Trends enrich on Refresh). Billed on your DataForSEO account. Data sent: keywords / locale for trend lookups. [Terms](https://dataforseo.com/terms-of-service) · [Privacy](https://dataforseo.com/privacy-policy)
+* DataForSEO — only if you paste DataForSEO login/password in Settings (optional Google Trends enrich and weekly SERP snapshot on Refresh). Billed on your DataForSEO account. Data sent: keywords / locale for Trends; search queries / locale for SERP. [Terms](https://dataforseo.com/terms-of-service) · [Privacy](https://dataforseo.com/privacy-policy)
 * Google and Bing public autocomplete endpoints — from your host IP during keyword research. The keyword being researched is sent. Google: [Terms](https://policies.google.com/terms) · [Privacy](https://policies.google.com/privacy). Bing: [Terms](https://www.microsoft.com/servicesagreement) · [Privacy](https://privacy.microsoft.com/privacystatement)
 * YouTube — Help may embed an overview video from youtube-nocookie.com (and link to youtube.com). No account data is sent; the browser loads the embed. [Terms](https://www.youtube.com/t/terms) · [Privacy](https://policies.google.com/privacy)
 
@@ -149,6 +149,11 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.5.16 =
+* Overview: search path funnel, site health lights, devices/sitemaps surfaces, Done impact chips, and optional Sites like yours (Profiles soft list, no ranks).
+* Search queries: honest movers (gainers/losers/new/lost), CTR gaps, and optional SERP panel when DataForSEO is configured (weekly cache, independent of keyword freshness).
+* Profiles: real hub languages (SCHEMA 3), Sites like yours soft field; DataForSEO External services cover Trends and SERP.
 
 = 1.5.15 =
 * Action plan: optional note when marking a task Done (same idea as Ignore reasons). Notes are saved and shared with the next AI analysis.

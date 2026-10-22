@@ -179,7 +179,14 @@ class SHAMGRCO_Collector {
 		$hubs = SHAMGRCO_Settings::hubs();
 		$slim_hubs = array();
 		foreach ( $hubs as $k => $h ) {
-			$slim_hubs[ $k ] = array( 'label' => $h['label'], 'en' => array_values( (array) $h['en'] ), 'it' => array_values( (array) $h['it'] ), 'legacy' => array_values( (array) $h['legacy'] ) );
+			$row = array(
+				'label'  => isset( $h['label'] ) ? $h['label'] : $k,
+				'legacy' => array_values( (array) ( isset( $h['legacy'] ) ? $h['legacy'] : array() ) ),
+			);
+			foreach ( SHAMGRCO_Profiles::hub_lang_codes( $h ) as $code ) {
+				$row[ $code ] = array_values( (array) $h[ $code ] );
+			}
+			$slim_hubs[ $k ] = $row;
 		}
 		$w = array(
 			'generated' => self::today()->format( 'Y-m-d' ),
@@ -334,15 +341,64 @@ class SHAMGRCO_Collector {
 	public static function service_urls( $hubs ) {
 		$svc = array();
 		foreach ( $hubs as $h ) {
-			foreach ( array( 'en', 'it', 'legacy' ) as $k ) {
-				foreach ( (array) $h[ $k ] as $u ) {
-					$svc[ $u ] = true;
-				}
+			if ( ! is_array( $h ) ) {
+				continue;
 			}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
+				$svc[ $u ] = true;
+			}
+		}
+		// Phase 4: also pull dated Done task pages (cap 30) into gsc_svc_daily.
+		foreach ( self::done_task_pages( 30 ) as $u ) {
+			$svc[ $u ] = true;
 		}
 		$svc = array_keys( $svc );
 		sort( $svc );
 		return $svc;
+	}
+
+	/**
+	 * Paths from plan tasks marked Done with a date (skip boolean Done without at).
+	 *
+	 * @param int $cap Max Done pages to include.
+	 * @return string[]
+	 */
+	public static function done_task_pages( $cap = 30 ) {
+		$out = array();
+		if ( ! class_exists( 'SHAMGRCO_Profiles' ) ) {
+			return $out;
+		}
+		$done = SHAMGRCO_Profiles::get_plan_done();
+		$plan = SHAMGRCO_Profiles::get_plan();
+		if ( ! is_array( $done ) || ! $done ) {
+			return $out;
+		}
+		$by_id = array();
+		foreach ( (array) $plan as $t ) {
+			if ( is_array( $t ) && ! empty( $t['id'] ) ) {
+				$by_id[ (string) $t['id'] ] = $t;
+			}
+		}
+		foreach ( $done as $id => $tick ) {
+			if ( ! is_array( $tick ) || empty( $tick['at'] ) ) {
+				continue;
+			}
+			$page = '';
+			if ( ! empty( $tick['page'] ) ) {
+				$page = (string) $tick['page'];
+			} elseif ( isset( $by_id[ (string) $id ]['page'] ) ) {
+				$page = (string) $by_id[ (string) $id ]['page'];
+			}
+			$page = trim( $page );
+			if ( '' === $page ) {
+				continue;
+			}
+			$out[] = self::path( $page );
+			if ( count( $out ) >= (int) $cap ) {
+				break;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	public static function step_gsc_svc_daily( &$job ) {
@@ -453,7 +509,10 @@ class SHAMGRCO_Collector {
 		$base = SHAMGRCO_Settings::get( 'site_base' );
 		$urls = array();
 		foreach ( $w['hubs'] as $h ) {
-			$urls = array_merge( $urls, (array) $h['en'], (array) $h['it'] );
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			$urls = array_merge( $urls, SHAMGRCO_Profiles::hub_paths( $h, false ) );
 		}
 		$cur = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
 		if ( 0 === $cur ) {
@@ -515,22 +574,38 @@ class SHAMGRCO_Collector {
 		$G90 = array( self::d( 91 ), self::d( 1 ) );
 		$L28 = isset( $w['ranges']['last28'] ) ? $w['ranges']['last28'] : array( self::d( 30 ), self::d( 3 ) );
 		$P28 = isset( $w['ranges']['prev28'] ) ? $w['ranges']['prev28'] : array( self::d( 58 ), self::d( 31 ) );
+		$org_filter = array(
+			'filter' => array(
+				'fieldName'    => 'sessionDefaultChannelGroup',
+				'stringFilter' => array(
+					'matchType' => 'EXACT',
+					'value'     => 'Organic Search',
+				),
+			),
+		);
 		// 90d rows keep Tracking tab / verdict; *_l28 / *_p28 align Overview KPIs with GSC last28 vs prev28.
+		// Tuple: dims, mets, range, limit, order_metric, optional dimensionFilter.
 		$jobs = array(
-			'events'       => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $G90, 100, 'eventCount' ),
-			'events_l28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $L28, 100, 'eventCount' ),
-			'events_p28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $P28, 100, 'eventCount' ),
-			'channels'     => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 20, 'sessions' ),
-			'sources'      => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $G90, 40, 'sessions' ),
-			'sources_l28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $L28, 40, 'sessions' ),
-			'sources_p28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $P28, 40, 'sessions' ),
-			'landing'      => array( array( 'landingPagePlusQueryString', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 250, 'sessions' ),
-			'countries'    => array( array( 'country' ), array( 'sessions', 'engagedSessions' ), $G90, 25, 'sessions' ),
-			'monthly'      => array( array( 'yearMonth', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), array( self::d( 400 ), self::d( 1 ) ), 500, null ),
-			'weekly_org'   => array( array( 'isoYearIsoWeek' ), array( 'sessions' ), array( self::d( 120 ), self::d( 1 ) ), 60, null ),
-			'lead_events'      => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $G90, 500, 'eventCount' ),
-			'lead_events_l28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $L28, 500, 'eventCount' ),
-			'lead_events_p28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $P28, 500, 'eventCount' ),
+			'events'       => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $G90, 100, 'eventCount', null ),
+			'events_l28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $L28, 100, 'eventCount', null ),
+			'events_p28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $P28, 100, 'eventCount', null ),
+			'channels'     => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 20, 'sessions', null ),
+			'sources'      => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $G90, 40, 'sessions', null ),
+			'sources_l28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $L28, 40, 'sessions', null ),
+			'sources_p28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $P28, 40, 'sessions', null ),
+			'landing'      => array( array( 'landingPagePlusQueryString', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 250, 'sessions', null ),
+			'countries'    => array( array( 'country' ), array( 'sessions', 'engagedSessions' ), $G90, 25, 'sessions', null ),
+			'monthly'      => array( array( 'yearMonth', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), array( self::d( 400 ), self::d( 1 ) ), 500, null, null ),
+			'weekly_org'   => array( array( 'isoYearIsoWeek' ), array( 'sessions' ), array( self::d( 120 ), self::d( 1 ) ), 60, null, null ),
+			'lead_events'      => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $G90, 500, 'eventCount', null ),
+			'lead_events_l28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $L28, 500, 'eventCount', null ),
+			'lead_events_p28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $P28, 500, 'eventCount', null ),
+			'organic_channel_l28' => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions' ), $L28, 5, 'sessions', $org_filter ),
+			'organic_channel_p28' => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions' ), $P28, 5, 'sessions', $org_filter ),
+			'organic_events_l28'  => array( array( 'eventName' ), array( 'eventCount' ), $L28, 100, 'eventCount', $org_filter ),
+			'organic_events_p28'  => array( array( 'eventName' ), array( 'eventCount' ), $P28, 100, 'eventCount', $org_filter ),
+			'organic_landing_l28' => array( array( 'landingPagePlusQueryString' ), array( 'sessions', 'engagedSessions' ), $L28, 500, 'sessions', $org_filter ),
+			'organic_landing_p28' => array( array( 'landingPagePlusQueryString' ), array( 'sessions', 'engagedSessions' ), $P28, 500, 'sessions', $org_filter ),
 		);
 		$keys = array_keys( $jobs );
 		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
@@ -545,11 +620,11 @@ class SHAMGRCO_Collector {
 		while ( $cur < count( $keys ) ) {
 			$k = $keys[ $cur ];
 			$a = $jobs[ $k ];
-			$r = $g->ga4_report( $a[0], $a[1], $a[2], $a[3], $a[4] );
+			$r = $g->ga4_report( $a[0], $a[1], $a[2], $a[3], $a[4], isset( $a[5] ) ? $a[5] : null );
 			if ( is_wp_error( $r ) ) {
 				$w['ga4'][ $k . '_error' ] = substr( $r->get_error_message(), 0, 200 );
 			} else {
-				if ( 0 === strpos( $k, 'lead_events' ) && class_exists( 'SHAMGRCO_Plan_Util' ) ) {
+				if ( ( 0 === strpos( $k, 'lead_events' ) || 0 === strpos( $k, 'organic_events' ) ) && class_exists( 'SHAMGRCO_Plan_Util' ) ) {
 					// Seeds ∪ Settings lists ∪ non-platform customs; skip suppressed (Builder filters by site kind).
 					$r = array_values(
 						array_filter(
@@ -566,6 +641,9 @@ class SHAMGRCO_Collector {
 					);
 				}
 				$w['ga4'][ $k ] = $r;
+				if ( ( 'organic_landing_l28' === $k || 'organic_landing_p28' === $k ) && is_array( $r ) && 500 === count( $r ) ) {
+					$w['ga4'][ $k . '_truncated' ] = true;
+				}
 			}
 			$cur++;
 			if ( time() >= $deadline ) {
@@ -1073,25 +1151,33 @@ class SHAMGRCO_Collector {
 				continue;
 			}
 			$row = array();
-			foreach ( array( 'seeds_en', 'seeds_it' ) as $sk ) {
+			foreach ( SHAMGRCO_Profiles::hub_lang_codes( $h ) as $code ) {
+				$sk    = 'seeds_' . $code;
 				$seeds = isset( $h[ $sk ] ) && is_array( $h[ $sk ] ) ? array_values( $h[ $sk ] ) : array();
-				$seeds = array_map( function ( $s ) {
-					return mb_strtolower( trim( (string) $s ) );
-				}, $seeds );
+				$seeds = array_map(
+					static function ( $s ) {
+						return mb_strtolower( trim( (string) $s ) );
+					},
+					$seeds
+				);
 				sort( $seeds );
 				$row[ $sk ] = $seeds;
 			}
 			$pack['seeds'][ (string) $hk ] = $row;
 		}
 		ksort( $pack['seeds'] );
-		foreach ( array( 'en', 'it' ) as $lang ) {
-			$m = isset( $mods[ $lang ] ) && is_array( $mods[ $lang ] ) ? array_values( $mods[ $lang ] ) : array( '' );
-			$m = array_map( function ( $s ) {
-				return (string) $s;
-			}, $m );
+		foreach ( (array) $mods as $lang => $list ) {
+			$m = is_array( $list ) ? array_values( $list ) : array( '' );
+			$m = array_map(
+				static function ( $s ) {
+					return (string) $s;
+				},
+				$m
+			);
 			sort( $m );
-			$pack['mods'][ $lang ] = $m;
+			$pack['mods'][ (string) $lang ] = $m;
 		}
+		ksort( $pack['mods'] );
 		return hash( 'sha256', wp_json_encode( $pack ) );
 	}
 
@@ -1102,12 +1188,17 @@ class SHAMGRCO_Collector {
 			if ( ! is_array( $h ) ) {
 				continue;
 			}
-			if ( isset( $h['page_en'] ) || isset( $h['page_it'] ) ) {
-				$meta[ $k ] = array(
-					'label'   => isset( $h['label'] ) ? $h['label'] : '',
-					'page_en' => isset( $h['page_en'] ) ? $h['page_en'] : '',
-					'page_it' => isset( $h['page_it'] ) ? $h['page_it'] : '',
-				);
+			$row = array( 'label' => isset( $h['label'] ) ? $h['label'] : '' );
+			$any = false;
+			foreach ( SHAMGRCO_Profiles::hub_lang_codes( $h ) as $code ) {
+				$pk = 'page_' . $code;
+				if ( ! empty( $h[ $pk ] ) ) {
+					$row[ $pk ] = $h[ $pk ];
+					$any        = true;
+				}
+			}
+			if ( $any ) {
+				$meta[ $k ] = $row;
 			}
 		}
 		return $meta;
@@ -1127,7 +1218,105 @@ class SHAMGRCO_Collector {
 		return ( time() - $t ) < DAY_IN_SECONDS * $days;
 	}
 
+	/**
+	 * Refresh serp_watch when DataForSEO is configured and cache is older than 7 days.
+	 * Runs independent of keyword freshness (otherwise KW early-return would skip SERP).
+	 *
+	 * @param array $job
+	 */
+	public static function maybe_refresh_serp( &$job ) {
+		if ( ! class_exists( 'SHAMGRCO_Trends' ) || ! SHAMGRCO_Trends::configured() ) {
+			return;
+		}
+		$prev = SHAMGRCO_Store::get( 'serp_watch', array() );
+		$age  = 0;
+		if ( is_array( $prev ) && ! empty( $prev['fetched_at'] ) ) {
+			$ts = strtotime( (string) $prev['fetched_at'] );
+			if ( $ts ) {
+				$age = time() - $ts;
+			}
+		}
+		if ( $age > 0 && $age < DAY_IN_SECONDS * 7 ) {
+			return;
+		}
+		$own = (string) wp_parse_url( SHAMGRCO_Settings::get( 'site_base' ), PHP_URL_HOST );
+		$own = strtolower( preg_replace( '/^www\./', '', $own ) );
+		$queries = array();
+		// Prefer striking-distance buyer queries from the last built dashboard.
+		$dash = SHAMGRCO_Store::get( 'dashboard', array() );
+		if ( is_array( $dash ) && ! empty( $dash['striking'] ) && is_array( $dash['striking'] ) ) {
+			foreach ( $dash['striking'] as $s ) {
+				if ( ! is_array( $s ) || empty( $s['q'] ) ) {
+					continue;
+				}
+				$queries[] = array(
+					'q'    => (string) $s['q'],
+					'lang' => isset( $s['lang'] ) ? (string) $s['lang'] : '',
+				);
+				if ( count( $queries ) >= 10 ) {
+					break;
+				}
+			}
+		}
+		if ( count( $queries ) < 3 ) {
+			$primary = '';
+			if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
+				$m = SHAMGRCO_Profiles::read_model();
+				$primary = ( is_array( $m ) && ! empty( $m['primary_lang'] ) ) ? (string) $m['primary_lang'] : '';
+			}
+			if ( '' === $primary && class_exists( 'SHAMGRCO_Wizard' ) ) {
+				$inv = SHAMGRCO_Wizard::languages_inventory();
+				$primary = ! empty( $inv['primary'] ) ? (string) $inv['primary'] : 'en';
+			}
+			if ( '' === $primary ) {
+				$primary = 'en';
+			}
+			foreach ( SHAMGRCO_Settings::hubs() as $h ) {
+				if ( ! is_array( $h ) ) {
+					continue;
+				}
+				$side = $primary;
+				if ( empty( $h[ 'seeds_' . $side ] ) ) {
+					$codes = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::hub_lang_codes( $h ) : array();
+					$side  = $codes ? $codes[0] : $side;
+				}
+				foreach ( isset( $h[ 'seeds_' . $side ] ) ? (array) $h[ 'seeds_' . $side ] : array() as $seed ) {
+					$seed = trim( (string) $seed );
+					if ( '' === $seed ) {
+						continue;
+					}
+					$queries[] = array( 'q' => $seed, 'lang' => $side );
+					if ( count( $queries ) >= 10 ) {
+						break 2;
+					}
+				}
+			}
+		}
+		// Fill missing lang from primary.
+		foreach ( $queries as &$qq ) {
+			if ( empty( $qq['lang'] ) ) {
+				$qq['lang'] = 'en';
+			}
+		}
+		unset( $qq );
+		if ( ! $queries ) {
+			$job['log'][] = 'SERP watch: no queries yet (Refresh again after dashboard build).';
+			return;
+		}
+		$snap = SHAMGRCO_Trends::serp_snapshot( $queries, $own );
+		if ( is_wp_error( $snap ) ) {
+			$job['log'][] = 'SERP watch soft-fail: ' . $snap->get_error_message() . ' (kept previous cache).';
+			return;
+		}
+		SHAMGRCO_Store::put( 'serp_watch', $snap );
+		$job['log'][] = 'SERP watch updated (' . count( isset( $snap['rows'] ) ? $snap['rows'] : array() ) . ' queries).';
+	}
+
 	public static function step_keywords( &$job, $deadline ) {
+		// SERP (DFS) before KW early-return so Trends freshness does not skip it.
+		if ( empty( $job['cursor'] ) ) {
+			self::maybe_refresh_serp( $job );
+		}
 		$days = self::kw_refresh_days();
 		if ( ! SHAMGRCO_Settings::get( 'kw_enabled' ) ) {
 			$job['log'][] = 'Keyword research disabled in Settings: kept existing data.';
@@ -1151,8 +1340,11 @@ class SHAMGRCO_Collector {
 		$mods = SHAMGRCO_Settings::modifiers();
 		$qs   = array();
 		foreach ( $hubs as $hk => $h ) {
-			foreach ( array( 'en', 'it' ) as $side ) {
-				// Schema buckets en|it → real language for autocomplete + dashboard chips.
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			foreach ( SHAMGRCO_Profiles::hub_lang_codes( $h ) as $side ) {
+				// SCHEMA 3: path side key is the real language code.
 				$lang = class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::hub_side_lang_code( $side ) : $side;
 				foreach ( isset( $h[ 'seeds_' . $side ] ) ? (array) $h[ 'seeds_' . $side ] : array() as $seed ) {
 					$mod_list = isset( $mods[ $side ] ) ? (array) $mods[ $side ] : ( isset( $mods[ $lang ] ) ? (array) $mods[ $lang ] : array( '' ) );

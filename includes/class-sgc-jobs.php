@@ -1062,12 +1062,10 @@ class SHAMGRCO_Jobs {
 			if ( ! is_array( $h ) ) {
 				continue;
 			}
-			foreach ( array( 'en', 'it', 'legacy' ) as $lang ) {
-				foreach ( isset( $h[ $lang ] ) ? (array) $h[ $lang ] : array() as $u ) {
-					$path = class_exists( 'SHAMGRCO_Collector' ) ? SHAMGRCO_Collector::path( $u ) : (string) $u;
-					if ( '' !== $path ) {
-						$map[ $path ] = (string) $key;
-					}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
+				$path = class_exists( 'SHAMGRCO_Collector' ) ? SHAMGRCO_Collector::path( $u ) : (string) $u;
+				if ( '' !== $path ) {
+					$map[ $path ] = (string) $key;
 				}
 			}
 		}

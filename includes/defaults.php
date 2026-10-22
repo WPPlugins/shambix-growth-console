@@ -6,23 +6,35 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-/** Empty hub map — Profiles / Claude Build fill this in. */
+/** Empty hub map — Profiles / Claude Build fill this in. Uses real primary language key. */
 function shamgrco_default_hubs() {
+	$primary = class_exists( 'SHAMGRCO_Profiles' )
+		? SHAMGRCO_Profiles::default_primary_lang()
+		: ( class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::primary_lang_code() : 'en' );
+	$primary = strtolower( preg_replace( '/[^a-z]/', '', (string) $primary ) );
+	if ( 2 !== strlen( $primary ) ) {
+		$primary = 'en';
+	}
 	return array(
 		'home' => array(
 			'label'  => __( 'Home & Contact', 'shambix-growth-console' ),
-			'en'     => array( '/' ),
-			'it'     => array(),
+			$primary => array( '/' ),
 			'legacy' => array(),
 		),
 	);
 }
 
-/** Neutral stubs (schema ≥2 Profiles usually start empty; Claude Build fills site-specific modifiers). */
+/** Neutral stubs keyed by primary language (Claude Build fills site-specific modifiers). */
 function shamgrco_default_modifiers() {
+	$primary = class_exists( 'SHAMGRCO_Profiles' )
+		? SHAMGRCO_Profiles::default_primary_lang()
+		: ( class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::primary_lang_code() : 'en' );
+	$primary = strtolower( preg_replace( '/[^a-z]/', '', (string) $primary ) );
+	if ( 2 !== strlen( $primary ) ) {
+		$primary = 'en';
+	}
 	return array(
-		'en' => array( '' ),
-		'it' => array( '' ),
+		$primary => array( '' ),
 	);
 }
 

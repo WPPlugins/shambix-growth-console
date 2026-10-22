@@ -17,9 +17,8 @@ class SHAMGRCO_Help {
 		$test = get_option( 'shamgrco_google_test' );
 		$kw   = SHAMGRCO_Store::get( 'kw_research', array() );
 		$ai   = SHAMGRCO_Profiles::get_ai_report();
-		$schema2 = class_exists( 'SHAMGRCO_Profiles' ) && (int) get_option( SHAMGRCO_Profiles::SCHEMA_OPT, 0 ) >= 2;
-		$pid     = '';
-		$ready   = false;
+		$pid   = '';
+		$ready = false;
 		if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
 			$pid   = SHAMGRCO_Profiles::current() ? SHAMGRCO_Profiles::current() : SHAMGRCO_Profiles::default_id();
 			$ready = (bool) ( $pid && SHAMGRCO_Profiles::is_ready( $pid ) );
@@ -56,7 +55,6 @@ class SHAMGRCO_Help {
 			'next_cron'      => wp_next_scheduled( 'shamgrco_cron_refresh' ),
 			'kw_refresh'     => class_exists( 'SHAMGRCO_Collector' ) ? SHAMGRCO_Collector::kw_refresh_days() : (int) SHAMGRCO_Settings::get( 'kw_refresh_days' ),
 			'kw_enabled'     => (bool) SHAMGRCO_Settings::get( 'kw_enabled' ),
-			'schema2'        => $schema2,
 			'profile_id'     => $pid,
 			'profile_ready'  => $ready,
 			'needs_reauth'   => class_exists( 'SHAMGRCO_Google' ) && SHAMGRCO_Google::needs_reauth(),
@@ -226,7 +224,7 @@ class SHAMGRCO_Help {
 					)
 					: sprintf(
 						/* translators: %s: Help URL */
-						__( 'Google Trends is <b>optional</b>. Keyword opportunities already work from autocomplete + Search Console. Add DataForSEO in Settings when you want Trend idx. <a href="%s">Add Trends later →</a>', 'shambix-growth-console' ),
+						__( 'DataForSEO is <b>optional</b>. Keyword opportunities already work from autocomplete + Search Console. Add it in Settings for Trend idx and/or a weekly SERP panel. <a href="%s">Add later →</a>', 'shambix-growth-console' ),
 						esc_url( self::url( 'trends' ) )
 					),
 			);
@@ -324,7 +322,7 @@ class SHAMGRCO_Help {
 				<a href="#google"><?php esc_html_e( 'Google setup', 'shambix-growth-console' ); ?></a>
 				<a href="#claude"><?php esc_html_e( 'Growth Cloud / AI', 'shambix-growth-console' ); ?></a>
 				<a href="#credits"><?php esc_html_e( 'Credits & prices', 'shambix-growth-console' ); ?></a>
-				<a href="#trends"><?php esc_html_e( 'Google Trends', 'shambix-growth-console' ); ?></a>
+				<a href="#trends"><?php esc_html_e( 'Google Trends & SERP', 'shambix-growth-console' ); ?></a>
 				<a href="#schedule"><?php esc_html_e( 'Automatic refresh', 'shambix-growth-console' ); ?></a>
 				<a href="#settings"><?php esc_html_e( 'Settings & Profiles', 'shambix-growth-console' ); ?></a>
 				<a href="#logs"><?php esc_html_e( 'Logs', 'shambix-growth-console' ); ?></a>
@@ -550,13 +548,13 @@ class SHAMGRCO_Help {
 			</section>
 
 			<section id="trends" class="sgc-card">
-				<h2><?php esc_html_e( '7. Google Trends (optional)', 'shambix-growth-console' ); ?></h2>
-				<p><?php echo wp_kses_post( __( '<b>Not required.</b> Everything works without it. Trends only adds a relative interest column on Keyword opportunities.', 'shambix-growth-console' ) ); ?></p>
+				<h2><?php esc_html_e( '7. Google Trends & SERP (optional)', 'shambix-growth-console' ); ?></h2>
+				<p><?php echo wp_kses_post( __( '<b>Not required.</b> Everything works without it. Trends adds a relative interest column on Keyword opportunities. The same login also powers an optional SERP panel (who Google showed for a few of your close searches).', 'shambix-growth-console' ) ); ?></p>
 				<p><?php
 				echo wp_kses(
 					sprintf(
 						/* translators: %s: DataForSEO signup URL */
-						__( 'To enable: Settings → Google Trends → paste your <a href="%s" target="_blank" rel="noopener">DataForSEO</a> login and API password. Billed by DataForSEO, not Growth Cloud credits.', 'shambix-growth-console' ),
+						__( 'To enable: Settings → Google Trends & SERP → paste your <a href="%s" target="_blank" rel="noopener">DataForSEO</a> login and API password. Billed by DataForSEO, not Growth Cloud credits.', 'shambix-growth-console' ),
 						esc_url( class_exists( 'SHAMGRCO_Settings' ) ? SHAMGRCO_Settings::dataforseo_plan_url() : 'https://try.dataforseo.com/02y0kwtbqt87' )
 					),
 					array(
@@ -614,11 +612,12 @@ class SHAMGRCO_Help {
 
 			<section id="settings" class="sgc-card">
 				<h2><?php esc_html_e( '9. Settings & Profiles', 'shambix-growth-console' ); ?></h2>
-				<p><?php echo wp_kses_post( __( '<b>Settings</b> = connections: Growth Cloud key, Google (including GA4 outcome event lists for this property), optional Trends, advice language, refresh schedule.', 'shambix-growth-console' ) ); ?></p>
+				<p><?php echo wp_kses_post( __( '<b>Settings</b> = connections: Growth Cloud key, Google (including GA4 outcome event lists for this property), optional DataForSEO Trends/SERP, advice language, refresh schedule.', 'shambix-growth-console' ) ); ?></p>
 				<p><?php echo wp_kses_post( __( '<b>Advice language</b> controls AI output (summaries, Action plan, Ask). Your WordPress language controls the admin screens.', 'shambix-growth-console' ) ); ?></p>
 				<p><?php echo wp_kses_post( __( '<b>Profiles</b> = how the site is understood (business context, owner constraints, KPI test exclusions, money pages, pages to audit, milestones). Build / Recheck until <b>ready</b> before Refresh or Ask.', 'shambix-growth-console' ) ); ?></p>
 				<dl class="sgc-dl">
 					<dt><?php esc_html_e( 'Owner constraints', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Standing rules for every advice run (e.g. do not change titles). Saving this does not need AI Recheck.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Sites like yours', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Optional 0-10 peer domains for Advice context only (no ranks). Prefer empty if nothing fits. Saving does not need AI Recheck or a dashboard rebuild.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'KPI test exclusions', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Dated test leads or purchases to subtract from Overview and the dashboard widget. Optional event names and page paths limit the subtract. Editable in place; also addable from Tracking. Stays Ready and rebuilds the dashboard (no AI Recheck).', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Money hubs', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'Your money pages (services or product categories). After changes: AI Recheck, then Refresh with <b>+ keywords</b>.', 'shambix-growth-console' ) ); ?></dd>
 					<dt><?php esc_html_e( 'Pages to audit', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Paths checked for title, meta, H1, and thin copy.', 'shambix-growth-console' ); ?></dd>
@@ -646,7 +645,7 @@ class SHAMGRCO_Help {
 					<li><?php echo wp_kses_post( __( '<b>Forms:</b> WPForms, Contact Form 7, Gravity Forms', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>SEO:</b> Yoast SEO, Rank Math', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>Builders:</b> Elementor, Advanced Custom Fields', 'shambix-growth-console' ) ); ?></li>
-					<li><?php echo wp_kses_post( __( '<b>Google:</b> Search Console + GA4 (optional DataForSEO for Trends)', 'shambix-growth-console' ) ); ?></li>
+					<li><?php echo wp_kses_post( __( '<b>Google:</b> Search Console + GA4 (optional DataForSEO for Trends / SERP)', 'shambix-growth-console' ) ); ?></li>
 				</ul>
 			</section>
 
@@ -675,7 +674,7 @@ class SHAMGRCO_Help {
 					<li><?php esc_html_e( 'Dashboard files live under wp-content/uploads/sgc-…/ (blocked on Apache by default). On Nginx, deny that folder in your server config so it is not public.', 'shambix-growth-console' ); ?></li>
 					<li><?php esc_html_e( 'Connect with Google sends OAuth and report queries to Google Search Console and Analytics from this server. Keyword research may call Google and Bing public autocomplete endpoints with the keyword only.', 'shambix-growth-console' ); ?></li>
 					<li><?php esc_html_e( 'With a Growth Cloud API key, AI (profile, advice, Ask) runs through Growth Cloud. Growth Cloud may use Anthropic to complete those jobs. No visitor personal data is intentionally sent.', 'shambix-growth-console' ); ?></li>
-					<li><?php esc_html_e( 'Optional DataForSEO credentials in Settings stay on this site and are used only for the Trends column (billed by DataForSEO, not Growth Cloud credits).', 'shambix-growth-console' ); ?></li>
+					<li><?php esc_html_e( 'Optional DataForSEO credentials in Settings stay on this site and are used for the Trends column and (when configured) a weekly SERP snapshot (billed by DataForSEO, not Growth Cloud credits).', 'shambix-growth-console' ); ?></li>
 					<li><?php esc_html_e( 'The Help overview video is embedded from YouTube (youtube-nocookie.com). Chart.js and language flags are bundled in the plugin (no CDN).', 'shambix-growth-console' ); ?></li>
 					<li><?php esc_html_e( 'Deleting the plugin removes its settings, keys, and data files.', 'shambix-growth-console' ); ?></li>
 				</ul>

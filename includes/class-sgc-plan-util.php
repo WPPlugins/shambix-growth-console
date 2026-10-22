@@ -594,11 +594,15 @@ class SHAMGRCO_Plan_Util {
 			if ( '' === $text ) {
 				continue;
 			}
-			$out[]         = array(
+			$row = array(
 				'd'  => $at,
 				't'  => $text,
 				'id' => $id,
 			);
+			if ( ! empty( $t['page'] ) ) {
+				$row['page'] = (string) $t['page'];
+			}
+			$out[]       = $row;
 			$seen[ $id ] = 1;
 		}
 		foreach ( (array) $done as $id => $tick ) {
@@ -617,11 +621,15 @@ class SHAMGRCO_Plan_Util {
 			if ( is_array( $tick ) && ! empty( $tick['at'] ) ) {
 				$at = (string) $tick['at'];
 			}
-			$out[]         = array(
+			$row = array(
 				'd'  => $at,
 				't'  => $task,
 				'id' => $id,
 			);
+			if ( is_array( $tick ) && ! empty( $tick['page'] ) ) {
+				$row['page'] = (string) $tick['page'];
+			}
+			$out[]       = $row;
 			$seen[ $id ] = 1;
 		}
 		usort(
@@ -631,12 +639,8 @@ class SHAMGRCO_Plan_Util {
 				return 0 !== $c ? $c : strcmp( $a['id'], $b['id'] );
 			}
 		);
-		return array_map(
-			function ( $row ) {
-				return array( 'd' => $row['d'], 't' => $row['t'] );
-			},
-			$out
-		);
+		// Keep id (and optional page/impact) for Done impact chips — do not strip to {d,t} only.
+		return array_values( $out );
 	}
 
 	/**

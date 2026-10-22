@@ -290,6 +290,24 @@ class SHAMGRCO_Advisor {
 				}, $h['urls'] ),
 			);
 		}
+		$peer_digest = ( isset( $D['peer_sites'] ) && is_array( $D['peer_sites'] ) ) ? $D['peer_sites'] : array();
+		if ( ! $peer_digest && class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$pmodel      = SHAMGRCO_Profiles::read_model();
+			$peer_digest = ( is_array( $pmodel ) && isset( $pmodel['peer_sites'] ) ) ? $pmodel['peer_sites'] : array();
+		}
+		if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$peer_digest = SHAMGRCO_Profiles::sanitize_peer_sites( $peer_digest );
+		}
+		$peer_digest = array_map(
+			static function ( $p ) {
+				return array(
+					'host' => isset( $p['host'] ) ? $p['host'] : '',
+					'why'  => isset( $p['why'] ) ? $p['why'] : ( isset( $p['label'] ) ? $p['label'] : '' ),
+				);
+			},
+			array_slice( $peer_digest, 0, 10 )
+		);
+
 		$kw_top   = array();
 		$brand_rx = class_exists( 'SHAMGRCO_Settings' ) ? SHAMGRCO_Settings::rx( 'brand' ) : '~^\b$~';
 		foreach ( array_slice( $D['kw'], 0, 60 ) as $k ) {
@@ -320,6 +338,18 @@ class SHAMGRCO_Advisor {
 			'striking_distance_buyer_queries' => array_slice( $D['striking'], 0, 40 ),
 			'conversational_queries' => array_slice( $D['conversational'], 0, 20 ),
 			'movers_28d' => array_slice( $D['movers'], 0, 20 ),
+			'query_changes' => array(
+				'new'     => array_slice( isset( $D['query_changes']['new'] ) ? $D['query_changes']['new'] : array(), 0, 5 ),
+				'lost'    => array_slice( isset( $D['query_changes']['lost'] ) ? $D['query_changes']['lost'] : array(), 0, 5 ),
+				'gainers' => array_slice( isset( $D['query_changes']['gainers'] ) ? $D['query_changes']['gainers'] : array(), 0, 5 ),
+				'losers'  => array_slice( isset( $D['query_changes']['losers'] ) ? $D['query_changes']['losers'] : array(), 0, 5 ),
+			),
+			'funnel' => isset( $D['funnel'] ) ? $D['funnel'] : null,
+			'ctr_gaps' => array_slice( isset( $D['ctr_gaps'] ) ? $D['ctr_gaps'] : array(), 0, 10 ),
+			'decaying_pages' => array_slice( isset( $D['decaying_pages'] ) ? $D['decaying_pages'] : array(), 0, 10 ),
+			'cannibalisation' => array_slice( isset( $D['cannibalisation'] ) ? $D['cannibalisation'] : array(), 0, 5 ),
+			'ai_sources' => isset( $D['ai_sources'] ) ? $D['ai_sources'] : array(),
+			'tracking_checks' => isset( $D['tracking_checks'] ) ? $D['tracking_checks'] : array(),
 			'hubs' => $hubs,
 			'top_pages_90d' => array_map( function ( $p ) { return array( $p['page'], $p['cls'], $p['i'], $p['pi'], $p['c'], $p['p'], $p['top'], $p['hobby'] ); }, array_slice( $D['pages'], 0, 40 ) ),
 			'top_pages_columns' => array( 'page', 'type', 'impr_90d', 'impr_prev_90d', 'clicks', 'pos', 'top_nonbrand_query', 'hobby_topic' ),
@@ -340,6 +370,8 @@ class SHAMGRCO_Advisor {
 			'keyword_meta' => $D['kw_meta'],
 			'path_status' => isset( $D['path_status'] ) && is_array( $D['path_status'] ) ? $D['path_status'] : array(),
 			'path_status_note' => 'Look up a page path in path_status: live = published; scheduled = will publish soon; draft/private/pending = not live (do not treat as money pages); unknown = not a WP post or unresolved.',
+			'peer_sites' => $peer_digest,
+			'serp' => isset( $D['serp'] ) && is_array( $D['serp'] ) ? array_slice( $D['serp'], 0, 20 ) : array(),
 			'current_action_plan' => $plan,
 			'ignored_tasks' => $ign_list,
 			'done_tasks' => $done_list,
@@ -409,6 +441,20 @@ class SHAMGRCO_Advisor {
 									'regex_geo'   => array( 'type' => 'string' ),
 									'milestones'  => array( 'type' => 'string', 'description' => 'Newline milestones YYYY-MM-DD | text' ),
 									'change_date' => array( 'type' => 'string' ),
+									'peer_sites'  => array(
+										'type'        => 'array',
+										'description' => 'Optional 0-10 owner-confirmed peer hosts after ask_user only. Prefer empty. Each item: {host, why?, label?, source: owner|ai_confirmed}. Omit to keep existing; never send [] to wipe an owner list.',
+										'items'       => array(
+											'type'       => 'object',
+											'properties' => array(
+												'host'   => array( 'type' => 'string' ),
+												'label'  => array( 'type' => 'string' ),
+												'why'    => array( 'type' => 'string' ),
+												'source' => array( 'type' => 'string', 'enum' => array( 'owner', 'ai_confirmed' ) ),
+											),
+											'required'   => array( 'host' ),
+										),
+									),
 								),
 								'required'   => array( 'context', 'site_kind', 'hubs', 'regex_brand' ),
 							),
@@ -627,7 +673,7 @@ class SHAMGRCO_Advisor {
 			$job_mode = ( 'check' === $question ) ? 'check' : 'build';
 			$seed     = ( 'check' === $job_mode )
 				? 'Review the CURRENT model.json against the SITE INVENTORY and live pages. Prefer inventory over questions. Fix gaps with tools and ask_user only when needed. Keep site_kind unless inventory clearly shows the opposite (Woo installed ≠ shop). Honour woocommerce.catalog_mode: if true and products/categories are primary on the frontend → site_kind=shop + catalog_mode=true, root category hubs, inquiry seeds (not purchase), never treat missing purchases as a tracking gap. If site_kind=shop and catalog_mode=false, money hubs = root (is_root/parent=0) woocommerce.cats paths; nest child/subcat paths under the parent hub; demote leaf tech/feature/series hubs back under their parent; purchase seeds/core/modifiers/regex_buyer (replace agency-shaped CURRENT values). If services and not catalog, money hubs = service landings with hire/cost seeds (do not hub incidental Woo cats). Pure blog/editorial → top blog categories as money hubs. Trust languages.primary/codes/multilingual/hint: do not assume English; do not invent a second language without WPML/Polylang. Infer geo from home.geo_clues (ask once if local vs global unclear); leave regex_geo empty when global. Infer regexes from the site; use regex_defaults only as fallback. Omit unchanged milestones/changelog/change_date unless correcting them. Call publish_model with the corrected full model. If you pass notes (or free-text in the same turn), make them 1–3 short owner-facing sentences about business-model changes only (context, hubs, seeds, regexes). Do not narrate schema fields, catalog_mode, “Woo is not a store”, shop/cart pedagogy, or Growth Console product/prompt changes when site_kind did not change to/from shop.'
-				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services or shop from what the site sells (Woo installed ≠ shop). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop with real cart (catalog_mode=false) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds; pure blog → top blog categories as hubs. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (it when primary=it, else en-bucket for primary; do not invent EN+IT or assume English). Infer geo from home.geo_clues or ask once; infer regexes (regex_defaults only as fallback). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
+				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services or shop from what the site sells (Woo installed ≠ shop). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop with real cart (catalog_mode=false) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds; pure blog → top blog categories as hubs. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (use the real primary code for paths/seeds/page_*; do not invent EN+IT or assume English). Infer geo from home.geo_clues or ask once; infer regexes (regex_defaults only as fallback). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
 			$conv = array(
 				'messages'   => array( array( 'role' => 'user', 'content' => $seed ) ),
 				'usage'      => array( 'in' => 0, 'out' => 0, 'cache_read' => 0 ),
@@ -993,29 +1039,46 @@ class SHAMGRCO_Advisor {
 			if ( ! is_array( $h ) ) {
 				return new WP_Error( 'shamgrco_model', 'hub "' . $hid . '" must be an object.' );
 			}
-			$side_en = ( ! empty( $h['en'] ) && is_array( $h['en'] ) ) || ! empty( $h['page_en'] );
-			$side_it = ( ! empty( $h['it'] ) && is_array( $h['it'] ) ) || ! empty( $h['page_it'] );
-			if ( $side_en || $side_it || ( ! empty( $h['legacy'] ) && is_array( $h['legacy'] ) ) ) {
+			$lang_codes = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::hub_lang_codes( $h ) : array();
+			foreach ( $h as $hk => $hv ) {
+				if ( is_string( $hk ) && preg_match( '/^page_([a-z]{2})$/', $hk, $pm ) && ! empty( $hv ) ) {
+					if ( ! in_array( $pm[1], $lang_codes, true ) ) {
+						$lang_codes[] = $pm[1];
+					}
+				}
+			}
+			$side_in_use = false;
+			foreach ( $lang_codes as $code ) {
+				if ( ( ! empty( $h[ $code ] ) && is_array( $h[ $code ] ) ) || ! empty( $h[ 'page_' . $code ] ) ) {
+					$side_in_use = true;
+					break;
+				}
+			}
+			if ( $side_in_use || ( ! empty( $h['legacy'] ) && is_array( $h['legacy'] ) ) ) {
 				$has_paths = true;
 			}
 			if ( 'home' === $hid ) {
 				continue;
 			}
-			if ( $side_en || $side_it || ( ! empty( $h['legacy'] ) && is_array( $h['legacy'] ) ) ) {
-				$money_ok = true;
-				if ( $side_en && empty( $h['seeds_en'] ) ) {
-					return new WP_Error( 'shamgrco_model', 'money hub "' . $hid . '" uses EN paths/page_en but seeds_en is empty.' );
+			if ( $side_in_use || ( ! empty( $h['legacy'] ) && is_array( $h['legacy'] ) ) ) {
+				$money_ok   = true;
+				$any_seeds  = false;
+				foreach ( $lang_codes as $code ) {
+					$in_use = ( ! empty( $h[ $code ] ) && is_array( $h[ $code ] ) ) || ! empty( $h[ 'page_' . $code ] );
+					if ( $in_use && empty( $h[ 'seeds_' . $code ] ) ) {
+						return new WP_Error( 'shamgrco_model', 'money hub "' . $hid . '" uses ' . $code . ' paths/page_' . $code . ' but seeds_' . $code . ' is empty.' );
+					}
+					if ( ! empty( $h[ 'seeds_' . $code ] ) ) {
+						$any_seeds = true;
+					}
 				}
-				if ( $side_it && empty( $h['seeds_it'] ) ) {
-					return new WP_Error( 'shamgrco_model', 'money hub "' . $hid . '" uses IT paths/page_it but seeds_it is empty.' );
-				}
-				if ( empty( $h['core'] ) && empty( $h['seeds_en'] ) && empty( $h['seeds_it'] ) ) {
+				if ( empty( $h['core'] ) && ! $any_seeds ) {
 					return new WP_Error( 'shamgrco_model', 'money hub "' . $hid . '" needs core and/or seeds.' );
 				}
 			}
 		}
 		if ( ! $has_paths ) {
-			return new WP_Error( 'shamgrco_model', 'At least one hub must include paths (en/it/legacy or page_*).' );
+			return new WP_Error( 'shamgrco_model', 'At least one hub must include paths (language sides, legacy, or page_*).' );
 		}
 		if ( ! $money_ok ) {
 			return new WP_Error( 'shamgrco_model', 'Add at least one money hub (not home) with service/product paths.' );
@@ -1056,7 +1119,9 @@ class SHAMGRCO_Advisor {
 			if ( ! is_array( $h ) ) {
 				return '';
 			}
-			foreach ( array( 'page_it', 'page_en' ) as $k ) {
+			$codes = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::hub_lang_codes( $h ) : array();
+			foreach ( $codes as $code ) {
+				$k = 'page_' . $code;
 				if ( ! empty( $h[ $k ] ) && class_exists( 'SHAMGRCO_Collector' ) ) {
 					return SHAMGRCO_Collector::path_key( $h[ $k ] );
 				}
@@ -1064,7 +1129,7 @@ class SHAMGRCO_Advisor {
 					return (string) $h[ $k ];
 				}
 			}
-			foreach ( array( 'it', 'en' ) as $side ) {
+			foreach ( $codes as $side ) {
 				if ( empty( $h[ $side ] ) || ! is_array( $h[ $side ] ) ) {
 					continue;
 				}
@@ -1113,20 +1178,18 @@ class SHAMGRCO_Advisor {
 				break;
 			}
 			$child = $hubs[ $child_key ];
-			$bucket = array();
-			foreach ( array( 'en', 'it', 'legacy' ) as $side ) {
+			$bucket = array( 'legacy' => isset( $child['legacy'] ) && is_array( $child['legacy'] ) ? $child['legacy'] : array() );
+			$child_codes = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::hub_lang_codes( $child ) : array();
+			foreach ( $child_codes as $side ) {
 				$bucket[ $side ] = isset( $child[ $side ] ) && is_array( $child[ $side ] ) ? $child[ $side ] : array();
-			}
-			if ( ! empty( $child['page_en'] ) ) {
-				$bucket['en'][] = $child['page_en'];
-			}
-			if ( ! empty( $child['page_it'] ) ) {
-				$bucket['it'][] = $child['page_it'];
+				if ( ! empty( $child[ 'page_' . $side ] ) ) {
+					$bucket[ $side ][] = $child[ 'page_' . $side ];
+				}
 			}
 			// Route each child path to the money hub with the longest matching path prefix (not only the fold parent).
 			$remain_paths = $paths;
 			unset( $remain_paths[ $child_key ] );
-			foreach ( array( 'en', 'it', 'legacy' ) as $side ) {
+			foreach ( array_keys( $bucket ) as $side ) {
 				foreach ( array_unique( array_filter( array_map( 'strval', $bucket[ $side ] ) ) ) as $u ) {
 					$uk = class_exists( 'SHAMGRCO_Collector' ) ? SHAMGRCO_Collector::path_key( $u ) : $u;
 					$dest = $parent_key;
@@ -1155,6 +1218,12 @@ class SHAMGRCO_Advisor {
 		$incoming = (array) $incoming;
 		// Owner standing rules are Profiles-UI only; never let publish_model overwrite them.
 		unset( $incoming['advice_lang_override'], $incoming['business_context'], $incoming['owner_constraints'] );
+		// peer_sites: omit → keep base; confirmed non-empty → write; empty invent → do not wipe owner list.
+		$incoming_has_peers = array_key_exists( 'peer_sites', $incoming );
+		$incoming_peers     = $incoming_has_peers ? $incoming['peer_sites'] : null;
+		if ( $incoming_has_peers ) {
+			unset( $incoming['peer_sites'] );
+		}
 		// Check-mode: empty history fields mean "omit" (do not wipe base).
 		$job_mode = isset( $job['mode'] ) ? $job['mode'] : '';
 		if ( 'check' === $job_mode ) {
@@ -1194,6 +1263,21 @@ class SHAMGRCO_Advisor {
 		$merged = array_merge( $base, $incoming );
 		$merged = SHAMGRCO_Profiles::filter_model( $merged );
 		$merged['owner_constraints'] = $preserve_owner_constraints;
+		$base_peers = isset( $base['peer_sites'] ) ? SHAMGRCO_Profiles::sanitize_peer_sites( $base['peer_sites'] ) : array();
+		if ( $incoming_has_peers ) {
+			$san_peers = SHAMGRCO_Profiles::sanitize_peer_sites( $incoming_peers );
+			if ( $san_peers ) {
+				$merged['peer_sites'] = $san_peers;
+			} elseif ( $base_peers ) {
+				// Empty invent must not wipe an owner-confirmed list (clear peers in Profiles UI).
+				$merged['peer_sites'] = $base_peers;
+				$job['log'][]         = 'peer_sites empty in publish_model; kept existing list (confirm clear in Profiles).';
+			} else {
+				$merged['peer_sites'] = array();
+			}
+		} else {
+			$merged['peer_sites'] = $base_peers;
+		}
 		$merged['site_kind']    = SHAMGRCO_Profiles::normalize_site_kind( isset( $merged['site_kind'] ) ? $merged['site_kind'] : 'services' );
 		$merged['catalog_mode'] = SHAMGRCO_Profiles::normalize_catalog_mode( isset( $merged['catalog_mode'] ) ? $merged['catalog_mode'] : false );
 		// Catalog = product chrome + lead KPIs; prefer shop when products are primary (do not force services).
@@ -1223,9 +1307,9 @@ class SHAMGRCO_Advisor {
 		}
 		$mods = isset( $merged['modifiers'] ) && is_array( $merged['modifiers'] ) ? $merged['modifiers'] : array();
 		$thin = true;
-		foreach ( array( 'en', 'it' ) as $ml ) {
-			if ( ! empty( $mods[ $ml ] ) && is_array( $mods[ $ml ] ) ) {
-				foreach ( $mods[ $ml ] as $m ) {
+		foreach ( $mods as $ml => $list ) {
+			if ( ! empty( $list ) && is_array( $list ) ) {
+				foreach ( $list as $m ) {
 					if ( '' !== trim( (string) $m ) ) {
 						$thin = false;
 						break 2;
@@ -1314,8 +1398,10 @@ class SHAMGRCO_Advisor {
 			if ( ! is_array( $h ) ) {
 				continue;
 			}
-			$row = array();
-			foreach ( array( 'en', 'it', 'legacy' ) as $lang ) {
+			$row   = array();
+			$sides = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::hub_lang_codes( $h ) : array();
+			$sides[] = 'legacy';
+			foreach ( array_unique( $sides ) as $lang ) {
 				$paths = isset( $h[ $lang ] ) ? (array) $h[ $lang ] : array();
 				$norm  = array();
 				foreach ( $paths as $u ) {

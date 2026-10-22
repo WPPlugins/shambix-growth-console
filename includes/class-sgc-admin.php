@@ -854,7 +854,7 @@ class SHAMGRCO_Admin {
 					<button type="submit" class="sgc-guide-close" aria-label="<?php echo esc_attr__( 'Close', 'shambix-growth-console' ); ?>">×</button>
 				</header>
 				<div class="sgc-guide-body">
-					<p><?php esc_html_e( 'Credits power AI only: first-time site profile, weekly advice, and Ask. Refresh without + AI does not use them. Google Trends (DataForSEO) is billed separately if you use it.', 'shambix-growth-console' ); ?></p>
+					<p><?php esc_html_e( 'Credits power AI only: first-time site profile, weekly advice, and Ask. Refresh without + AI does not use them. DataForSEO (Trends / SERP) is billed separately if you use it.', 'shambix-growth-console' ); ?></p>
 					<p><?php
 					echo wp_kses(
 						__( '<strong>What is a credit?</strong> Roughly <strong>1 credit ≈ 1,000 tokens</strong> (pieces of text the AI reads and writes). You are not charged "1 credit per analysis." A full run uses many credits because the AI may open several of your pages and write a detailed plan.', 'shambix-growth-console' ),
@@ -1302,7 +1302,7 @@ class SHAMGRCO_Admin {
 					<button class="button"><?php esc_html_e( 'Import & rebuild', 'shambix-growth-console' ); ?></button></p>
 					<p class="sgc-meta"><?php
 					echo wp_kses(
-						__( 'Operator only (<code>SHAMGRCO_ALLOW_LOCAL_IMPORT</code>). Customers use Refresh + optional DataForSEO Trends in Settings.', 'shambix-growth-console' ),
+						__( 'Operator only (<code>SHAMGRCO_ALLOW_LOCAL_IMPORT</code>). Customers use Refresh + optional DataForSEO Trends/SERP in Settings.', 'shambix-growth-console' ),
 						array( 'code' => array() )
 					);
 					?></p>
@@ -1325,11 +1325,39 @@ class SHAMGRCO_Admin {
 		if ( ! $data ) {
 			wp_die( esc_html__( 'No dashboard data yet.', 'shambix-growth-console' ) );
 		}
+		// Keep Done GSC impact from last build (view rebuilds plan/changelog without re-running Builder).
+		$impact_by_id = array();
+		foreach ( array( 'changelog', 'plan' ) as $ik ) {
+			foreach ( isset( $data[ $ik ] ) && is_array( $data[ $ik ] ) ? $data[ $ik ] : array() as $row ) {
+				if ( ! is_array( $row ) || empty( $row['id'] ) ) {
+					continue;
+				}
+				$blob = null;
+				if ( ! empty( $row['done_impact'] ) && is_array( $row['done_impact'] ) ) {
+					$blob = $row['done_impact'];
+				} elseif ( ! empty( $row['impact'] ) && is_array( $row['impact'] ) && isset( $row['impact']['verdict'] ) ) {
+					// Legacy blobs that stored Insights impact under impact.
+					$blob = $row['impact'];
+				}
+				if ( $blob ) {
+					$impact_by_id[ (string) $row['id'] ] = $blob;
+				}
+			}
+		}
 		// Plan + AI can change without a data rebuild: always read the latest.
 		$raw_plan     = array_values( SHAMGRCO_Profiles::get_plan() );
 		$ignored      = SHAMGRCO_Profiles::get_plan_ignored();
 		$done         = SHAMGRCO_Profiles::get_plan_done();
 		$data['plan'] = SHAMGRCO_Plan_Util::plan_with_user_state( $raw_plan, $done, $ignored );
+		foreach ( $data['plan'] as $pi => $prow ) {
+			if ( ! is_array( $prow ) || empty( $prow['id'] ) ) {
+				continue;
+			}
+			$tid = (string) $prow['id'];
+			if ( isset( $impact_by_id[ $tid ] ) ) {
+				$data['plan'][ $pi ]['done_impact'] = $impact_by_id[ $tid ];
+			}
+		}
 		$ai = SHAMGRCO_Profiles::get_ai_report();
 		if ( is_array( $ai ) ) {
 			$data['ai'] = $ai;
@@ -1345,6 +1373,20 @@ class SHAMGRCO_Admin {
 		}
 		// Overview "Shipped" is always derived from Action plan Done marks (including Recommended Action Plan panels).
 		$data['changelog'] = SHAMGRCO_Profiles::shipped_entries();
+		foreach ( $data['changelog'] as $ci => $crow ) {
+			if ( ! is_array( $crow ) || empty( $crow['id'] ) ) {
+				continue;
+			}
+			$tid = (string) $crow['id'];
+			if ( isset( $impact_by_id[ $tid ] ) ) {
+				$data['changelog'][ $ci ]['done_impact'] = $impact_by_id[ $tid ];
+			}
+		}
+		// Soft peer list: inject from model so Profiles edits show without a dashboard rebuild.
+		$model_for_view = $pid ? SHAMGRCO_Profiles::read_model( $pid ) : SHAMGRCO_Profiles::read_model();
+		$data['peer_sites'] = ( is_array( $model_for_view ) && isset( $model_for_view['peer_sites'] ) )
+			? SHAMGRCO_Profiles::sanitize_peer_sites( $model_for_view['peer_sites'] )
+			: array();
 		if ( class_exists( 'SHAMGRCO_Jobs' ) ) {
 			SHAMGRCO_Jobs::sanitize_dashboard_baseline( $data );
 		} else {

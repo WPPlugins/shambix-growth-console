@@ -8,13 +8,13 @@ defined( 'ABSPATH' ) || exit;
 class SHAMGRCO_Profiles {
 	const SCHEMA_OPT  = 'shamgrco_schema';
 	const DEFAULT_OPT = 'shamgrco_profile_default';
-	const SCHEMA      = 2;
+	const SCHEMA      = 3;
 
 	const MODEL_KEYS = array(
 		'hubs', 'modifiers', 'audit_pages',
 		'regex_brand', 'regex_hobby', 'regex_buyer', 'regex_geo',
 		'milestones', 'changelog', 'change_date', 'context', 'owner_constraints',
-		'site_kind', 'catalog_mode',
+		'site_kind', 'catalog_mode', 'primary_lang', 'peer_sites',
 	);
 
 	const STORE_BLOBS = array(
@@ -489,6 +489,7 @@ class SHAMGRCO_Profiles {
 		$map    = array(
 			'context'           => __( 'Business context', 'shambix-growth-console' ),
 			'owner_constraints' => __( 'Owner constraints', 'shambix-growth-console' ),
+			'peer_sites'        => __( 'Sites like yours', 'shambix-growth-console' ),
 			'site_kind'         => __( 'Site kind', 'shambix-growth-console' ),
 			'catalog_mode'      => __( 'Woo catalog mode', 'shambix-growth-console' ),
 			'hubs'              => __( 'Money hubs', 'shambix-growth-console' ),
@@ -717,11 +718,163 @@ class SHAMGRCO_Profiles {
 				$out[ $k ] = sanitize_textarea_field( (string) $out[ $k ] );
 			}
 		}
+		if ( isset( $out['primary_lang'] ) ) {
+			$pl = strtolower( preg_replace( '/[^a-z]/', '', (string) $out['primary_lang'] ) );
+			$out['primary_lang'] = ( 2 === strlen( $pl ) ) ? $pl : '';
+		}
+		if ( isset( $out['peer_sites'] ) ) {
+			$out['peer_sites'] = self::sanitize_peer_sites( $out['peer_sites'] );
+		}
 		return $out;
 	}
 
 	/**
+	 * Format peer_sites for the Profiles textarea (one host per line, optional " | why").
+	 *
+	 * @param mixed $peers
+	 * @return string
+	 */
+	public static function peer_sites_to_text( $peers ) {
+		$lines = array();
+		foreach ( self::sanitize_peer_sites( $peers ) as $p ) {
+			$line = $p['host'];
+			if ( '' !== (string) $p['why'] ) {
+				$line .= ' | ' . $p['why'];
+			} elseif ( '' !== (string) $p['label'] ) {
+				$line .= ' | ' . $p['label'];
+			}
+			$lines[] = $line;
+		}
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Parse Profiles textarea into peer_sites rows (source=owner).
+	 *
+	 * @param string $text
+	 * @return array<int,array{host:string,label:string,why:string,source:string}>
+	 */
+	public static function peer_sites_from_text( $text ) {
+		$rows = array();
+		foreach ( preg_split( '/\r?\n/', (string) $text ) as $line ) {
+			$line = trim( (string) $line );
+			if ( '' === $line ) {
+				continue;
+			}
+			$parts = array_map( 'trim', explode( '|', $line, 2 ) );
+			$rows[] = array(
+				'host'   => isset( $parts[0] ) ? $parts[0] : '',
+				'label'  => '',
+				'why'    => isset( $parts[1] ) ? $parts[1] : '',
+				'source' => 'owner',
+			);
+		}
+		return self::sanitize_peer_sites( $rows );
+	}
+
+	/**
+	 * Sanitize owner-confirmed peer sites (0-10). Prefer empty.
+	 *
+	 * @param mixed $peers
+	 * @return array<int,array{host:string,label:string,why:string,source:string}>
+	 */
+	public static function sanitize_peer_sites( $peers ) {
+		if ( ! is_array( $peers ) ) {
+			return array();
+		}
+		$own = '';
+		if ( function_exists( 'home_url' ) ) {
+			$own = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+			$own = strtolower( preg_replace( '/^www\./', '', $own ) );
+		}
+		$out  = array();
+		$seen = array();
+		foreach ( array_slice( $peers, 0, 10 ) as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$host = isset( $row['host'] ) ? (string) $row['host'] : '';
+			$host = strtolower( trim( $host ) );
+			$host = preg_replace( '~^https?://~', '', $host );
+			$host = preg_replace( '~[/?#].*$~', '', $host );
+			$host = preg_replace( '/^www\./', '', $host );
+			$host = preg_replace( '/[^a-z0-9.\-]/', '', $host );
+			if ( '' === $host || false === strpos( $host, '.' ) || isset( $seen[ $host ] ) ) {
+				continue;
+			}
+			if ( $own && $host === $own ) {
+				continue;
+			}
+			$src = isset( $row['source'] ) ? (string) $row['source'] : 'owner';
+			if ( ! in_array( $src, array( 'owner', 'ai_confirmed' ), true ) ) {
+				$src = 'owner';
+			}
+			$seen[ $host ] = true;
+			$out[]         = array(
+				'host'   => $host,
+				'label'  => isset( $row['label'] ) ? sanitize_text_field( (string) $row['label'] ) : '',
+				'why'    => isset( $row['why'] ) ? sanitize_text_field( (string) $row['why'] ) : '',
+				'source' => $src,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Two-letter path-side language codes present on a hub (excludes legacy).
+	 *
+	 * @param array $hub One hub row.
+	 * @return string[]
+	 */
+	public static function hub_lang_codes( $hub ) {
+		if ( ! is_array( $hub ) ) {
+			return array();
+		}
+		$codes = array();
+		foreach ( $hub as $k => $v ) {
+			if ( ! is_string( $k ) || ! preg_match( '/^[a-z]{2}$/', $k ) ) {
+				continue;
+			}
+			if ( ! is_array( $v ) ) {
+				continue;
+			}
+			$codes[] = $k;
+		}
+		return $codes;
+	}
+
+	/**
+	 * Flatten hub path arrays (language sides and optionally legacy).
+	 *
+	 * @param array $hub            One hub row.
+	 * @param bool  $include_legacy Include legacy[] paths.
+	 * @return string[]
+	 */
+	public static function hub_paths( $hub, $include_legacy = true ) {
+		$paths = array();
+		foreach ( self::hub_lang_codes( $hub ) as $code ) {
+			foreach ( (array) $hub[ $code ] as $p ) {
+				$p = (string) $p;
+				if ( '' !== $p ) {
+					$paths[] = $p;
+				}
+			}
+		}
+		if ( $include_legacy && ! empty( $hub['legacy'] ) && is_array( $hub['legacy'] ) ) {
+			foreach ( $hub['legacy'] as $p ) {
+				$p = (string) $p;
+				if ( '' !== $p ) {
+					$paths[] = $p;
+				}
+			}
+		}
+		return $paths;
+	}
+
+	/**
 	 * Sanitize hubs map after json_decode / import (labels, paths, seeds).
+	 * SCHEMA 3: any 2-letter path side + matching seeds_{code} / page_{code}; always keep legacy.
+	 * Dual-read: still accepts historical en/it keys from SCHEMA 2 exports.
 	 *
 	 * @param mixed $hubs
 	 * @return array
@@ -738,19 +891,24 @@ class SHAMGRCO_Profiles {
 			}
 			$row = array(
 				'label'  => isset( $hub['label'] ) ? sanitize_text_field( (string) $hub['label'] ) : $hk,
-				'en'     => array(),
-				'it'     => array(),
 				'legacy' => array(),
 			);
 			if ( isset( $hub['core'] ) ) {
 				$row['core'] = sanitize_text_field( (string) $hub['core'] );
 			}
-			foreach ( array( 'en', 'it', 'legacy' ) as $side ) {
-				if ( empty( $hub[ $side ] ) || ! is_array( $hub[ $side ] ) ) {
+			// Path sides: any 2-letter code + legacy.
+			foreach ( $hub as $side => $list ) {
+				if ( 'legacy' !== $side && ( ! is_string( $side ) || ! preg_match( '/^[a-z]{2}$/', $side ) ) ) {
+					continue;
+				}
+				if ( empty( $list ) || ! is_array( $list ) ) {
+					if ( 'legacy' === $side ) {
+						$row['legacy'] = array();
+					}
 					continue;
 				}
 				$clean = array();
-				foreach ( array_slice( $hub[ $side ], 0, 80 ) as $item ) {
+				foreach ( array_slice( $list, 0, 80 ) as $item ) {
 					$n = self::normalize_watch_path( (string) $item );
 					if ( ! is_wp_error( $n ) ) {
 						$clean[] = $n;
@@ -758,25 +916,33 @@ class SHAMGRCO_Profiles {
 				}
 				$row[ $side ] = $clean;
 			}
-			foreach ( array( 'seeds_en', 'seeds_it' ) as $sk ) {
-				if ( empty( $hub[ $sk ] ) || ! is_array( $hub[ $sk ] ) ) {
+			// seeds_{code} / page_{code} for any 2-letter code (incl. dual-read en/it).
+			foreach ( $hub as $sk => $val ) {
+				if ( ! is_string( $sk ) || ! preg_match( '/^seeds_([a-z]{2})$/', $sk, $m ) ) {
+					continue;
+				}
+				if ( empty( $val ) || ! is_array( $val ) ) {
 					continue;
 				}
 				$seeds = array();
-				foreach ( array_slice( $hub[ $sk ], 0, 40 ) as $item ) {
+				foreach ( array_slice( $val, 0, 40 ) as $item ) {
 					$t = sanitize_text_field( (string) $item );
 					if ( '' !== $t ) {
 						$seeds[] = $t;
 					}
 				}
-				$row[ $sk ] = $seeds;
+				if ( $seeds ) {
+					$row[ $sk ] = $seeds;
+				}
 			}
-			// Canonical money-page paths for keyword Target chips (prompt + Collector).
-			foreach ( array( 'page_en', 'page_it' ) as $pk ) {
-				if ( empty( $hub[ $pk ] ) || ! is_string( $hub[ $pk ] ) ) {
+			foreach ( $hub as $pk => $val ) {
+				if ( ! is_string( $pk ) || ! preg_match( '/^page_([a-z]{2})$/', $pk, $m ) ) {
 					continue;
 				}
-				$n = self::normalize_watch_path( $hub[ $pk ] );
+				if ( empty( $val ) || ! is_string( $val ) ) {
+					continue;
+				}
+				$n = self::normalize_watch_path( $val );
 				if ( ! is_wp_error( $n ) ) {
 					$row[ $pk ] = $n;
 				}
@@ -787,17 +953,94 @@ class SHAMGRCO_Profiles {
 	}
 
 	/**
+	 * Remap a SCHEMA 2 hub (fixed en/it buckets) toward SCHEMA 3 flat real-language keys.
+	 * Pure arrays only: no sanitize_* / normalize_watch_path (safe for PHPUnit without WP).
+	 *
+	 * Rules: keep en+it when both have paths; if primary is neither en nor it, it is empty,
+	 * and en has paths, rename en / seeds_en / page_en to the primary code. Always keep legacy.
+	 *
+	 * @param array  $hub     One hub row.
+	 * @param string $primary Two-letter primary language code.
+	 * @return array
+	 */
+	public static function remap_hub_v2_to_v3( $hub, $primary ) {
+		if ( ! is_array( $hub ) ) {
+			return array();
+		}
+		$primary = strtolower( (string) $primary );
+		$primary = preg_replace( '/[^a-z]/', '', $primary );
+		if ( 2 !== strlen( $primary ) ) {
+			$primary = 'en';
+		}
+
+		$out = $hub;
+		$en  = ( isset( $hub['en'] ) && is_array( $hub['en'] ) ) ? $hub['en'] : array();
+		$it  = ( isset( $hub['it'] ) && is_array( $hub['it'] ) ) ? $hub['it'] : array();
+		$en_filled = ! empty( $en );
+		$it_filled = ! empty( $it );
+
+		if ( $en_filled && $it_filled ) {
+			return $out;
+		}
+
+		if ( ! in_array( $primary, array( 'en', 'it' ), true ) && $en_filled && ! $it_filled ) {
+			$out[ $primary ] = $en;
+			unset( $out['en'] );
+			if ( isset( $out['seeds_en'] ) ) {
+				$out[ 'seeds_' . $primary ] = $out['seeds_en'];
+				unset( $out['seeds_en'] );
+			}
+			if ( isset( $out['page_en'] ) ) {
+				$out[ 'page_' . $primary ] = $out['page_en'];
+				unset( $out['page_en'] );
+			}
+			self::remap_hub_drop_empty_side( $out, 'it' );
+			return $out;
+		}
+
+		if ( 'it' === $primary && $it_filled && ! $en_filled ) {
+			self::remap_hub_drop_empty_side( $out, 'en' );
+			return $out;
+		}
+
+		if ( 'en' === $primary && $en_filled && ! $it_filled ) {
+			self::remap_hub_drop_empty_side( $out, 'it' );
+			return $out;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Drop empty path / seeds / page keys for a language side.
+	 *
+	 * @param array  $hub Hub row (by ref).
+	 * @param string $side Two-letter code.
+	 */
+	private static function remap_hub_drop_empty_side( &$hub, $side ) {
+		if ( isset( $hub[ $side ] ) && ( ! is_array( $hub[ $side ] ) || empty( $hub[ $side ] ) ) ) {
+			unset( $hub[ $side ] );
+		}
+		$sk = 'seeds_' . $side;
+		if ( isset( $hub[ $sk ] ) && ( ! is_array( $hub[ $sk ] ) || empty( $hub[ $sk ] ) ) ) {
+			unset( $hub[ $sk ] );
+		}
+		$pk = 'page_' . $side;
+		if ( isset( $hub[ $pk ] ) && ( ! is_string( $hub[ $pk ] ) || '' === $hub[ $pk ] ) ) {
+			unset( $hub[ $pk ] );
+		}
+	}
+
+	/**
 	 * Sanitize modifiers map after json_decode / import.
 	 *
 	 * @param mixed $mods
 	 * @return array
 	 */
 	public static function sanitize_modifiers( $mods ) {
+		$primary = self::default_primary_lang();
 		if ( ! is_array( $mods ) ) {
-			return array(
-				'en' => array( '' ),
-				'it' => array( '' ),
-			);
+			return array( $primary => array( '' ) );
 		}
 		$out = array();
 		foreach ( array_slice( $mods, 0, 20, true ) as $lang => $list ) {
@@ -813,10 +1056,68 @@ class SHAMGRCO_Profiles {
 			}
 			$out[ $lk ] = $clean ? $clean : array( '' );
 		}
-		return $out ? $out : array(
-			'en' => array( '' ),
-			'it' => array( '' ),
-		);
+		return $out ? $out : array( $primary => array( '' ) );
+	}
+
+	/**
+	 * Best-effort primary language for empty stubs (Wizard when available).
+	 *
+	 * @return string
+	 */
+	public static function default_primary_lang() {
+		if ( class_exists( 'SHAMGRCO_Wizard' ) && method_exists( 'SHAMGRCO_Wizard', 'primary_lang_code' ) ) {
+			$p = SHAMGRCO_Wizard::primary_lang_code();
+			$p = strtolower( preg_replace( '/[^a-z]/', '', (string) $p ) );
+			if ( 2 === strlen( $p ) ) {
+				return $p;
+			}
+		}
+		return 'en';
+	}
+
+	/**
+	 * Remap SCHEMA 2 modifiers ({en,it}) toward primary-keyed stubs when appropriate.
+	 *
+	 * @param array  $mods
+	 * @param string $primary
+	 * @return array
+	 */
+	public static function remap_modifiers_v2_to_v3( $mods, $primary ) {
+		if ( ! is_array( $mods ) ) {
+			return array( self::default_primary_lang() => array( '' ) );
+		}
+		$primary = strtolower( preg_replace( '/[^a-z]/', '', (string) $primary ) );
+		if ( 2 !== strlen( $primary ) ) {
+			$primary = 'en';
+		}
+		$en = isset( $mods['en'] ) && is_array( $mods['en'] ) ? $mods['en'] : array();
+		$it = isset( $mods['it'] ) && is_array( $mods['it'] ) ? $mods['it'] : array();
+		$en_real = array_filter( array_map( 'strval', $en ), static function ( $s ) {
+			return '' !== trim( $s );
+		} );
+		$it_real = array_filter( array_map( 'strval', $it ), static function ( $s ) {
+			return '' !== trim( $s );
+		} );
+		if ( $en_real && $it_real ) {
+			return $mods;
+		}
+		if ( ! in_array( $primary, array( 'en', 'it' ), true ) && $en_real && ! $it_real ) {
+			$out = $mods;
+			$out[ $primary ] = array_values( $en );
+			unset( $out['en'], $out['it'] );
+			return $out;
+		}
+		if ( 'it' === $primary && $it_real && ! $en_real ) {
+			$out = $mods;
+			unset( $out['en'] );
+			return $out;
+		}
+		if ( 'en' === $primary && $en_real && ! $it_real ) {
+			$out = $mods;
+			unset( $out['it'] );
+			return $out;
+		}
+		return $mods;
 	}
 
 	/**
@@ -926,6 +1227,26 @@ class SHAMGRCO_Profiles {
 		return self::read_json( $dir . '/' . sanitize_file_name( $name ) . '.json', $default );
 	}
 
+	/**
+	 * Delete a profile blob file (e.g. wipe kw_research on SCHEMA 3 lang remap).
+	 *
+	 * @param string $id   Profile id.
+	 * @param string $name Blob name without .json.
+	 * @return bool
+	 */
+	public static function delete_blob( $id, $name ) {
+		$dir = self::dir( $id );
+		if ( ! $dir ) {
+			return false;
+		}
+		$file = $dir . '/' . sanitize_file_name( $name ) . '.json';
+		if ( ! file_exists( $file ) ) {
+			return true;
+		}
+		wp_delete_file( $file );
+		return ! file_exists( $file );
+	}
+
 	/* ---------------------------------------------------------------- plan / AI helpers (profile files; legacy option fallback for pre-schema-2 only) */
 	public static function get_plan( $id = null ) {
 		$id = $id ? $id : self::current();
@@ -966,15 +1287,51 @@ class SHAMGRCO_Profiles {
 
 	/**
 	 * Overview "Shipped" list, derived from action-plan Done marks / done status (not a manual Settings field).
-	 * @return array[] [ ['d' => 'Y-m-d', 't' => 'task text'], ... ] newest first
+	 * Re-attaches done_impact from the last dashboard build when present (AJAX plan toggles rebuild this list).
+	 *
+	 * @return array[] [ ['d' => 'Y-m-d', 't' => 'task text', 'id' => …, 'done_impact' => ?], ... ] newest first
 	 */
 	public static function shipped_entries( $profile_id = null ) {
-		return SHAMGRCO_Plan_Util::shipped_rows(
+		$rows = SHAMGRCO_Plan_Util::shipped_rows(
 			self::get_plan( $profile_id ),
 			self::get_plan_done( $profile_id ),
 			self::get_plan_ignored( $profile_id ),
 			gmdate( 'Y-m-d' )
 		);
+		$dash = class_exists( 'SHAMGRCO_Store' ) ? SHAMGRCO_Store::get( 'dashboard', array() ) : array();
+		if ( ! is_array( $dash ) ) {
+			return $rows;
+		}
+		$impact_by_id = array();
+		foreach ( array( 'changelog', 'plan' ) as $ik ) {
+			foreach ( isset( $dash[ $ik ] ) && is_array( $dash[ $ik ] ) ? $dash[ $ik ] : array() as $row ) {
+				if ( ! is_array( $row ) || empty( $row['id'] ) ) {
+					continue;
+				}
+				$blob = null;
+				if ( ! empty( $row['done_impact'] ) && is_array( $row['done_impact'] ) ) {
+					$blob = $row['done_impact'];
+				} elseif ( ! empty( $row['impact'] ) && is_array( $row['impact'] ) && isset( $row['impact']['verdict'] ) ) {
+					$blob = $row['impact'];
+				}
+				if ( $blob ) {
+					$impact_by_id[ (string) $row['id'] ] = $blob;
+				}
+			}
+		}
+		if ( ! $impact_by_id ) {
+			return $rows;
+		}
+		foreach ( $rows as $i => $crow ) {
+			if ( ! is_array( $crow ) || empty( $crow['id'] ) ) {
+				continue;
+			}
+			$tid = (string) $crow['id'];
+			if ( isset( $impact_by_id[ $tid ] ) ) {
+				$rows[ $i ]['done_impact'] = $impact_by_id[ $tid ];
+			}
+		}
+		return $rows;
 	}
 
 	public static function get_plan_ignored( $id = null ) {
@@ -1305,6 +1662,9 @@ class SHAMGRCO_Profiles {
 			'owner_constraints' => isset( $s['owner_constraints'] ) ? $s['owner_constraints'] : $empty['owner_constraints'],
 			'site_kind'         => isset( $s['site_kind'] ) ? self::normalize_site_kind( $s['site_kind'] ) : $empty['site_kind'],
 			'catalog_mode'      => self::normalize_catalog_mode( isset( $s['catalog_mode'] ) ? $s['catalog_mode'] : false ),
+			'peer_sites'        => isset( $s['peer_sites_text'] )
+				? self::peer_sites_from_text( (string) $s['peer_sites_text'] )
+				: ( isset( $s['peer_sites_json'] ) ? ( json_decode( (string) $s['peer_sites_json'], true ) ?: array() ) : ( isset( $empty['peer_sites'] ) ? $empty['peer_sites'] : array() ) ),
 		) );
 	}
 
@@ -1314,6 +1674,7 @@ class SHAMGRCO_Profiles {
 		return array(
 			'hubs_json'         => wp_json_encode( isset( $model['hubs'] ) ? $model['hubs'] : $empty['hubs'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ),
 			'modifiers_json'    => wp_json_encode( isset( $model['modifiers'] ) ? $model['modifiers'] : $empty['modifiers'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ),
+			'peer_sites_text'   => self::peer_sites_to_text( isset( $model['peer_sites'] ) ? $model['peer_sites'] : array() ),
 			'audit_pages'       => implode( "\n", isset( $model['audit_pages'] ) ? (array) $model['audit_pages'] : (array) $empty['audit_pages'] ),
 			'regex_brand'       => isset( $model['regex_brand'] ) ? $model['regex_brand'] : $empty['regex_brand'],
 			'regex_hobby'       => isset( $model['regex_hobby'] ) ? $model['regex_hobby'] : $empty['regex_hobby'],
@@ -1365,9 +1726,10 @@ class SHAMGRCO_Profiles {
 	}
 
 	public static function empty_model() {
+		$primary = self::default_primary_lang();
 		return self::normalize_model( array(
 			'hubs'         => array(),
-			'modifiers'    => array( 'en' => array( '' ), 'it' => array( '' ) ),
+			'modifiers'    => array( $primary => array( '' ) ),
 			'audit_pages'  => array( '/' ),
 			'regex_brand'  => '',
 			'regex_hobby'  => '',
@@ -1380,6 +1742,8 @@ class SHAMGRCO_Profiles {
 			'owner_constraints' => '',
 			'site_kind'         => 'services',
 			'catalog_mode'      => false,
+			'primary_lang'      => $primary,
+			'peer_sites'        => array(),
 		) );
 	}
 
@@ -1703,23 +2067,43 @@ class SHAMGRCO_Profiles {
 		self::repair_settings_unslash();
 		update_option( 'shamgrco_unslash_repaired', 1, false );
 
+		// Legacy settings/root → profile files (schema 0/1 → 2). Never jump straight to 3 here.
+		if ( $schema < 2 ) {
+			if ( ! self::migrate_to_schema_2() ) {
+				return;
+			}
+			$schema = (int) get_option( self::SCHEMA_OPT, 0 );
+		}
+
+		// SCHEMA 2 → 3: flat real-language hub keys + mandatory Recheck. Do not stamp ready.
+		if ( $schema < 3 ) {
+			self::migrate_to_schema_3();
+		}
+	}
+
+	/**
+	 * SCHEMA 0/1 → 2: create profiles from legacy options / root store.
+	 *
+	 * @return bool True when schema is at least 2 (or stamped); false to retry later.
+	 */
+	private static function migrate_to_schema_2() {
 		// Author sites that already migrated under id "shambix" keep that profile.
 		if ( self::exists( 'shambix' ) ) {
 			self::finish_legacy_root_copy( 'shambix' );
 			if ( ! self::verify_profile( 'shambix' ) ) {
-				return;
+				return false;
 			}
 			if ( ! self::default_id() ) {
 				self::set_default( 'shambix' );
 			}
 			self::stamp_migrated_ready( 'shambix', 'migrated_legacy' );
-			update_option( self::SCHEMA_OPT, self::SCHEMA, false );
-			return;
+			update_option( self::SCHEMA_OPT, 2, false );
+			return true;
 		}
 
 		if ( ! self::has_legacy_data() ) {
-			update_option( self::SCHEMA_OPT, self::SCHEMA, false );
-			return;
+			update_option( self::SCHEMA_OPT, 2, false );
+			return true;
 		}
 
 		$s     = get_option( SHAMGRCO_Settings::OPT, array() );
@@ -1745,7 +2129,7 @@ class SHAMGRCO_Profiles {
 		}
 		$r = self::create( $pid, $label, $model, $plan );
 		if ( is_wp_error( $r ) ) {
-			return;
+			return false;
 		}
 		self::put_blob( $pid, 'plan_done', (array) get_option( 'shamgrco_plan_done', array() ) );
 		self::put_blob( $pid, 'plan_ignored', (array) get_option( 'shamgrco_plan_ignored', array() ) );
@@ -1757,11 +2141,62 @@ class SHAMGRCO_Profiles {
 		}
 		self::finish_legacy_root_copy( $pid );
 		if ( ! self::verify_profile( $pid ) ) {
-			return; // Leave schema < 2 so migrate retries on next load.
+			return false; // Leave schema < 2 so migrate retries on next load.
 		}
 		self::set_default( $pid );
 		self::stamp_migrated_ready( $pid, 'migrated_legacy' );
-		update_option( self::SCHEMA_OPT, self::SCHEMA, false );
+		update_option( self::SCHEMA_OPT, 2, false );
+		return true;
+	}
+
+	/**
+	 * SCHEMA 2 → 3: remap hubs/modifiers to real language keys; wipe kw_research; force Recheck.
+	 * Always stamps schema 3 even if one profile fails (dual-read + needs_claude_check + log).
+	 */
+	private static function migrate_to_schema_3() {
+		$primary = self::default_primary_lang();
+		$remapped = 0;
+		foreach ( self::list_ids() as $id ) {
+			$model = self::read_model( $id );
+			if ( ! is_array( $model ) ) {
+				continue;
+			}
+			$hubs = isset( $model['hubs'] ) && is_array( $model['hubs'] ) ? $model['hubs'] : array();
+			foreach ( $hubs as $hk => $hub ) {
+				$hubs[ $hk ] = self::remap_hub_v2_to_v3( is_array( $hub ) ? $hub : array(), $primary );
+			}
+			$model['hubs']         = $hubs;
+			$model['primary_lang'] = $primary;
+			$model['modifiers']    = self::remap_modifiers_v2_to_v3(
+				isset( $model['modifiers'] ) ? $model['modifiers'] : array(),
+				$primary
+			);
+			if ( ! self::write_model( $id, $model ) ) {
+				if ( class_exists( 'SHAMGRCO_Log' ) ) {
+					SHAMGRCO_Log::add( 'profiles', false, 'schema3_lang', 'Failed writing remapped model for profile ' . $id );
+				}
+				continue;
+			}
+			self::delete_blob( $id, 'kw_research' );
+			self::set_profile_status(
+				$id,
+				'needs_claude_check',
+				array(
+					'clear_checked'  => true,
+					'profile_source' => 'schema3_lang',
+				)
+			);
+			$remapped++;
+		}
+		update_option( self::SCHEMA_OPT, 3, false );
+		if ( $remapped > 0 ) {
+			self::set_edit_flash(
+				array(
+					'kind'    => 'notice',
+					'message' => __( 'Site languages were updated. Open Profiles and run Recheck before Refresh.', 'shambix-growth-console' ),
+				)
+			);
+		}
 	}
 
 	/** True when meta.json exists and is readable for $id. */
@@ -1938,7 +2373,7 @@ class SHAMGRCO_Profiles {
 		$before = self::read_model( $id );
 		$base   = self::settings_fields_from_model( $before ? $before : self::empty_model() );
 		$posted = array();
-		foreach ( array( 'hubs_json', 'modifiers_json', 'audit_pages', 'regex_brand', 'regex_hobby', 'regex_buyer', 'regex_geo', 'milestones', 'change_date', 'context', 'owner_constraints', 'site_kind', 'catalog_mode' ) as $k ) {
+		foreach ( array( 'hubs_json', 'modifiers_json', 'peer_sites_text', 'audit_pages', 'regex_brand', 'regex_hobby', 'regex_buyer', 'regex_geo', 'milestones', 'change_date', 'context', 'owner_constraints', 'site_kind', 'catalog_mode' ) as $k ) {
 			if ( ! isset( $_POST[ $k ] ) || ! is_string( $_POST[ $k ] ) ) {
 				continue;
 			}
@@ -2010,6 +2445,9 @@ class SHAMGRCO_Profiles {
 		// Empty hubs JSON intentional, don't revive defaults via model_from_settings_array.
 		$hubs = isset( $merged['hubs_json'] ) ? json_decode( (string) $merged['hubs_json'], true ) : null;
 		$mods = isset( $merged['modifiers_json'] ) ? json_decode( (string) $merged['modifiers_json'], true ) : null;
+		$peers = isset( $merged['peer_sites_text'] )
+			? self::peer_sites_from_text( (string) $merged['peer_sites_text'] )
+			: ( isset( $before['peer_sites'] ) ? $before['peer_sites'] : array() );
 		$pages_raw = isset( $merged['audit_pages'] ) ? array_values( array_filter( array_map( 'trim', preg_split( '/\r?\n/', (string) $merged['audit_pages'] ) ) ) ) : array();
 		$pages     = array();
 		foreach ( $pages_raw as $p ) {
@@ -2021,9 +2459,14 @@ class SHAMGRCO_Profiles {
 		$pages    = array_values( array_unique( $pages ) );
 		$cat_mode = self::normalize_catalog_mode( isset( $merged['catalog_mode'] ) ? $merged['catalog_mode'] : false );
 		$kind     = isset( $merged['site_kind'] ) ? self::normalize_site_kind( $merged['site_kind'] ) : 'services';
+		// primary_lang is inventory/migrate-owned; Profiles form has no field — never wipe on soft save.
+		$primary_keep = '';
+		if ( is_array( $before ) && ! empty( $before['primary_lang'] ) ) {
+			$primary_keep = (string) $before['primary_lang'];
+		}
 		$model = self::filter_model( array(
 			'hubs'              => is_array( $hubs ) ? $hubs : array(),
-			'modifiers'         => is_array( $mods ) ? $mods : array( 'en' => array( '' ), 'it' => array( '' ) ),
+			'modifiers'         => is_array( $mods ) ? $mods : array( self::default_primary_lang() => array( '' ) ),
 			'audit_pages'       => $pages ? $pages : array( '/' ),
 			'regex_brand'       => isset( $merged['regex_brand'] ) ? $merged['regex_brand'] : '',
 			'regex_hobby'       => isset( $merged['regex_hobby'] ) ? $merged['regex_hobby'] : '',
@@ -2036,6 +2479,8 @@ class SHAMGRCO_Profiles {
 			'owner_constraints' => isset( $merged['owner_constraints'] ) ? $merged['owner_constraints'] : '',
 			'site_kind'         => $kind,
 			'catalog_mode'      => $cat_mode,
+			'peer_sites'        => $peers,
+			'primary_lang'      => $primary_keep,
 		) );
 		self::write_model( $id, $model );
 
@@ -2070,6 +2515,11 @@ class SHAMGRCO_Profiles {
 		if ( $oc_before !== $oc_after ) {
 			$advice_changed = true;
 		}
+		$peers_before = isset( $before_f['peer_sites'] ) ? $before_f['peer_sites'] : array();
+		$peers_after  = isset( $model['peer_sites'] ) ? $model['peer_sites'] : array();
+		if ( wp_json_encode( $peers_before ) !== wp_json_encode( $peers_after ) ) {
+			$advice_changed = true;
+		}
 		$notes = array();
 		if ( $cat_mode && 'shop' === $kind ) {
 			$notes[] = __( 'Catalog mode is on with Shop: product-category hubs stay, outcome KPI stays leads / inquiries (not purchases).', 'shambix-growth-console' );
@@ -2101,10 +2551,10 @@ class SHAMGRCO_Profiles {
 				$notes[] = __( 'Saved. Rebuild the dashboard after the next Refresh to update charts.', 'shambix-growth-console' );
 			}
 			if ( $advice_changed ) {
-				$notes[] = __( 'Owner constraints updated. They apply on the next Advice / Regenerate AI run (no Recheck needed).', 'shambix-growth-console' );
+				$notes[] = __( 'Owner constraints or sites like yours updated. They apply on the next Advice run (no Recheck needed).', 'shambix-growth-console' );
 			}
 		} elseif ( ! $struct_changed && $advice_changed && $was_ready ) {
-			$notes[] = __( 'Owner constraints updated. They apply on the next Advice / Regenerate AI run (no Recheck needed).', 'shambix-growth-console' );
+			$notes[] = __( 'Owner constraints or sites like yours updated. They apply on the next Advice run (no Recheck needed).', 'shambix-growth-console' );
 		} elseif ( ! $model['hubs'] && '' === trim( (string) $model['context'] ) ) {
 			self::set_profile_status( $id, 'draft', array( 'clear_checked' => true ) );
 		}

@@ -506,14 +506,79 @@ function isCatalogMode(){ return !!DATA.catalog_mode; }
 function isPurchaseSite(){ return DATA.site_kind === "shop" && !isCatalogMode(); }
 /** Product-category money chrome (shop or catalog). */
 function isProductSite(){ return DATA.site_kind === "shop" || isCatalogMode(); }
-/** Hub money-page target: prefer matching side, fall back so monolingual IT-on-en-bucket still resolves. */
+/** Shared organic funnel markup (Overview + hub mini-funnel). */
+function funnelHTML(funnel, opts){
+  opts = opts || {};
+  const f = funnel || {};
+  const steps = Array.isArray(f.steps) ? f.steps : [];
+  if (!steps.length) {
+    return `<div class="panel funnel"><h3>${t("funnelTitle")}</h3><p class="note">${t("funnelRefreshHint")}</p></div>`;
+  }
+  const labels = {
+    impressions: t("funnelStepImpressions"),
+    clicks: t("funnelStepClicks"),
+    sessions: t("funnelStepSessions"),
+    outcomes: opts.outcomeLabel || t("funnelStepOutcomes"),
+  };
+  const rows = steps.map(s => {
+    const dir = s.dir || "unknown";
+    const dlt = (s.prior !== null && s.prior !== undefined)
+      ? delta(s.value, s.prior)
+      : '<span class="delta flat">&nbsp;</span>';
+    return `<div class="funnel-step" data-key="${esc(s.key)}" data-dir="${esc(dir)}"><div class="l">${esc(labels[s.key] || s.key)}</div><div class="v">${fmt(s.value)}</div>${dlt}</div>`;
+  }).join("");
+  const note = f.note === "no_outcomes" ? `<p class="note">${t("funnelNoOutcomes")}</p>` : "";
+  const lede = opts.hideLede ? "" : `<p class="lede">${t("funnelLede")}</p>`;
+  return `<div class="panel funnel"><h3>${t("funnelTitle")}</h3>${lede}<div class="funnel-steps">${rows}</div>${note}</div>`;
+}
+
+function healthHTML(health){
+  const items = Array.isArray(health) ? health : [];
+  if (!items.length) return "";
+  const labels = {
+    visibility: t("healthVisibility"),
+    indexing: t("healthIndexing"),
+    tracking: t("healthTracking"),
+    content: t("healthContent"),
+  };
+  const lights = items.map(h => {
+    const dir = h.dir || "unknown";
+    const tab = h.tab ? `data-tab="${esc(h.tab)}"` : "";
+    return `<button type="button" class="health-light ${esc(dir)}" ${tab}><span class="sr-only">${esc(labels[h.key] || h.key)} ${esc(dir)}</span><b>${esc(labels[h.key] || h.key)}</b></button>`;
+  }).join("");
+  return `<div class="panel health"><h3>${t("healthTitle")}</h3><div class="health-strip">${lights}</div></div>`;
+}
+
+/** Owner-confirmed peer hosts (Overview). Hidden when empty. */
+function peersHTML(peers){
+  const list = Array.isArray(peers) ? peers.filter(p => p && p.host) : [];
+  if (!list.length) return "";
+  const rows = list.map(p => {
+    const why = p.why || p.label || "";
+    return `<li><span class="chip">${esc(p.host)}</span>${why ? ` <span class="note">${esc(why)}</span>` : ""}</li>`;
+  }).join("");
+  return `<div class="panel peers"><div class="panel-h"><h3>${t("peersTitle")} ${helpBtn("peers")}</h3></div><p class="note">${t("peersLede")}</p><ul class="peer-list">${rows}</ul></div>`;
+}
+
+/** SERP snapshot under striking distance. Hidden when empty / no DFS data. */
+function serpHTML(serp){
+  const rows = Array.isArray(serp) ? serp.filter(r => r && r.query) : [];
+  if (!rows.length) return "";
+  const body = rows.map(r => {
+    const doms = (r.domains || []).map(d => esc(d.domain || d)).filter(Boolean).join(", ");
+    const pos = (r.own_rank !== null && r.own_rank !== undefined) ? esc(String(r.own_rank)) : "–";
+    return `<tr><td class="q">${esc(r.query)}</td><td>${pos}</td><td>${doms || '<span class="note">–</span>'}</td></tr>`;
+  }).join("");
+  return `<div class="panel serp"><div class="panel-h"><h3>${t("serpTitle")} ${helpBtn("serp")}</h3></div><p class="note">${t("serpLede")}</p><table class="tbl"><thead><tr><th>${t("colQuery")}</th><th>${t("serpYourPos")}</th><th>${t("serpOtherDomains")}</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/** Hub money-page target: prefer page_{lang}, then any page_* (SCHEMA 3 real language keys). */
 function hubTargetPage(hubMeta, lang){
   const m = hubMeta || {};
-  const l = String(lang || "").toLowerCase();
-  const it = m.page_it || "";
-  const en = m.page_en || "";
-  if (l === "it") return it || en;
-  return en || it;
+  const l = String(lang || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 2);
+  if (l && m["page_" + l]) return m["page_" + l];
+  const keys = Object.keys(m).filter(k => /^page_[a-z]{2}$/.test(k) && m[k]);
+  return keys.length ? m[keys[0]] : "";
 }
 /** Money-page class for filters/labels: builder `service`/`home`, or shop URL heuristic. */
 function isMoneyCls(x){
@@ -579,8 +644,10 @@ function planPathSet(tabKey){
   } else if (tabKey === "keywords") {
     const hubs = (DATA.kw_meta && DATA.kw_meta.hubs) || {};
     Object.values(hubs).forEach(m => {
-      if (m && m.page_en) set.add(pathKey(m.page_en));
-      if (m && m.page_it) set.add(pathKey(m.page_it));
+      if (!m || typeof m !== "object") return;
+      Object.keys(m).forEach(k => {
+        if (/^page_[a-z]{2}$/.test(k) && m[k]) set.add(pathKey(m[k]));
+      });
     });
     (DATA.kw || []).forEach(x => {
       const tp = hubTargetPage(hubs[x.hub], x.lang);
@@ -1017,8 +1084,38 @@ const saveKpiExclusionFromModal = async (prefill) => {
     `<h3>${esc(t("kpiExclSaveFailTitle"))}</h3><p>${esc((r && r.data && r.data.message) ? String(r.data.message) : t("kpiExclSaveFail"))}</p><div class="sgc-modal-actions"><button type="button" class="primary" data-close>${esc(t("btnGotIt"))}</button></div>`
   );
 };
+/** GSC done-impact by task id from plan + prior changelog (Builder/Admin attach done_impact). */
+const doneImpactById = () => {
+  const map = {};
+  const take = (row) => {
+    if (!row || !row.id) return;
+    const id = String(row.id);
+    if (row.done_impact && row.done_impact.verdict) map[id] = row.done_impact;
+    else if (row.impact && row.impact.verdict) map[id] = row.impact;
+  };
+  (DATA.plan || []).forEach(take);
+  (DATA.changelog || []).forEach(take);
+  return map;
+};
+const withDoneImpact = (rows) => {
+  const map = doneImpactById();
+  return (rows || []).map((r) => {
+    if (!r || typeof r !== "object") return r;
+    const out = { d: r.d, t: r.t };
+    if (r.id) out.id = r.id;
+    if (r.page) out.page = r.page;
+    const di = (r.done_impact && r.done_impact.verdict) ? r.done_impact
+      : (r.impact && r.impact.verdict) ? r.impact
+      : (r.id && map[String(r.id)]) ? map[String(r.id)] : null;
+    if (di) out.done_impact = di;
+    return out;
+  });
+};
 const applyChangelog = (r) => {
-  if (r && r.success && r.data && Array.isArray(r.data.changelog)) { DATA.changelog = r.data.changelog; return true; }
+  if (r && r.success && r.data && Array.isArray(r.data.changelog)) {
+    DATA.changelog = withDoneImpact(r.data.changelog);
+    return true;
+  }
   return false;
 };
 const syncShipped = () => {
@@ -1051,7 +1148,7 @@ const syncShipped = () => {
     rows.push({ d: at, t: text, id });
   });
   rows.sort((a, b) => b.d.localeCompare(a.d) || String(a.id).localeCompare(String(b.id)));
-  DATA.changelog = rows.map(r => ({ d: r.d, t: r.t }));
+  DATA.changelog = withDoneImpact(rows);
 };
 function refreshAfterPlanChange(){
   const active = document.querySelector("nav.tabs button[aria-selected='true']");
@@ -1291,6 +1388,9 @@ R.overview = el => {
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
   <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
+  ${funnelHTML(DATA.funnel)}
+  ${healthHTML(DATA.health)}
+  ${peersHTML(DATA.peer_sites)}
   ${"" /* Since baseline UI omitted: same absolutes as At a glance. DATA.baseline / kpi_baseline still filled for a later redesign. cachebust 1.5.15. */}
   <div class="panel situation">
     <div class="sit-head"><h3>${t("overviewWhereThingsStand")}</h3><span class="note">${sitSrc}</span></div>
@@ -1309,7 +1409,17 @@ R.overview = el => {
   <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : t("overviewChangeNoteService", {date: ch.change})}</p>
     <div class="stat-inline" style="margin-top:12px"><div><b>${ch.pre}</b><span>${t("overviewPerDayBefore")}</span></div><div><b>${ch.post}</b><span>${t("overviewPerDayAfter")}</span></div><div><b>${ch.post_days}</b><span>${t("overviewDaysOfData")}</span></div></div>
     <p class="note" style="margin-top:10px"><b>${t("overviewShipped")}</b> <span class="note">${t("overviewShippedFrom")}</span>:</p>
-    <ul class="shipped-list">${(DATA.changelog || []).length ? (DATA.changelog || []).map(c => `<li><span class="chip">${esc(c.d)}</span> ${esc(c.t)}</li>`).join("") : `<li class="note">${t("emptyNothingMarkedDone")}</li>`}</ul>
+    <ul class="shipped-list">${(DATA.changelog || []).length ? (DATA.changelog || []).map(c => {
+      const di = c.done_impact || (c.impact && c.impact.verdict ? c.impact : null);
+      const imp = di && di.verdict ? di.verdict : "";
+      const impLabel = imp === "too_early" ? t("doneImpactTooEarly")
+        : imp === "improved" ? t("doneImpactImproved")
+        : imp === "worse" ? t("doneImpactWorse")
+        : imp === "flat" ? t("doneImpactFlat")
+        : imp;
+      const chip = imp ? ` <span class="chip ${imp === "improved" ? "you" : ""}">${esc(impLabel)}</span>` : "";
+      return `<li><span class="chip">${esc(c.d)}</span> ${esc(c.t)}${chip}</li>`;
+    }).join("") : `<li class="note">${t("emptyNothingMarkedDone")}</li>`}</ul>
     <p class="note" style="margin-top:10px">${isProductSite() ? t("overviewCrawlHintShop", {day: DATA.last_day}) : t("overviewCrawlHintService", {day: DATA.last_day})}</p></div>
   `;
   wireRecommendedPlan(el);
@@ -1320,6 +1430,14 @@ R.overview = el => {
   });
   lineChart($("#cImpr"), labels, w.map(x => x.i), "--s1", {milestones: ms, weekTips});
   lineChart($("#cClk"), labels, w.map(x => x.c), "--s1", {milestones: ms, weekTips});
+  HELP.peers = { title: t("helpPeersTitle"), sub: "", rows: [[t("helpKeyWhatThisTableIs"), t("helpPeersBody")]] };
+  el.querySelectorAll(".health-light[data-tab]").forEach(btn => {
+    btn.onclick = () => {
+      const tab = btn.getAttribute("data-tab");
+      const nav = document.querySelector(`.tabs button[data-id="${tab}"]`);
+      if (nav) nav.click();
+    };
+  });
   wireHelp(el);
 };
 
@@ -1346,14 +1464,18 @@ R.queries = el => {
       [t("planWhatToDoSummary"), t("helpStrikingWhatToDoBody")],
     ],
   };
+  HELP.peers = { title: t("helpPeersTitle"), sub: "", rows: [[t("helpKeyWhatThisTableIs"), t("helpPeersBody")]] };
+  HELP.serp = { title: t("helpSerpTitle"), sub: "", rows: [[t("helpKeyWhatThisTableIs"), t("helpSerpBody")]] };
   el.innerHTML = `<div><h2>${t("queriesTitle")} ${helpBtn("queries")}</h2><p class="lede">${t("queriesLede", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div>
   ${tabNoteHTML("queries")}
   ${recommendedPlanHTML("queries", "queries")}
   <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3><div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : t("filterService")}</button><button aria-pressed="false" data-v="blog">${t("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
+  ${serpHTML(DATA.serp)}
   <div class="grid g2">
     <div class="panel"><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p><div id="qC" style="margin-top:10px"></div></div>
-    <div class="panel"><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNote")}</p><div id="qM" style="margin-top:10px"></div></div>
-  </div>`;
+    <div class="panel"><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNoteFull")}</p><div class="seg" id="qMSeg" style="margin:8px 0"><button aria-pressed="true" data-v="gainers">${t("moversSegGainers")}</button><button aria-pressed="false" data-v="losers">${t("moversSegLosers")}</button><button aria-pressed="false" data-v="new">${t("moversSegNew")}</button><button aria-pressed="false" data-v="lost">${t("moversSegLost")}</button></div><div id="qM" style="margin-top:10px"></div></div>
+  </div>
+  ${(DATA.ctr_gaps && DATA.ctr_gaps.length) ? `<div class="panel"><h3>${t("ctrGapsTitle")}</h3><p class="note">${t("ctrGapsNote")}</p><div id="qGaps" style="margin-top:10px"></div></div>` : ""}`;
   const hubCol = product ? t("filterProduct") : t("colHub");
   const cols = [{k: "q", h: t("colQuery"), cls: "q"},
     {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
@@ -1382,12 +1504,37 @@ R.queries = el => {
     {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
     {k: "page", h: t("colPage"), f: x => `<span class="chip">${esc(x.page)}</span>`},
   ], DATA.conversational, {sort: "i"});
-  table($("#qM"), [
+  const qc = DATA.query_changes || {};
+  const moversSeg = {
+    gainers: qc.gainers || DATA.movers || [],
+    losers: qc.losers || [],
+    new: qc.new || [],
+    lost: qc.lost || [],
+  };
+  let mSeg = "gainers";
+  const mTbl = table($("#qM"), [
     {k: "q", h: t("colQuery"), cls: "q"},
-    {k: "i", h: t("colImpr28d"), n: 1},
-    {k: "pi", h: t("colPrev"), n: 1, f: x => fmt(x.pi)},
+    {k: "i", h: t("colImpr28d"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
+    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
     {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
-  ], DATA.movers, {sort: "i"});
+  ], moversSeg.gainers, {});
+  const mSegEl = $("#qMSeg");
+  if (mSegEl) mSegEl.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    mSeg = b.dataset.v;
+    mSegEl.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    mTbl.set(moversSeg[mSeg] || []);
+  };
+  if ($("#qGaps") && DATA.ctr_gaps) {
+    table($("#qGaps"), [
+      {k: "q", h: t("colQuery"), cls: "q"},
+      {k: "pos", h: t("colPos"), n: 1},
+      {k: "impr", h: t("colImpr"), n: 1},
+      {k: "missed_clicks", h: t("colMissedClicks"), n: 1},
+      {k: "page", h: t("colPage"), f: x => x.page ? `<span class="chip">${esc(x.page)}</span>` : ""},
+    ], DATA.ctr_gaps, {sort: "missed_clicks"});
+  }
   wireRecommendedPlan(el);
   wireHelp(el);
 };
@@ -1476,6 +1623,7 @@ R.hubs = el => {
   <div class="grid g2">${hubs.map(h => { const nbShare = h.i + h.legacy_i ? Math.round(h.nonbrand_i / (h.brand_i + h.nonbrand_i || 1) * 100) : 0;
     return `<div class="panel hubcard"><div class="hubhead"><h3 style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:2px;background:var(${HUBC[h.key]});display:inline-block"></i>${esc(h.label)}${helpBtn("hub_card")}</h3>
       <div class="stat-inline"><div><b>${fmt(h.i + h.legacy_i)}</b><span>${t("hubsStatImpr90d")}</span></div><div><b>${fmt(h.c)}</b><span>${t("legendClicks")}</span></div><div><b class="${nbShare < 30 ? "down" : "up"}">${fmt(nbShare)}%</b><span>${t("hubsStatNonBrand")}</span></div></div></div>
+      ${funnelHTML(h.funnel, { hideLede: true, outcomeLabel: isPurchaseSite() ? t("funnelStepPurchasesOnPage") : t("funnelStepContactsOnPage") })}
       <div class="urls">${hubUrlsHtml(h.urls)}</div>
       <div><p class="note" style="margin:0 0 4px">${t("hubsTopQueriesLabel")} ${helpBtn("hub_queries")}</p>${h.nonbrand.length ? `<div class="hub-nb" data-hub="${esc(h.key)}"></div>` : `<p class="empty">${t("emptyNoNonBrandQueries")}</p>`}</div>
     </div>`; }).join("")}</div>`;
@@ -1728,16 +1876,19 @@ R.pages = el => {
   ${tabNoteHTML("pages")}
   ${recommendedPlanHTML("pages", "pages")}
   <div class="panel"><div class="stat-inline"><div><b>${fmt(blogI)}</b><span>${t("pagesStatBlogImpr")}</span></div><div><b>${fmt(blogI ? Math.round(hobbyI / blogI * 100) : 0)}%</b><span>${t("pagesStatHobbyistShare")}</span></div><div><b>${fmt(svc.reduce((a, b) => a + b.i, 0))}</b><span>${moneyImpr}</span></div><div><b>${fmt(P.length)}</b><span>${t("pagesStatSeenByGoogle")}</span></div></div></div>
-  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3><div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${t("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${t("filterHobbyist")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>`;
+  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3><div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${t("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${t("filterHobbyist")}</button><button data-v="decaying" aria-pressed="false">${t("filterDecaying")}</button><button data-v="rising" aria-pressed="false">${t("filterRising")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>
+  ${(DATA.cannibalisation && DATA.cannibalisation.length) ? `<div class="panel"><h3>${t("cannibalTitle")}</h3><div id="pCann" style="margin-top:10px"></div></div>` : ""}`;
   const typeLabel = x => {
     if (isMoneyCls(x)) return shop ? t("typeProduct") : t("typeService");
     if (x.cls === "archive") return t("noteArchive");
     if (x.cls === "blog") return t("noteBlog");
     return x.cls;
   };
+  const decSet = new Set((DATA.decaying_pages || []).map(x => pathKey(x.page)));
+  const riseSet = new Set((DATA.rising_pages || []).map(x => pathKey(x.page)));
   const cols = [{k: "page", h: t("colPage"), cls: "q", f: x => `<code style="font:12px var(--f-mono)">${esc(x.page)}</code>${x.hobby ? ` <span class="chip hobby">${t("chipHobby")}</span>` : ""}`},
     {k: "cls", h: t("colType"), f: x => `<span class="chip ${isMoneyCls(x) ? "buyer" : ""}">${esc(typeLabel(x))}</span>`},
-    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i)},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
     {k: "pi", h: t("colPrev90d"), n: 1, f: x => fmt(x.pi)},
     {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
     {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
@@ -1751,6 +1902,8 @@ R.pages = el => {
       if (f === "hobby") return p.hobby;
       if (f === "service") return isMoneyCls(p);
       if (f === "blog") return !isMoneyCls(p) && (p.cls === "blog" || p.cls === "archive");
+      if (f === "decaying") return decSet.has(pathKey(p.page));
+      if (f === "rising") return riseSet.has(pathKey(p.page));
       return p.cls === f;
     });
   };
@@ -1766,6 +1919,13 @@ R.pages = el => {
     downloadCSV(exportFileName("content", "csv"), headers, rows, PREFS.csv_delim);
     const o = pCsvBtn.textContent; pCsvBtn.textContent = t("btnExportedN", {n: rows.length}); setTimeout(() => { pCsvBtn.textContent = o; }, 2000);
   };
+  if ($("#pCann") && DATA.cannibalisation) {
+    table($("#pCann"), [
+      {k: "q", h: t("colQuery"), cls: "q"},
+      {k: "pages", h: t("colPage"), f: x => (x.pages || []).map(p => `<span class="chip">${esc(p.page)} (${fmt(p.share * 100, 0)}%)</span>`).join(" ")},
+      {k: "recommended_primary", h: t("colRankingPage"), f: x => `<span class="chip">${esc(x.recommended_primary || "")}</span>`},
+    ], DATA.cannibalisation, {});
+  }
   wireRecommendedPlan(el);
   wireHelp(el);
 };
@@ -1843,14 +2003,53 @@ R.tracking = el => {
   const trackingOk = leadRows.length > 0;
   const spamPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h"><h3>${t("trackingReferralSpamTitle")}</h3><span class="pill ${DATA.spam_acknowledged ? "p-good" : (spam.length ? "p-crit" : "p-good")}">${DATA.spam_acknowledged ? t("statusHandled") : (spam.length ? t("statusPolluted") : t("statusClean"))}</span></div>
     ${DATA.spam_acknowledged ? `<p>${t("trackingSpamHandledBody")}</p>` : (spam.length ? `<p>${t("trackingSpamPollutedBody", {spam: fmt(spam.reduce((a, b) => a + b.s, 0)), tot: fmt(tot), domains: spam.map(s => `<code>${esc(s.src)}</code>`).join(", ")})}</p>` : `<p>${t("trackingNoSpam")}</p>`)}</div>`;
+  const checkRows = (DATA.tracking_checks || []).map(c => {
+    const sev = c.severity || "warn";
+    const pill = sev === "ok" ? "p-good" : (sev === "bad" ? "p-crit" : "p-warn");
+    return `<li><span class="pill ${pill}">${esc(sev)}</span> <code>${esc(c.code || "")}</code></li>`;
+  }).join("");
+  const checklist = checkRows
+    ? `<div class="panel"><h3>${t("trackingChecklistTitle")}</h3><ul class="verdict">${checkRows}</ul></div>`
+    : "";
+  const devices = (DATA.devices || []).map(d => {
+    const name = d.device || d[0] || "";
+    const i = d.i != null ? d.i : (d[2] != null ? d[2] : 0);
+    const c = d.c != null ? d.c : (d[1] != null ? d[1] : 0);
+    return `<tr><td>${esc(name)}</td><td class="n">${fmt(i)}</td><td class="n">${fmt(c)}</td></tr>`;
+  }).join("");
+  const devicesPanel = devices
+    ? `<div class="panel"><h3>${t("devicesTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${devices}</tbody></table></div>`
+    : "";
+  const smaps = (DATA.sitemaps || []).map(s => {
+    const path = s.path || s[0] || "";
+    const err = s.errors != null ? s.errors : 0;
+    const warn = s.warnings != null ? s.warnings : 0;
+    return `<tr><td><code>${esc(path)}</code></td><td class="n">${fmt(err)}</td><td class="n">${fmt(warn)}</td></tr>`;
+  }).join("");
+  const sitemapsPanel = smaps
+    ? `<div class="panel"><h3>${t("sitemapsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colErrors"))}</th><th class="n">${esc(t("colWarnings"))}</th></tr></thead><tbody>${smaps}</tbody></table></div>`
+    : "";
+  const aiVisits = (DATA.ai_sources || []).map(s => `<tr><td>${esc(s.source || s.src || "")}</td><td class="n">${fmt(s.sessions || s.s || 0)}</td></tr>`).join("");
+  const aiPanel = aiVisits
+    ? `<div class="panel"><h3>${t("aiVisitsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colCount"))}</th></tr></thead><tbody>${aiVisits}</tbody></table></div>`
+    : "";
   el.innerHTML = `<div><h2>${t("tabTrackingHealth")} ${helpBtn("tracking")}</h2><p class="lede">${shop ? t("trackingLedeShop") : t("trackingLedeService")}</p></div>
   ${tabNoteHTML("tracking")}
+  ${checklist}
   <div class="grid g2">
     <div class="panel"><div class="panel-h"><h3>${outTitle} ${helpBtn("tracking_out_events")}</h3><span class="pill ${trackingOk ? "p-good" : "p-crit"}">${trackingOk ? t("kindTracking") : t("statusNotTracking")}</span></div>
       ${hasAnyEvents ? `<table><thead><tr><th>${esc(t("colEvent"))}</th><th>${esc(t("colPage"))}</th><th>${esc(t("colDate"))}</th><th class="n">${esc(t("colCount"))}</th></tr></thead><tbody>${leadRowsHtml}${otherRowsHtml}</tbody></table>` :
       `<p>${outEmpty}</p>${DATA.ga_errors && DATA.ga_errors.length ? `<p class="note">${t("trackingGa4ErrorsPrefix")} ${DATA.ga_errors.map(esc).join("; ")}</p>` : ""}`}</div>
     <div><div class="panel"><h3>${t("trackingChannelsTitle")}</h3><div id="trC" style="margin-top:8px"></div></div>${spamPanel}</div>
   </div>
+  <div class="grid g2">${devicesPanel}${sitemapsPanel}</div>
+  ${(() => {
+    const months = (DATA.monthly || []).slice(-12);
+    if (!months.length) return "";
+    const rows = months.map(m => `<tr><td>${esc(m.m || "")}</td><td class="n">${fmt(m.i)}</td><td class="n">${fmt(m.c)}</td></tr>`).join("");
+    return `<div class="panel"><h3>${t("monthlyTitle")}</h3><p class="note">${t("monthlyLede")}</p><table><thead><tr><th>${t("colMonth")}</th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  })()}
+  ${aiPanel}
   <div class="grid g2">
     <div class="panel"><h3>${t("trackingTopSourcesTitle")}</h3><div id="trS" style="margin-top:8px"></div></div>
     <div class="panel"><h3>${t("trackingWhereSearchers")}</h3><div id="trG" style="margin-top:8px"></div></div>

@@ -32,7 +32,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'deltaVsPrior' => __( 'vs prior', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}. CIP cell arrow tooltip (prior equal window) */
 			'cipPriorWas' => __( 'Prior period: {n}', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Since baseline KPI delta label (panel UI parked; keep for revive). */
+			/* translators: Dashboard UI. Since baseline KPI delta label */
 			'deltaVsBaseline' => __( 'vs baseline', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. delta when prior is 0 and current > 0 */
 			'deltaNew' => __( 'new', 'shambix-growth-console' ),
@@ -290,9 +290,9 @@ class SHAMGRCO_Dashboard_I18n {
 			'overviewGlanceEmbedded' => __( 'Last 28 days vs the 28 before · Search Console + GA4 · GSC ends ~3 days behind today', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {day}. standalone glance note */
 			'overviewGlanceStandalone' => __( 'Last 28 days vs the 28 before · Search Console + GA4 (referral spam removed) · data through {day}', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. baseline panel h3 (panel UI parked; keep for revive). */
+			/* translators: Dashboard UI. baseline panel h3 */
 			'overviewSinceBaseline' => __( 'Since baseline', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Placeholders: {rangeNote}. baseline panel note; rangeNote optional parenthetical (panel UI parked; keep for revive). */
+			/* translators: Dashboard UI. Placeholders: {rangeNote}. baseline panel note; rangeNote optional parenthetical */
 			'overviewBaselineNote' => __( 'This past 28 days vs the 28 days before install{rangeNote}.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. situation panel h3 */
 			'overviewWhereThingsStand' => __( 'Where things stand', 'shambix-growth-console' ),
@@ -404,8 +404,6 @@ class SHAMGRCO_Dashboard_I18n {
 			'queriesConversationalNote' => __( 'Long, problem-shaped searches from Google AI Mode / assistants. Answer them head-on in an FAQ or H2 on the matching hub.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. movers panel */
 			'queriesMoversTitle' => __( 'Movers · last 28 vs previous 28 days', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. movers note */
-			'queriesMoversNote' => __( 'Non-brand, non-hobby queries gaining impressions.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. table header / help row key */
 			'colQuery' => __( 'Query', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. table header / help */
@@ -761,9 +759,9 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. Placeholders: {settingsLink}, {helpLink}. Trend idx when show_trends but not configured; {settingsLink}/{helpLink} may be  */
 			'helpKeywordsTrendIdxBodyStatic' => __( 'Trend interest when present in the keyword data (▲ rising / ▼ falling). Setup: {settingsLink} · {helpLink}.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Dashboard help link label */
-			'linkSettingsGoogleTrends' => __( 'Settings → Google Trends', 'shambix-growth-console' ),
+			'linkSettingsGoogleTrends' => __( 'Settings → Google Trends & SERP', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Dashboard help link label */
-			'linkHelpGoogleTrends' => __( 'Help → Google Trends', 'shambix-growth-console' ),
+			'linkHelpGoogleTrends' => __( 'Help → Google Trends & SERP', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.keywords_table Target page */
 			'helpKeywordsTargetPageBody' => __( 'Where this keyword should live. Empty or missing page = new-content task.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.keywords_do title */
@@ -1024,6 +1022,106 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpKpiLeadsShopShows' => __( 'Counts exact GA4 purchase outcome events from Settings (e.g. purchase, add_to_cart), vs the prior 28 days. Blank means ecommerce tracking is missing.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_leads_shop Why */
 			'helpKpiLeadsShopWhy' => __( 'Search traffic only matters if it converts. If this is zero, fire a test purchase (or add-to-cart) and confirm it in GA4.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview organic funnel panel */
+			'funnelTitle' => __( 'Search path (last 28 days)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview funnel lede */
+			'funnelLede' => __( 'How many people saw you in Google, clicked, visited from search, and converted.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel step */
+			'funnelStepImpressions' => __( 'Saw you in Google', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel step */
+			'funnelStepClicks' => __( 'Clicked', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel step */
+			'funnelStepSessions' => __( 'Search visits', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel step outcomes */
+			'funnelStepOutcomes' => __( 'Contacts / purchases', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub mini-funnel outcomes (page-attributed, services) */
+			'funnelStepContactsOnPage' => __( 'Contacts on page', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub mini-funnel outcomes (page-attributed, shop) */
+			'funnelStepPurchasesOnPage' => __( 'Purchases on page', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview shipped chip when Done impact is too_early */
+			'doneImpactTooEarly' => __( 'Too early to judge (wait for the next Refresh).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview shipped chip when Done impact improved */
+			'doneImpactImproved' => __( 'Improved', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview shipped chip when Done impact worse */
+			'doneImpactWorse' => __( 'Worse', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview shipped chip when Done impact flat */
+			'doneImpactFlat' => __( 'Flat', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. sitemaps table */
+			'colErrors' => __( 'Errors', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. sitemaps table */
+			'colWarnings' => __( 'Warnings', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel note code no_outcomes */
+			'funnelNoOutcomes' => __( 'Search visits arrived, but no tracked contacts or purchases yet.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. missing funnel on old blob */
+			'funnelRefreshHint' => __( 'Refresh to fill this.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview four-light strip */
+			'healthTitle' => __( 'Site health', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. health strip */
+			'healthVisibility' => __( 'Visibility', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. health strip */
+			'healthIndexing' => __( 'Indexing', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. health strip */
+			'healthTracking' => __( 'Tracking', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. health strip */
+			'healthContent' => __( 'Content', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. movers segment */
+			'moversSegGainers' => __( 'Gainers', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. movers segment */
+			'moversSegLosers' => __( 'Losers', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. movers segment */
+			'moversSegNew' => __( 'New', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. movers segment */
+			'moversSegLost' => __( 'Lost', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. replaces gainers-only movers note */
+			'queriesMoversNoteFull' => __( 'Queries gaining or losing clicks vs the previous 28 days, plus new and lost queries.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. CTR gaps panel */
+			'ctrGapsTitle' => __( 'Ranking well, clicked rarely', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. CTR gaps lede */
+			'ctrGapsNote' => __( 'Queries in the top 10 with a much lower click rate than similar positions on this site.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview/Tracking devices */
+			'devicesTitle' => __( 'Devices', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Tracking sitemaps panel */
+			'sitemapsTitle' => __( 'Sitemaps', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Tracking tab */
+			'trackingChecklistTitle' => __( 'Tracking checklist', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. AI referral sources card */
+			'aiVisitsTitle' => __( 'Visits from AI tools', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Content tab */
+			'decayingTitle' => __( 'Decaying pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Content cannibalisation */
+			'cannibalTitle' => __( 'Pages competing with each other', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. CTR gaps column */
+			'colMissedClicks' => __( 'Missed clicks', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Content filter */
+			'filterDecaying' => __( 'Decaying', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Content filter */
+			'filterRising' => __( 'Rising', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview peer card */
+			'peersTitle' => __( 'Sites like yours', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Overview peer lede */
+			'peersLede' => __( 'Owner-confirmed peers for context. No ranks.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. SERP panel under striking */
+			'serpTitle' => __( 'Who Google showed', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. SERP lede */
+			'serpLede' => __( 'Other domains Google showed for a few of your close searches (DataForSEO).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. SERP column */
+			'serpYourPos' => __( 'Your position', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. SERP column */
+			'serpOtherDomains' => __( 'Other domains', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. help */
+			'helpPeersTitle' => __( 'Sites like yours', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. help */
+			'helpPeersBody' => __( 'A short list you confirmed in Profiles. Used as Advice context only. Empty is fine when nothing fits.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. help */
+			'helpSerpTitle' => __( 'Who Google showed', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. help */
+			'helpSerpBody' => __( 'Live SERP domains for a few of this site\'s searches when DataForSEO is configured. Refreshed about weekly. Not a competitor score.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Tracking monthly GSC table */
+			'monthlyTitle' => __( 'Monthly search', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. monthly panel lede */
+			'monthlyLede' => __( 'Impressions and clicks by calendar month (Search Console).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. monthly table */
+			'colMonth' => __( 'Month', 'shambix-growth-console' ),
 		);
 	}
 }

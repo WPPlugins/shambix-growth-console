@@ -38,6 +38,53 @@ class SHAMGRCO_Builder {
 		);
 	}
 
+	/**
+	 * Flatten serp_watch cache into dashboard rows (query, own_rank, domains).
+	 *
+	 * @return array<int,array{query:string,own_rank:?int,domains:array}>
+	 */
+	private static function serp_for_dashboard() {
+		$watch = SHAMGRCO_Store::get( 'serp_watch', array() );
+		if ( ! is_array( $watch ) || empty( $watch['rows'] ) || ! is_array( $watch['rows'] ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $watch['rows'] as $r ) {
+			if ( ! is_array( $r ) || empty( $r['query'] ) ) {
+				continue;
+			}
+			$out[] = array(
+				'query'    => (string) $r['query'],
+				'own_rank' => array_key_exists( 'own_rank', $r ) ? $r['own_rank'] : null,
+				'domains'  => isset( $r['domains'] ) && is_array( $r['domains'] ) ? array_values( $r['domains'] ) : array(),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Collapse tracking_checks severities into a health light code.
+	 *
+	 * @param array $checks
+	 * @return string ok|warn|bad|unknown
+	 */
+	private static function health_from_checks( $checks ) {
+		if ( ! is_array( $checks ) || ! $checks ) {
+			return 'unknown';
+		}
+		$worst = 'ok';
+		foreach ( $checks as $c ) {
+			$sev = isset( $c['severity'] ) ? (string) $c['severity'] : '';
+			if ( 'bad' === $sev ) {
+				return 'bad';
+			}
+			if ( 'warn' === $sev ) {
+				$worst = 'warn';
+			}
+		}
+		return $worst;
+	}
+
 	public function qclass( $q ) {
 		if ( preg_match( $this->rx['brand'], $q ) ) {
 			return 'brand';
@@ -243,10 +290,11 @@ class SHAMGRCO_Builder {
 		$this->is_purchase = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::is_purchase_site() : ( 'shop' === $site_kind );
 		$HUBS = $D['hubs'];
 		foreach ( $HUBS as $k => $h ) {
-			foreach ( array( 'en', 'it', 'legacy' ) as $t ) {
-				foreach ( (array) $h[ $t ] as $u ) {
-					$this->page2hub[ SHAMGRCO_Collector::path_key( $u ) ] = $k;
-				}
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
+				$this->page2hub[ SHAMGRCO_Collector::path_key( $u ) ] = $k;
 			}
 		}
 		$today = SHAMGRCO_Collector::today();
@@ -412,24 +460,16 @@ class SHAMGRCO_Builder {
 		foreach ( $QP90 as $r ) {
 			$pmap90[ $r['q'] ] = $r;
 		}
-		$movers = array();
-		foreach ( $Q28 as $r ) {
-			if ( in_array( $r['cls'], array( 'buyer', 'other' ), true ) && $r['i'] >= 5 ) {
-				$pr       = self::prior_row( isset( $pmap28[ $r['q'] ] ) ? $pmap28[ $r['q'] ] : null );
-				$movers[] = array(
-					'q' => $r['q'], 'cls' => $r['cls'], 'i' => $r['i'], 'p' => $r['p'],
-					'pi' => $pr['pi'], 'pp' => $pr['pp'],
-				);
-			}
-		}
-		usort(
-			$movers,
-			function ( $a, $b ) {
-				$da = $a['i'] - ( null !== $a['pi'] ? $a['pi'] : 0 );
-				$db = $b['i'] - ( null !== $b['pi'] ? $b['pi'] : 0 );
-				return $db <=> $da;
-			}
-		);
+		// Full segments for UI; blob movers = gainers only (digest movers_28d unchanged).
+		$query_changes = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::query_changes( $Q28, $QP28 )
+			: array(
+				'new'     => array(),
+				'lost'    => array(),
+				'gainers' => array(),
+				'losers'  => array(),
+			);
+		$movers = isset( $query_changes['gainers'] ) ? $query_changes['gainers'] : array();
 		$PQ        = isset( $D['gsc_page_query_l90'] ) ? $D['gsc_page_query_l90'] : array();
 		$best_page = array();
 		$pq_by_page = array();
@@ -511,8 +551,11 @@ class SHAMGRCO_Builder {
 		}
 		$hubs_out = array();
 		foreach ( $HUBS as $k => $h ) {
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
 			$side_urls = array();
-			foreach ( array( 'en', 'it' ) as $side ) {
+			foreach ( SHAMGRCO_Profiles::hub_lang_codes( $h ) as $side ) {
 				foreach ( (array) ( isset( $h[ $side ] ) ? $h[ $side ] : array() ) as $u ) {
 					$side_urls[] = array( 'u' => $u, 'side' => $side );
 				}
@@ -528,7 +571,7 @@ class SHAMGRCO_Builder {
 					$c += $page_idx[ $uk ]['c'];
 				}
 			}
-			foreach ( (array) $h['legacy'] as $u ) {
+			foreach ( (array) ( isset( $h['legacy'] ) ? $h['legacy'] : array() ) as $u ) {
 				$uk = SHAMGRCO_Collector::path_key( $u );
 				if ( isset( $page_idx[ $uk ] ) ) {
 					$li += $page_idx[ $uk ]['i'];
@@ -536,7 +579,7 @@ class SHAMGRCO_Builder {
 				}
 			}
 			$qs = array();
-			foreach ( array_merge( $urls, (array) $h['legacy'] ) as $u ) {
+			foreach ( array_merge( $urls, (array) ( isset( $h['legacy'] ) ? $h['legacy'] : array() ) ) as $u ) {
 				$uk = SHAMGRCO_Collector::path_key( $u );
 				if ( isset( $pq_by_page[ $uk ] ) ) {
 					$qs = array_merge( $qs, $pq_by_page[ $uk ] );
@@ -559,7 +602,7 @@ class SHAMGRCO_Builder {
 				$uk   = SHAMGRCO_Collector::path_key( $u );
 				$lc   = class_exists( 'SHAMGRCO_Wizard' )
 					? SHAMGRCO_Wizard::path_lang_code( $u, $side )
-					: ( ( 0 === strpos( $uk, '/it/' ) ) ? 'it' : 'en' );
+					: ( is_string( $side ) && preg_match( '/^[a-z]{2}$/', $side ) ? $side : 'en' );
 				$u_out[] = array(
 					'page' => $u, 'lang' => strtoupper( $lc ),
 					'i' => isset( $page_idx[ $uk ] ) ? $page_idx[ $uk ]['i'] : 0, 'c' => isset( $page_idx[ $uk ] ) ? $page_idx[ $uk ]['c'] : 0,
@@ -855,6 +898,79 @@ class SHAMGRCO_Builder {
 		$ai   = SHAMGRCO_Profiles::get_ai_report();
 		$plan = SHAMGRCO_Profiles::get_plan();
 		$changelog = SHAMGRCO_Profiles::shipped_entries();
+		$done_map  = SHAMGRCO_Profiles::get_plan_done();
+		$plan_by_id = array();
+		foreach ( (array) $plan as $trow ) {
+			if ( is_array( $trow ) && ! empty( $trow['id'] ) ) {
+				$plan_by_id[ (string) $trow['id'] ] = $trow;
+			}
+		}
+		$impact_by_id = array();
+		if ( class_exists( 'SHAMGRCO_Insights' ) && is_array( $done_map ) ) {
+			foreach ( $done_map as $did => $tick ) {
+				if ( ! is_array( $tick ) || empty( $tick['at'] ) ) {
+					continue;
+				}
+				$page = '';
+				if ( ! empty( $tick['page'] ) ) {
+					$page = (string) $tick['page'];
+				} elseif ( isset( $plan_by_id[ (string) $did ]['page'] ) ) {
+					$page = (string) $plan_by_id[ (string) $did ]['page'];
+				}
+				if ( '' === trim( $page ) ) {
+					continue;
+				}
+				$imp = SHAMGRCO_Insights::task_impact(
+					array(
+						'at'   => $tick['at'],
+						'page' => $page,
+					),
+					$svc_daily
+				);
+				$impact_by_id[ (string) $did ] = $imp;
+				$label = isset( $plan_by_id[ (string) $did ]['task'] ) ? (string) $plan_by_id[ (string) $did ]['task'] : '';
+				if ( '' === $label && ! empty( $tick['task'] ) ) {
+					$label = (string) $tick['task'];
+				}
+				if ( '' === $label ) {
+					$label = 'Done';
+				}
+				if ( function_exists( 'mb_substr' ) ) {
+					$label = mb_substr( $label, 0, 48 );
+				} else {
+					$label = substr( $label, 0, 48 );
+				}
+				$EVENTS[] = array(
+					'd'     => substr( (string) $tick['at'], 0, 10 ),
+					'label' => $label,
+				);
+			}
+			usort(
+				$EVENTS,
+				static function ( $a, $b ) {
+					return strcmp( $a['d'], $b['d'] );
+				}
+			);
+		}
+		// Done GSC impact lives on done_impact (do not overwrite plan severity impact: Critical/High/…).
+		foreach ( (array) $plan as $pi => $trow ) {
+			if ( ! is_array( $trow ) || empty( $trow['id'] ) ) {
+				continue;
+			}
+			$tid = (string) $trow['id'];
+			if ( isset( $impact_by_id[ $tid ] ) ) {
+				$plan[ $pi ]['done_impact'] = $impact_by_id[ $tid ];
+			}
+		}
+		foreach ( (array) $changelog as $ci => $crow ) {
+			if ( ! is_array( $crow ) || empty( $crow['id'] ) ) {
+				continue;
+			}
+			$tid = (string) $crow['id'];
+			if ( isset( $impact_by_id[ $tid ] ) ) {
+				$changelog[ $ci ]['done_impact'] = $impact_by_id[ $tid ];
+			}
+		}
 		$verdict_src = 'Rule-based checks on this data pull';
 		if ( is_array( $ai ) && ! empty( $ai['verdict'] ) ) {
 			$verdict     = $ai['verdict'];
@@ -870,11 +986,12 @@ class SHAMGRCO_Builder {
 			$path_set[ $u ] = true;
 		}
 		foreach ( $HUBS as $h ) {
-			foreach ( array( 'en', 'it', 'legacy' ) as $side ) {
-				foreach ( (array) ( isset( $h[ $side ] ) ? $h[ $side ] : array() ) as $u ) {
-					if ( $u ) {
-						$path_set[ SHAMGRCO_Collector::path_key( $u ) ] = true;
-					}
+			if ( ! is_array( $h ) ) {
+				continue;
+			}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
+				if ( $u ) {
+					$path_set[ SHAMGRCO_Collector::path_key( $u ) ] = true;
 				}
 			}
 		}
@@ -906,6 +1023,286 @@ class SHAMGRCO_Builder {
 			);
 		}
 
+		/* ---------------- Insights (pure math) */
+		$ctr_gaps = class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::ctr_gaps( $Q90 ) : array();
+		// Attach best page when known.
+		foreach ( $ctr_gaps as &$cg ) {
+			if ( empty( $cg['page'] ) && isset( $best_page[ $cg['q'] ]['page'] ) ) {
+				$cg['page'] = $best_page[ $cg['q'] ]['page'];
+			}
+		}
+		unset( $cg );
+		$page_trends = class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::page_trends( $pages ) : array(
+			'pages'    => array(),
+			'decaying' => array(),
+			'rising'   => array(),
+		);
+		$cannibal = class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::cannibalisation( $PQ ) : array();
+
+		// Organic funnel: GSC impr/clicks + organic sessions + name-only adjusted organic outcomes.
+		$funnel_cur = array(
+			'impressions' => isset( $D['gsc_last28']['impr'] ) ? (int) $D['gsc_last28']['impr'] : null,
+			'clicks'      => isset( $D['gsc_last28']['clicks'] ) ? (int) $D['gsc_last28']['clicks'] : null,
+			'sessions'    => null,
+			'outcomes'    => null,
+		);
+		$funnel_prv = array(
+			'impressions' => isset( $D['gsc_prev28']['impr'] ) ? (int) $D['gsc_prev28']['impr'] : null,
+			'clicks'      => isset( $D['gsc_prev28']['clicks'] ) ? (int) $D['gsc_prev28']['clicks'] : null,
+			'sessions'    => null,
+			'outcomes'    => null,
+		);
+		if ( empty( $ga['organic_channel_l28_error'] ) && ! empty( $ga['organic_channel_l28'] ) && is_array( $ga['organic_channel_l28'] ) ) {
+			$sess = 0;
+			foreach ( $ga['organic_channel_l28'] as $row ) {
+				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
+			}
+			$funnel_cur['sessions'] = $sess;
+		}
+		if ( empty( $ga['organic_channel_p28_error'] ) && ! empty( $ga['organic_channel_p28'] ) && is_array( $ga['organic_channel_p28'] ) ) {
+			$sess = 0;
+			foreach ( $ga['organic_channel_p28'] as $row ) {
+				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
+			}
+			$funnel_prv['sessions'] = $sess;
+		}
+		$org_out_l28 = self::events_count( isset( $ga['organic_events_l28'] ) ? $ga['organic_events_l28'] : array(), array_key_exists( 'organic_events_l28', $ga ), $out_needles );
+		$org_out_p28 = self::events_count( isset( $ga['organic_events_p28'] ) ? $ga['organic_events_p28'] : array(), array_key_exists( 'organic_events_p28', $ga ), $out_needles );
+		$org_sub_l28 = 0;
+		$org_sub_p28 = 0;
+		if ( $kpi_adj_rows && class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$name_only = array_values(
+				array_filter(
+					$kpi_adj_rows,
+					static function ( $r ) {
+						return is_array( $r ) && empty( $r['pages'] );
+					}
+				)
+			);
+			if ( $name_only ) {
+				$map_org_l = self::ga_event_count_map( isset( $ga['organic_events_l28'] ) ? $ga['organic_events_l28'] : array() );
+				$map_org_p = self::ga_event_count_map( isset( $ga['organic_events_p28'] ) ? $ga['organic_events_p28'] : array() );
+				$org_sub_l28 = SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $L28[0], $L28[1], $name_only, $map_org_l, null );
+				$org_sub_p28 = SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $PR28[0], $PR28[1], $name_only, $map_org_p, null );
+			}
+		}
+		if ( $org_out_l28['has'] ) {
+			$funnel_cur['outcomes'] = max( 0, (int) $org_out_l28['n'] - $org_sub_l28 );
+		}
+		if ( $org_out_p28['has'] ) {
+			$funnel_prv['outcomes'] = max( 0, (int) $org_out_p28['n'] - $org_sub_p28 );
+		}
+		$funnel = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::funnel_steps( $funnel_cur, $funnel_prv )
+			: array( 'steps' => array(), 'note' => null );
+
+		// Per-hub mini-funnel: L28/P28 impr+clicks from gsc_svc_daily; organic landing visits; page contacts from lead_events.
+		$land_l28 = array();
+		$land_p28 = array();
+		if ( empty( $ga['organic_landing_l28_error'] ) && ! empty( $ga['organic_landing_l28'] ) && is_array( $ga['organic_landing_l28'] ) ) {
+			foreach ( $ga['organic_landing_l28'] as $lr ) {
+				if ( ! is_array( $lr ) || empty( $lr[0] ) ) {
+					continue;
+				}
+				$pk = SHAMGRCO_Collector::path_key( (string) $lr[0] );
+				$land_l28[ $pk ] = ( isset( $land_l28[ $pk ] ) ? $land_l28[ $pk ] : 0 ) + (int) ( isset( $lr[1] ) ? $lr[1] : 0 );
+			}
+		}
+		if ( empty( $ga['organic_landing_p28_error'] ) && ! empty( $ga['organic_landing_p28'] ) && is_array( $ga['organic_landing_p28'] ) ) {
+			foreach ( $ga['organic_landing_p28'] as $lr ) {
+				if ( ! is_array( $lr ) || empty( $lr[0] ) ) {
+					continue;
+				}
+				$pk = SHAMGRCO_Collector::path_key( (string) $lr[0] );
+				$land_p28[ $pk ] = ( isset( $land_p28[ $pk ] ) ? $land_p28[ $pk ] : 0 ) + (int) ( isset( $lr[1] ) ? $lr[1] : 0 );
+			}
+		}
+		$contact_l28 = array();
+		$contact_p28 = array();
+		$hub_leads_l = self::filter_lead_event_detail( isset( $ga['lead_events_l28'] ) ? $ga['lead_events_l28'] : array(), $out_needles );
+		$hub_leads_p = self::filter_lead_event_detail( isset( $ga['lead_events_p28'] ) ? $ga['lead_events_p28'] : array(), $out_needles );
+		foreach ( $hub_leads_l as $er ) {
+			if ( ! is_array( $er ) || empty( $er[1] ) ) {
+				continue;
+			}
+			$pk = SHAMGRCO_Collector::path_key( (string) $er[1] );
+			$contact_l28[ $pk ] = ( isset( $contact_l28[ $pk ] ) ? $contact_l28[ $pk ] : 0 ) + (int) ( isset( $er[3] ) ? $er[3] : 0 );
+		}
+		foreach ( $hub_leads_p as $er ) {
+			if ( ! is_array( $er ) || empty( $er[1] ) ) {
+				continue;
+			}
+			$pk = SHAMGRCO_Collector::path_key( (string) $er[1] );
+			$contact_p28[ $pk ] = ( isset( $contact_p28[ $pk ] ) ? $contact_p28[ $pk ] : 0 ) + (int) ( isset( $er[3] ) ? $er[3] : 0 );
+		}
+		foreach ( $hubs_out as &$hub_row ) {
+			$path_set = array();
+			foreach ( isset( $hub_row['urls'] ) ? $hub_row['urls'] : array() as $urow ) {
+				if ( ! empty( $urow['page'] ) ) {
+					$path_set[ SHAMGRCO_Collector::path_key( (string) $urow['page'] ) ] = true;
+				}
+			}
+			if ( ! $path_set ) {
+				continue;
+			}
+			$hi = 0;
+			$hc = 0;
+			$hip = 0;
+			$hcp = 0;
+			foreach ( $svc_daily as $sr ) {
+				if ( ! is_array( $sr ) || empty( $sr['page'] ) || empty( $sr['d'] ) ) {
+					continue;
+				}
+				$spk = SHAMGRCO_Collector::path_key( (string) $sr['page'] );
+				if ( empty( $path_set[ $spk ] ) ) {
+					continue;
+				}
+				if ( $sr['d'] >= $L28[0] && $sr['d'] <= $L28[1] ) {
+					$hi += (int) $sr['i'];
+					$hc += (int) $sr['c'];
+				} elseif ( $PR28[0] && $sr['d'] >= $PR28[0] && $sr['d'] <= $PR28[1] ) {
+					$hip += (int) $sr['i'];
+					$hcp += (int) $sr['c'];
+				}
+			}
+			$hs = 0;
+			$hsp = 0;
+			$ho = 0;
+			$hop = 0;
+			foreach ( array_keys( $path_set ) as $spk ) {
+				$hs  += isset( $land_l28[ $spk ] ) ? (int) $land_l28[ $spk ] : 0;
+				$hsp += isset( $land_p28[ $spk ] ) ? (int) $land_p28[ $spk ] : 0;
+				$ho  += isset( $contact_l28[ $spk ] ) ? (int) $contact_l28[ $spk ] : 0;
+				$hop += isset( $contact_p28[ $spk ] ) ? (int) $contact_p28[ $spk ] : 0;
+			}
+			// Page-scoped KPI test exclusions on hub URLs (same engine as sitewide lead cards).
+			if ( $kpi_adj_rows && class_exists( 'SHAMGRCO_Profiles' ) && ( $ho > 0 || $hop > 0 ) ) {
+				$hub_detail_l = array_values(
+					array_filter(
+						$hub_leads_l,
+						static function ( $er ) use ( $path_set ) {
+							if ( ! is_array( $er ) || empty( $er[1] ) ) {
+								return false;
+							}
+							return ! empty( $path_set[ SHAMGRCO_Collector::path_key( (string) $er[1] ) ] );
+						}
+					)
+				);
+				$hub_detail_p = array_values(
+					array_filter(
+						$hub_leads_p,
+						static function ( $er ) use ( $path_set ) {
+							if ( ! is_array( $er ) || empty( $er[1] ) ) {
+								return false;
+							}
+							return ! empty( $path_set[ SHAMGRCO_Collector::path_key( (string) $er[1] ) ] );
+						}
+					)
+				);
+				$map_hub_l = array();
+				$map_hub_p = array();
+				foreach ( $hub_detail_l as $er ) {
+					$n = isset( $er[0] ) ? (string) $er[0] : '';
+					if ( '' === $n ) {
+						continue;
+					}
+					$map_hub_l[ $n ] = ( isset( $map_hub_l[ $n ] ) ? $map_hub_l[ $n ] : 0 ) + (int) ( isset( $er[3] ) ? $er[3] : 0 );
+				}
+				foreach ( $hub_detail_p as $er ) {
+					$n = isset( $er[0] ) ? (string) $er[0] : '';
+					if ( '' === $n ) {
+						continue;
+					}
+					$map_hub_p[ $n ] = ( isset( $map_hub_p[ $n ] ) ? $map_hub_p[ $n ] : 0 ) + (int) ( isset( $er[3] ) ? $er[3] : 0 );
+				}
+				$ho  = max( 0, $ho - (int) SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $L28[0], $L28[1], $kpi_adj_rows, $map_hub_l, $hub_detail_l ) );
+				$hop = max( 0, $hop - (int) SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $PR28[0], $PR28[1], $kpi_adj_rows, $map_hub_p, $hub_detail_p ) );
+			}
+			$h_cur = array(
+				'impressions' => $hi,
+				'clicks'      => $hc,
+				'sessions'    => $land_l28 ? $hs : null,
+				'outcomes'    => $contact_l28 ? $ho : null,
+			);
+			$h_prv = array(
+				'impressions' => $hip,
+				'clicks'      => $hcp,
+				'sessions'    => $land_p28 ? $hsp : null,
+				'outcomes'    => $contact_p28 ? $hop : null,
+			);
+			$hub_row['funnel'] = class_exists( 'SHAMGRCO_Insights' )
+				? SHAMGRCO_Insights::funnel_steps( $h_cur, $h_prv )
+				: array( 'steps' => array(), 'note' => null );
+		}
+		unset( $hub_row );
+
+		$ai_src_rows = array();
+		if ( ! empty( $ga['sources_l28'] ) && is_array( $ga['sources_l28'] ) ) {
+			foreach ( $ga['sources_l28'] as $r ) {
+				$ai_src_rows[] = array(
+					'source'   => isset( $r[0] ) ? $r[0] : '',
+					'medium'   => isset( $r[1] ) ? $r[1] : '',
+					'sessions' => isset( $r[2] ) ? (int) $r[2] : 0,
+				);
+			}
+		} else {
+			foreach ( $src as $srow ) {
+				$ai_src_rows[] = array(
+					'source'   => isset( $srow['src'] ) ? $srow['src'] : '',
+					'medium'   => isset( $srow['med'] ) ? $srow['med'] : '',
+					'sessions' => isset( $srow['s'] ) ? (int) $srow['s'] : 0,
+				);
+			}
+		}
+		$ai_sources = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::filter_ai_sources( $ai_src_rows )
+			: array();
+
+		$peer_sites = array();
+		if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$peer_model = SHAMGRCO_Profiles::read_model();
+			$peer_sites = SHAMGRCO_Profiles::sanitize_peer_sites(
+				( is_array( $peer_model ) && isset( $peer_model['peer_sites'] ) ) ? $peer_model['peer_sites'] : array()
+			);
+		}
+		$serp_rows = self::serp_for_dashboard();
+
+		$tracking_checks = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::tracking_checks(
+				array(
+					'gsc_clicks'            => isset( $funnel_cur['clicks'] ) ? $funnel_cur['clicks'] : null,
+					'ga4_organic_sessions'  => $funnel_cur['sessions'],
+					'outcome_events'        => $funnel_cur['outcomes'],
+					'sessions'              => $funnel_cur['sessions'],
+					'spam_hosts_count'      => is_array( $spam ) ? count( $spam ) : 0,
+					'truncated'              => ! empty( $ga['organic_landing_l28_truncated'] ),
+				)
+			)
+			: array();
+
+		$health = array(
+			array(
+				'key'    => 'visibility',
+				'dir'    => class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::dir( $funnel_cur['clicks'], $funnel_prv['clicks'] ) : 'unknown',
+				'tab'    => 'queries',
+			),
+			array(
+				'key'    => 'indexing',
+				'dir'    => ( is_array( isset( $D['sitemaps'] ) ? $D['sitemaps'] : null ) && $D['sitemaps'] ) ? 'ok' : 'unknown',
+				'tab'    => 'tracking',
+			),
+			array(
+				'key'    => 'tracking',
+				'dir'    => self::health_from_checks( $tracking_checks ),
+				'tab'    => 'tracking',
+			),
+			array(
+				'key'    => 'content',
+				'dir'    => ! empty( $page_trends['decaying'] ) ? 'down' : ( ! empty( $page_trends['rising'] ) ? 'up' : 'flat' ),
+				'tab'    => 'pages',
+			),
+		);
+
 		return array(
 			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
 			'site' => isset( $D['site'] ) ? $D['site'] : SHAMGRCO_Settings::get( 'gsc_site' ), 'ga4_property' => isset( $D['ga4_property'] ) ? $D['ga4_property'] : SHAMGRCO_Settings::get( 'ga4_property' ),
@@ -921,7 +1318,24 @@ class SHAMGRCO_Builder {
 			'verdict' => $verdict, 'verdict_src' => $verdict_src, 'verdict_rules' => $verdict_rules,
 			'weekly' => $weekly, 'monthly' => array_values( $monthly ), 'events' => $EVENTS, 'mix90' => $mix90, 'mix28' => $mix28, 'change' => $change_cmp,
 			'weeks_axis' => $weeks_axis, 'hubs' => $hubs_out, 'striking' => array_slice( $striking, 0, 120 ), 'conversational' => array_slice( $conversational, 0, 40 ),
-			'movers' => array_slice( $movers, 0, 40 ), 'pages' => array_slice( $pages, 0, 200 ), 'channels' => $channels, 'sources' => array_slice( $src, 0, 25 ),
+			'movers' => array_slice( $movers, 0, 40 ),
+			'query_changes' => array(
+				'new'     => array_slice( isset( $query_changes['new'] ) ? $query_changes['new'] : array(), 0, 40 ),
+				'lost'    => array_slice( isset( $query_changes['lost'] ) ? $query_changes['lost'] : array(), 0, 40 ),
+				'gainers' => array_slice( isset( $query_changes['gainers'] ) ? $query_changes['gainers'] : array(), 0, 40 ),
+				'losers'  => array_slice( isset( $query_changes['losers'] ) ? $query_changes['losers'] : array(), 0, 40 ),
+			),
+			'ctr_gaps' => array_slice( $ctr_gaps, 0, 40 ),
+			'decaying_pages' => isset( $page_trends['decaying'] ) ? $page_trends['decaying'] : array(),
+			'rising_pages' => isset( $page_trends['rising'] ) ? $page_trends['rising'] : array(),
+			'cannibalisation' => array_slice( $cannibal, 0, 40 ),
+			'funnel' => $funnel,
+			'health' => $health,
+			'tracking_checks' => $tracking_checks,
+			'ai_sources' => array_slice( $ai_sources, 0, 15 ),
+			'peer_sites' => $peer_sites,
+			'serp' => $serp_rows,
+			'pages' => array_slice( $pages, 0, 200 ), 'channels' => $channels, 'sources' => array_slice( $src, 0, 25 ),
 			'spam' => $spam, 'events_ga' => $events, 'leads_90' => $lead_90, 'landing' => $landing, 'countries' => array_slice( $countries, 0, 15 ),
 			'outcome_events' => array(
 				'leads'     => $outcome_leads,

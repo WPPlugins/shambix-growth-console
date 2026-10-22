@@ -1,5 +1,5 @@
 <?php
-/** Settings: Google OAuth (site-wide) + schedule, Growth Cloud AI, optional DataForSEO Trends. */
+/** Settings: Google OAuth (site-wide) + schedule, Growth Cloud AI, optional DataForSEO Trends/SERP. */
 defined( 'ABSPATH' ) || exit;
 
 class SHAMGRCO_Settings {
@@ -126,7 +126,7 @@ class SHAMGRCO_Settings {
 				'context'           => '',
 				'owner_constraints' => '',
 				'hubs_json'         => '{}',
-				'modifiers_json'    => '{"en":[""],"it":[""]}',
+				'modifiers_json'    => '{}',
 				'audit_pages'       => '/',
 				'regex_brand'       => '',
 				'regex_hobby'       => '',
@@ -409,7 +409,7 @@ class SHAMGRCO_Settings {
 
 	/** Site-model keys that live in profile model.json after migrate (never persist in shamgrco_settings). */
 	public static function model_setting_keys() {
-		return array( 'hubs_json', 'modifiers_json', 'audit_pages', 'regex_brand', 'regex_hobby', 'regex_buyer', 'regex_geo', 'milestones', 'changelog', 'change_date', 'context', 'owner_constraints', 'site_kind', 'catalog_mode' );
+		return array( 'hubs_json', 'modifiers_json', 'peer_sites_text', 'audit_pages', 'regex_brand', 'regex_hobby', 'regex_buyer', 'regex_geo', 'milestones', 'changelog', 'change_date', 'context', 'owner_constraints', 'site_kind', 'catalog_mode' );
 	}
 
 	/**
@@ -1280,7 +1280,7 @@ class SHAMGRCO_Settings {
 			$h = shamgrco_default_hubs();
 		}
 		foreach ( $h as $k => &$v ) {
-			$v = array_merge( array( 'label' => $k, 'en' => array(), 'it' => array(), 'legacy' => array() ), (array) $v );
+			$v = array_merge( array( 'label' => $k, 'legacy' => array() ), (array) $v );
 		}
 		unset( $v );
 		// json_decode is not sanitization.
@@ -1293,7 +1293,8 @@ class SHAMGRCO_Settings {
 			return class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::sanitize_modifiers( $m ) : $m;
 		}
 		if ( class_exists( 'SHAMGRCO_Profiles' ) && (int) get_option( SHAMGRCO_Profiles::SCHEMA_OPT, 0 ) >= 2 ) {
-			return array( 'en' => array( '' ), 'it' => array( '' ) );
+			$primary = SHAMGRCO_Profiles::default_primary_lang();
+			return array( $primary => array( '' ) );
 		}
 		return shamgrco_default_modifiers();
 	}
@@ -2558,12 +2559,12 @@ class SHAMGRCO_Settings {
 					<?php endif; ?>
 				</table>
 
-				<h2 class="title" id="sgc-trends"><?php echo esc_html__( 'Google Trends (optional)', 'shambix-growth-console' ); ?></h2>
+				<h2 class="title" id="sgc-trends"><?php echo esc_html__( 'Google Trends & SERP (optional)', 'shambix-growth-console' ); ?></h2>
 				<p><?php
 				echo wp_kses(
 					sprintf(
 						/* translators: %s: DataForSEO signup URL */
-						__( 'Not required. Opportunity scores already use autocomplete + Search Console. Add <a href="%s" target="_blank" rel="noopener">DataForSEO</a> credentials only if you want a <em>Trend idx</em> column, billed on your DataForSEO account, not Growth Cloud credits.', 'shambix-growth-console' ),
+						__( 'Not required. Opportunity scores already use autocomplete + Search Console. Add <a href="%s" target="_blank" rel="noopener">DataForSEO</a> credentials only if you want a <em>Trend idx</em> column and/or a weekly SERP panel (who Google showed for a few of your searches), billed on your DataForSEO account, not Growth Cloud credits.', 'shambix-growth-console' ),
 						esc_url( self::dataforseo_plan_url() )
 					),
 					array(
@@ -2583,7 +2584,7 @@ class SHAMGRCO_Settings {
 					<tr><th scope="row"><label for="sgc-dfs-pass"><?php echo esc_html__( 'DataForSEO password', 'shambix-growth-console' ); ?></label></th><td>
 						<input type="password" id="sgc-dfs-pass" name="<?php echo esc_attr( $field( 'dfs_password' ) ); ?>" class="regular-text" autocomplete="new-password" placeholder="<?php echo esc_attr( self::unwrap( $s['dfs_password'] ) ? __( 'Saved, leave blank to keep', 'shambix-growth-console' ) : __( 'API password', 'shambix-growth-console' ) ); ?>">
 						<?php if ( self::unwrap( $s['dfs_password'] ) ) : ?><label><input type="checkbox" name="<?php echo esc_attr( $field( 'dfs_password_clear' ) ); ?>" value="1"> <?php echo esc_html__( 'remove', 'shambix-growth-console' ); ?></label><?php endif; ?>
-						<p class="description"><?php echo esc_html__( 'From the DataForSEO dashboard (API access). Stored encrypted. On Refresh, up to 60 keywords missing Trends are enriched when both fields are set.', 'shambix-growth-console' ); ?></p>
+						<p class="description"><?php echo esc_html__( 'From the DataForSEO dashboard (API access). Stored encrypted. On Refresh: up to 60 keywords missing Trends, plus a weekly SERP snapshot (up to 10 queries) when both fields are set.', 'shambix-growth-console' ); ?></p>
 					</td></tr>
 				</table>
 

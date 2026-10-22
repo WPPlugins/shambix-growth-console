@@ -85,20 +85,13 @@ h3{font:600 14px/1.3 var(--f-body);margin:0;color:var(--ink)}
 .p-neutral{color:var(--ink-2);background:var(--surface-2)}
 .chip{display:inline-block;font:500 11.5px/1.2 var(--f-mono);padding:3px 7px;border-radius:5px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
 .chip.buyer{background:var(--good-bg);color:var(--good)}.chip.hobby{background:var(--warn-bg);color:var(--warn)}.chip.brand{background:var(--info-bg);color:var(--info)}
-.chip.area-content{background:#dff5ef;color:#1a6b54}
-.chip.area-technical{background:#e4e9f2;color:#3a4a66}
-.chip.area-conversion{background:#fde8df;color:#9a4a2e}
-.chip.area-tracking{background:#fdf0d8;color:#8a5a12}
-.chip.area-off-site{background:#e3eefc;color:#2a5a8f}
-.chip.area-local{background:#e8f3dc;color:#3d6a28}
-.chip.area-other{background:#eceaef;color:#5a5560}
-:root[data-theme="dark"] .chip.area-content,:root:not([data-theme="light"]) .chip.area-content{background:#15352c;color:#7dceb0}
-:root[data-theme="dark"] .chip.area-technical,:root:not([data-theme="light"]) .chip.area-technical{background:#222833;color:#a8b6d0}
-:root[data-theme="dark"] .chip.area-conversion,:root:not([data-theme="light"]) .chip.area-conversion{background:#3a221a;color:#e0a58c}
-:root[data-theme="dark"] .chip.area-tracking,:root:not([data-theme="light"]) .chip.area-tracking{background:#352814;color:#e0b86a}
-:root[data-theme="dark"] .chip.area-off-site,:root:not([data-theme="light"]) .chip.area-off-site{background:#1a2838;color:#8eb6e0}
-:root[data-theme="dark"] .chip.area-local,:root:not([data-theme="light"]) .chip.area-local{background:#24331a;color:#a3c97a}
-:root[data-theme="dark"] .chip.area-other,:root:not([data-theme="light"]) .chip.area-other{background:#2a2830;color:#b0aab8}
+.chip.area-content{background:var(--good-bg);color:var(--good)}
+.chip.area-technical{background:var(--info-bg);color:var(--info)}
+.chip.area-conversion{background:var(--warn-bg);color:var(--warn)}
+.chip.area-tracking{background:var(--warn-bg);color:var(--warn)}
+.chip.area-off-site{background:var(--info-bg);color:var(--info)}
+.chip.area-local{background:var(--good-bg);color:var(--good)}
+.chip.area-other{background:var(--surface-2);color:var(--ink-2)}
 .chip.chip-page{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding-right:5px}
 .chip-page .chip-path{overflow:hidden;text-overflow:ellipsis}
 .chip-icos{display:inline-flex;gap:3px;flex:none;margin-left:2px;padding-left:6px;border-left:1px solid var(--line)}
@@ -255,3 +248,24 @@ h3 .help-i,h2 .help-i{margin-left:8px}
 .exp-row .delim-lbl{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
 .exp-row select{border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:0 8px;font:13px var(--f-body)}
 .chip.you{background:var(--good-bg);color:var(--good);border-color:transparent}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.funnel-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.funnel-step{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.funnel-step .l{font:600 12px var(--f-body);color:var(--ink-3);margin-bottom:4px}
+.funnel-step .v{font:700 22px/1.1 var(--f-display);color:var(--ink)}
+.health-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.health-light{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 12.5px var(--f-body);cursor:pointer}
+.health-light.up,.health-light.ok{border-color:var(--good);color:var(--good)}
+.health-light.down,.health-light.bad{border-color:var(--bad);color:var(--bad)}
+.health-light.warn{border-color:var(--warn);color:var(--warn)}
+.health-light.flat,.health-light.unknown{color:var(--ink-3)}
+.hubcard .funnel{margin:10px 0 12px;padding:0;border:0;background:transparent;box-shadow:none}
+.hubcard .funnel h3{font-size:13px;margin:0 0 4px}
+.hubcard .funnel-steps{gap:6px}
+.hubcard .funnel-step{padding:8px 10px}
+.hubcard .funnel-step .v{font-size:16px}
+@media(max-width:640px){.funnel-steps{grid-template-columns:1fr}}
+.peer-list{list-style:none;margin:10px 0 0;padding:0}
+.peer-list li{padding:4px 0;font:500 13.5px var(--f-body)}
+.panel.serp .tbl{margin-top:10px;width:100%}
+@media print{.funnel,.health,.peers,.serp{break-inside:avoid}}

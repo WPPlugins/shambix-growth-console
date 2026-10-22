@@ -788,36 +788,25 @@ class SHAMGRCO_Wizard {
 	}
 
 	/**
-	 * Map model hub side (schema buckets en|it) to the real language code for labels / autocomplete.
-	 * Schema only has en/it keys; en = primary bucket when the site is not bilingual English+Italian.
+	 * Map a hub path-side key to the real language code for labels / autocomplete.
+	 * SCHEMA 3: side keys are already real ISO codes; keep a light dual-read for old en/it buckets.
 	 *
-	 * @param string $side en|it
+	 * @param string $side Two-letter hub path side (or historical en|it).
 	 * @return string 2-letter code
 	 */
 	public static function hub_side_lang_code( $side ) {
-		$side    = ( 'it' === $side ) ? 'it' : 'en';
-		$primary = self::primary_lang_code();
-		$codes   = self::active_lang_codes();
-		$multi   = count( $codes ) > 1;
-		if ( 'it' === $side ) {
-			if ( in_array( 'it', $codes, true ) ) {
-				return 'it';
-			}
-			return $primary;
+		$side = strtolower( preg_replace( '/[^a-z]/', '', (string) $side ) );
+		if ( 2 === strlen( $side ) ) {
+			return $side;
 		}
-		// en side = primary bucket (English when available; else site primary).
-		if ( $multi && in_array( 'en', $codes, true ) ) {
-			return 'en';
-		}
-		// Monolingual (or multi without English): en[] holds the primary language content.
-		return $primary;
+		return self::primary_lang_code();
 	}
 
 	/**
 	 * Detect language for a URL path (prefix, then hub side, then site primary).
 	 *
 	 * @param string      $path Path or URL.
-	 * @param string|null $hub_side Optional en|it from model.
+	 * @param string|null $hub_side Optional hub language key from model (any site locale).
 	 * @return string 2-letter code
 	 */
 	public static function path_lang_code( $path, $hub_side = null ) {
@@ -881,20 +870,41 @@ class SHAMGRCO_Wizard {
 				}
 			}
 		}
-		$multi = ( ! empty( $flags['wpml'] ) || ! empty( $flags['polylang'] ) ) && count( $codes ) > 1;
-		$side  = ( 'it' === $primary ) ? 'it' : 'en';
+		$plugin_multi = ( ! empty( $flags['wpml'] ) || ! empty( $flags['polylang'] ) ) && count( $codes ) > 1;
+		$secondary_evidence = false;
+		if ( $plugin_multi ) {
+			foreach ( $codes as $code ) {
+				if ( $code === $primary ) {
+					continue;
+				}
+				$pref = '/' . $code . '/';
+				if ( isset( $prefixes[ $pref ] ) ) {
+					$secondary_evidence = true;
+					break;
+				}
+				// Also accept longer locale prefixes like /de-de/.
+				foreach ( array_keys( $prefixes ) as $p ) {
+					if ( 0 === strpos( $p, '/' . $code ) ) {
+						$secondary_evidence = true;
+						break 2;
+					}
+				}
+			}
+		}
+		$multi = $plugin_multi && $secondary_evidence;
+		$hub_codes = $multi ? array_values( $codes ) : array( $primary );
 		if ( $multi ) {
-			$hint = 'WPML/Polylang languages in use: ' . implode( ', ', $codes ) . ' (primary=' . $primary . '). '
-				. 'Hub schema buckets are still en[] / it[]: put English on en, Italian on it; for other languages put primary-language paths on the '
-				. $side . '[] side (named en/it historically) and keep URL prefixes (/de/, /fr/, …) so the dashboard can label them. Leave unused sides empty. Do not invent languages.';
+			$hint = 'Languages in use: ' . implode( ', ', $hub_codes ) . ' (primary=' . $primary . '). '
+				. 'Put paths on matching hub keys (e.g. de[], it[]), with page_{code} and seeds_{code} for each language that has content. '
+				. 'legacy[] is for old/redirect URLs only. Do not invent languages.';
 		} else {
 			$hint = 'Monolingual site (primary=' . $primary . '). Do not invent a second language. '
-				. 'Put all paths and seeds on the ' . $side . ' hub side (seeds_' . $side . '); leave the other side empty. '
-				. 'Do not assume English: en[] is only the schema bucket name when primary is not Italian.';
+				. 'Put all paths and seeds on ' . $primary . '[] / seeds_' . $primary . ' / page_' . $primary . '. '
+				. 'Leave other language sides empty. legacy[] is for redirects only.';
 		}
 		return array(
 			'primary'      => $primary,
-			'codes'        => $codes,
+			'codes'        => $hub_codes,
 			'url_prefixes' => array_keys( $prefixes ),
 			'multilingual' => $multi,
 			'hint'         => $hint,
@@ -1015,7 +1025,7 @@ class SHAMGRCO_Wizard {
 		if ( ! empty( $woo['active'] ) ) {
 			$woo = self::enrich_woo_catalog_mode( $woo );
 			$cap_note = ! empty( $woo['cats_truncated'] ) ? ' Note: cats list soft-capped (roots kept first, then highest-count children); prefer root hubs.' : '';
-			$hub_recipe = ' Money hubs = top-level (is_root / parent=0) category archives from cats[] (id/slug/name/parent/parent_slug/path/count/is_root; junk Uncategorized omitted). Nest child category paths under the parent hub en/it/legacy arrays. Do NOT promote tech/feature/finish/series leaf subcategories to peer money hubs (they belong under their parent). Do not hub every leaf, PDPs, attributes, or dump the catalog.';
+			$hub_recipe = ' Money hubs = top-level (is_root / parent=0) category archives from cats[] (id/slug/name/parent/parent_slug/path/count/is_root; junk Uncategorized omitted). Nest child category paths under the parent hub language-code arrays (and legacy for redirects). Do NOT promote tech/feature/finish/series leaf subcategories to peer money hubs (they belong under their parent). Do not hub every leaf, PDPs, attributes, or dump the catalog.';
 			if ( ! empty( $woo['catalog_mode'] ) ) {
 				$sig = ! empty( $woo['catalog_signals'] ) && is_array( $woo['catalog_signals'] )
 					? implode( ',', $woo['catalog_signals'] )

@@ -319,6 +319,10 @@ class SHAMGRCO_Profiles_Admin {
 						<textarea id="sgc-owner-constraints" name="owner_constraints" rows="4" class="large-text" placeholder="<?php echo esc_attr__( 'e.g. Do not change page titles. English stays global (no city stuffing). Contact is email-first.', 'shambix-growth-console' ); ?>"><?php echo esc_textarea( isset( $fields['owner_constraints'] ) ? $fields['owner_constraints'] : '' ); ?></textarea>
 						<p class="description"><?php esc_html_e( 'Standing rules the AI must follow on every Advice run (in addition to Ignore reasons on the Action plan). One rule per line is fine. Does not require AI Recheck.', 'shambix-growth-console' ); ?></p>
 					</td></tr>
+					<tr><th scope="row"><label for="sgc-peer-sites"><?php esc_html_e( 'Sites like yours', 'shambix-growth-console' ); ?></label></th><td>
+						<textarea id="sgc-peer-sites" name="peer_sites_text" rows="4" class="large-text" placeholder="<?php echo esc_attr__( 'example-agency.com | Similar service firm in our market', 'shambix-growth-console' ); ?>"><?php echo esc_textarea( isset( $fields['peer_sites_text'] ) ? $fields['peer_sites_text'] : '' ); ?></textarea>
+						<p class="description"><?php esc_html_e( 'Optional context only (0-10). One domain per line; add " | why" after the host if useful. Prefer empty if nothing fits. No ranks. Safe to edit; no AI Recheck.', 'shambix-growth-console' ); ?></p>
+					</td></tr>
 					<tr><th scope="row"><label for="sgc-site-kind"><?php esc_html_e( 'Site kind', 'shambix-growth-console' ); ?></label></th><td>
 						<?php $sk = isset( $fields['site_kind'] ) ? $fields['site_kind'] : 'services'; ?>
 						<select id="sgc-site-kind" name="site_kind">
@@ -366,7 +370,7 @@ class SHAMGRCO_Profiles_Admin {
 						<textarea name="modifiers_json" rows="4" class="large-text code" spellcheck="false"><?php echo esc_textarea( $fields['modifiers_json'] ); ?></textarea>
 						<p class="description"><?php
 						echo wp_kses(
-							__( 'Extra words Refresh appends to every hub seed when building keyword ideas (services: <code> cost</code>; shop: <code> buy</code>; catalog: <code> quote</code>). More modifiers = more keywords and a slower Refresh. Valid JSON, e.g. <code>{"en":[" cost"],"it":[" costo"]}</code>.', 'shambix-growth-console' ),
+							__( 'Extra words Refresh appends to every hub seed when building keyword ideas (services: <code> cost</code>; shop: <code> buy</code>; catalog: <code> quote</code>). More modifiers = more keywords and a slower Refresh. Valid JSON keyed by language codes in use, e.g. <code>{"en":[" cost"],"it":[" costo"]}</code> or monolingual <code>{"de":[" kosten"]}</code>.', 'shambix-growth-console' ),
 							array( 'code' => array() )
 						);
 						?></p>
