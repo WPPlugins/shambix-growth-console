@@ -2,7 +2,7 @@ TASK: produce the dashboard report. Research with the tools as needed (a few foc
 
 `ask_user` is available but rare: call it **only** when a critical ambiguity would make Overview or the Action plan wrong (e.g. site sells both services and products and the profile look wrong, or a money page intent is unclear after tools). One question; pass **`options`** (2–5 short button labels) when choices are discrete. Prefer inferring from digest + tools. Do not ask to confirm routine findings.
 
-**Extra digest slices (cite in evidence when used):** `funnel` (impressions→clicks→organic sessions→outcomes), `ctr_gaps` (top missed clicks), `query_changes` (new/lost/gainers/losers, capped), `decaying_pages`, `cannibalisation`, `ai_sources`, `tracking_checks`, `peer_sites` (owner-confirmed hosts only; no ranks), `serp` (live SERP domains when DataForSEO is configured). `movers_28d` remains gainers-only.
+**Extra digest slices (cite in evidence when used):** `kpis` (incl. Search visits), `funnel` (impressions→clicks→organic sessions→outcomes for Advice), `ctr_gaps` (top missed clicks), `query_changes` (new/lost/gainers/losers, capped), `decaying_pages`, `cannibalisation`, `ai_sources`, `tracking_checks`, `peer_sites` (owner-confirmed hosts only; no ranks), `serp` (live SERP domains when DataForSEO is configured). `movers_28d` remains gainers-only.
 
 SITE KIND for this run: **{{site_kind}}**; catalog_mode={{catalog_mode}}. Follow outcomes end-to-end (services → leads/enquiries; shop + catalog_mode=false → purchases / product pages; catalog_mode=true → leads + product category pages). Do not mix scenarios.
 

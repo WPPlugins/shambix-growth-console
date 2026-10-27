@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.17
+Stable tag: 1.5.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,8 +150,11 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 
 == Changelog ==
 
+= 1.5.17 =
+* Overview: dropped the Search path strip and Site health lights (they repeated At a glance). Search visits is now its own At a glance card; outcome card stays leads vs purchases by site kind. Hub cards keep a short search-visits + on-page contacts/purchases row only.
+
 = 1.5.16 =
-* Overview: search path funnel, site health lights, devices/sitemaps surfaces, Done impact chips, and optional Sites like yours (Profiles soft list, no ranks).
+* Overview: devices/sitemaps surfaces, Done impact chips, and optional Sites like yours (Profiles soft list, no ranks).
 * Search queries: honest movers (gainers/losers/new/lost), CTR gaps, and optional SERP panel when DataForSEO is configured (weekly cache, independent of keyword freshness).
 * Profiles: real hub languages (SCHEMA 3), Sites like yours soft field; DataForSEO External services cover Trends and SERP.
 

@@ -137,12 +137,14 @@ function kpiLabel(k){
     kpi_buyer_shop: "helpKpiBuyerTitle",
     kpi_svc: "helpKpiSvcTitle",
     kpi_svc_shop: "helpKpiSvcShopTitle",
+    kpi_sessions: "helpKpiSessionsTitle",
     kpi_leads: "helpKpiLeadsTitle",
     kpi_leads_shop: "helpKpiLeadsShopTitle",
   };
   const byId = {
     clicks: "helpKpiClicksTitle",
     impr: "helpKpiImprTitle",
+    sessions: "helpKpiSessionsTitle",
     buyer: "helpKpiBuyerTitle",
     svc: (typeof isProductSite === "function" && isProductSite()) ? "helpKpiSvcShopTitle" : "helpKpiSvcTitle",
     leads: (typeof isPurchaseSite === "function" && isPurchaseSite()) ? "helpKpiLeadsShopTitle" : "helpKpiLeadsTitle",
@@ -383,6 +385,10 @@ const HELP = {
     [t("helpKeyWhatItShows"), t("helpKpiImprShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiImprWhy")],
   ]},
+  kpi_sessions: {title: t("helpKpiSessionsTitle"), sub: t("helpKpiSessionsSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiSessionsShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiSessionsWhy")],
+  ]},
   kpi_buyer: {title: t("helpKpiBuyerTitle"), sub: t("helpKpiBuyerSubService"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiBuyerShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiBuyerWhyService")],
@@ -506,19 +512,20 @@ function isCatalogMode(){ return !!DATA.catalog_mode; }
 function isPurchaseSite(){ return DATA.site_kind === "shop" && !isCatalogMode(); }
 /** Product-category money chrome (shop or catalog). */
 function isProductSite(){ return DATA.site_kind === "shop" || isCatalogMode(); }
-/** Shared organic funnel markup (Overview + hub mini-funnel). */
+/** Hub mini-funnel: search visits + page outcomes only (impr/clicks already on the hub card). */
 function funnelHTML(funnel, opts){
   opts = opts || {};
   const f = funnel || {};
-  const steps = Array.isArray(f.steps) ? f.steps : [];
-  if (!steps.length) {
-    return `<div class="panel funnel"><h3>${t("funnelTitle")}</h3><p class="note">${t("funnelRefreshHint")}</p></div>`;
+  let steps = Array.isArray(f.steps) ? f.steps : [];
+  if (opts.onlyKeys && opts.onlyKeys.length) {
+    const allow = {};
+    opts.onlyKeys.forEach(k => { allow[k] = 1; });
+    steps = steps.filter(s => s && allow[s.key]);
   }
+  if (!steps.length) return "";
   const labels = {
-    impressions: t("funnelStepImpressions"),
-    clicks: t("funnelStepClicks"),
     sessions: t("funnelStepSessions"),
-    outcomes: opts.outcomeLabel || t("funnelStepOutcomes"),
+    outcomes: opts.outcomeLabel || t("funnelStepContactsOnPage"),
   };
   const rows = steps.map(s => {
     const dir = s.dir || "unknown";
@@ -527,26 +534,9 @@ function funnelHTML(funnel, opts){
       : '<span class="delta flat">&nbsp;</span>';
     return `<div class="funnel-step" data-key="${esc(s.key)}" data-dir="${esc(dir)}"><div class="l">${esc(labels[s.key] || s.key)}</div><div class="v">${fmt(s.value)}</div>${dlt}</div>`;
   }).join("");
-  const note = f.note === "no_outcomes" ? `<p class="note">${t("funnelNoOutcomes")}</p>` : "";
-  const lede = opts.hideLede ? "" : `<p class="lede">${t("funnelLede")}</p>`;
-  return `<div class="panel funnel"><h3>${t("funnelTitle")}</h3>${lede}<div class="funnel-steps">${rows}</div>${note}</div>`;
-}
-
-function healthHTML(health){
-  const items = Array.isArray(health) ? health : [];
-  if (!items.length) return "";
-  const labels = {
-    visibility: t("healthVisibility"),
-    indexing: t("healthIndexing"),
-    tracking: t("healthTracking"),
-    content: t("healthContent"),
-  };
-  const lights = items.map(h => {
-    const dir = h.dir || "unknown";
-    const tab = h.tab ? `data-tab="${esc(h.tab)}"` : "";
-    return `<button type="button" class="health-light ${esc(dir)}" ${tab}><span class="sr-only">${esc(labels[h.key] || h.key)} ${esc(dir)}</span><b>${esc(labels[h.key] || h.key)}</b></button>`;
-  }).join("");
-  return `<div class="panel health"><h3>${t("healthTitle")}</h3><div class="health-strip">${lights}</div></div>`;
+  const noOut = opts.noOutcomesNote || (typeof isPurchaseSite === "function" && isPurchaseSite() ? t("funnelNoPurchases") : t("funnelNoContacts"));
+  const note = f.note === "no_outcomes" ? `<p class="note">${esc(noOut)}</p>` : "";
+  return `<div class="funnel"><h3>${esc(opts.title || t("funnelHubTitle"))}</h3><div class="funnel-steps">${rows}</div>${note}</div>`;
 }
 
 /** Owner-confirmed peer hosts (Overview). Hidden when empty. */
@@ -1388,8 +1378,9 @@ R.overview = el => {
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
   <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
-  ${funnelHTML(DATA.funnel)}
-  ${healthHTML(DATA.health)}
+  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${isPurchaseSite() ? t("overviewQueryMixNoteShop") : t("overviewQueryMixNoteService")}</p>
+    <div class="split" style="margin:12px 0" role="img" aria-label="${t("ariaQueryMix")}">${MIX.map(([k, l, c]) => `<span title="${l}: ${fmt(mix[k]?.i || 0)}" style="width:${(mix[k]?.i || 0) / mt * 100}%;background:var(${c})"></span>`).join("")}</div>
+    <div class="legend">${MIX.map(([k, l, c]) => `<span><i style="background:var(${c})"></i>${l} <b>${fmt((mix[k]?.i || 0) / mt * 100, 1)}%</b> <span class="note">(${fmt(mix[k]?.c || 0)} ${t("legendClicks")})</span></span>`).join("")}</div></div>
   ${peersHTML(DATA.peer_sites)}
   ${"" /* Since baseline UI omitted: same absolutes as At a glance. DATA.baseline / kpi_baseline still filled for a later redesign. cachebust 1.5.15. */}
   <div class="panel situation">
@@ -1403,9 +1394,6 @@ R.overview = el => {
     <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyImpressions")}</h3><p class="note">${t("overviewWeeklyImprNote", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div></div><div class="chart"><canvas id="cImpr" role="img" aria-label="${t("ariaWeeklyImprChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
     <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyClicks")}</h3><p class="note">${t("overviewWeeklyClicksNote")}</p></div></div><div class="chart"><canvas id="cClk" role="img" aria-label="${t("ariaWeeklyClicksChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   </div>
-  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${isPurchaseSite() ? t("overviewQueryMixNoteShop") : t("overviewQueryMixNoteService")}</p>
-    <div class="split" style="margin:12px 0" role="img" aria-label="${t("ariaQueryMix")}">${MIX.map(([k, l, c]) => `<span title="${l}: ${fmt(mix[k]?.i || 0)}" style="width:${(mix[k]?.i || 0) / mt * 100}%;background:var(${c})"></span>`).join("")}</div>
-    <div class="legend">${MIX.map(([k, l, c]) => `<span><i style="background:var(${c})"></i>${l} <b>${fmt((mix[k]?.i || 0) / mt * 100, 1)}%</b> <span class="note">(${fmt(mix[k]?.c || 0)} ${t("legendClicks")})</span></span>`).join("")}</div></div>
   <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : t("overviewChangeNoteService", {date: ch.change})}</p>
     <div class="stat-inline" style="margin-top:12px"><div><b>${ch.pre}</b><span>${t("overviewPerDayBefore")}</span></div><div><b>${ch.post}</b><span>${t("overviewPerDayAfter")}</span></div><div><b>${ch.post_days}</b><span>${t("overviewDaysOfData")}</span></div></div>
     <p class="note" style="margin-top:10px"><b>${t("overviewShipped")}</b> <span class="note">${t("overviewShippedFrom")}</span>:</p>
@@ -1431,13 +1419,6 @@ R.overview = el => {
   lineChart($("#cImpr"), labels, w.map(x => x.i), "--s1", {milestones: ms, weekTips});
   lineChart($("#cClk"), labels, w.map(x => x.c), "--s1", {milestones: ms, weekTips});
   HELP.peers = { title: t("helpPeersTitle"), sub: "", rows: [[t("helpKeyWhatThisTableIs"), t("helpPeersBody")]] };
-  el.querySelectorAll(".health-light[data-tab]").forEach(btn => {
-    btn.onclick = () => {
-      const tab = btn.getAttribute("data-tab");
-      const nav = document.querySelector(`.tabs button[data-id="${tab}"]`);
-      if (nav) nav.click();
-    };
-  });
   wireHelp(el);
 };
 
@@ -1623,7 +1604,10 @@ R.hubs = el => {
   <div class="grid g2">${hubs.map(h => { const nbShare = h.i + h.legacy_i ? Math.round(h.nonbrand_i / (h.brand_i + h.nonbrand_i || 1) * 100) : 0;
     return `<div class="panel hubcard"><div class="hubhead"><h3 style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:2px;background:var(${HUBC[h.key]});display:inline-block"></i>${esc(h.label)}${helpBtn("hub_card")}</h3>
       <div class="stat-inline"><div><b>${fmt(h.i + h.legacy_i)}</b><span>${t("hubsStatImpr90d")}</span></div><div><b>${fmt(h.c)}</b><span>${t("legendClicks")}</span></div><div><b class="${nbShare < 30 ? "down" : "up"}">${fmt(nbShare)}%</b><span>${t("hubsStatNonBrand")}</span></div></div></div>
-      ${funnelHTML(h.funnel, { hideLede: true, outcomeLabel: isPurchaseSite() ? t("funnelStepPurchasesOnPage") : t("funnelStepContactsOnPage") })}
+      ${funnelHTML(h.funnel, {
+        onlyKeys: ["sessions", "outcomes"],
+        outcomeLabel: isPurchaseSite() ? t("funnelStepPurchasesOnPage") : t("funnelStepContactsOnPage"),
+      })}
       <div class="urls">${hubUrlsHtml(h.urls)}</div>
       <div><p class="note" style="margin:0 0 4px">${t("hubsTopQueriesLabel")} ${helpBtn("hub_queries")}</p>${h.nonbrand.length ? `<div class="hub-nb" data-hub="${esc(h.key)}"></div>` : `<p class="empty">${t("emptyNoNonBrandQueries")}</p>`}</div>
     </div>`; }).join("")}</div>`;

@@ -14,6 +14,23 @@ class SHAMGRCO_Builder {
 		return ( new DateTimeImmutable( $ds ) )->format( 'o-\WW' );
 	}
 
+	/**
+	 * Normalize GA4 isoYearIsoWeek (202438 / 2024W38) to Builder week key (2024-W38).
+	 *
+	 * @param mixed $raw
+	 * @return string Empty when unrecognised.
+	 */
+	private static function ga4_week_key( $raw ) {
+		$s = strtoupper( preg_replace( '/\s+/', '', (string) $raw ) );
+		if ( preg_match( '/^(\d{4})-?W(\d{1,2})$/', $s, $m ) ) {
+			return $m[1] . '-W' . str_pad( $m[2], 2, '0', STR_PAD_LEFT );
+		}
+		if ( preg_match( '/^(\d{4})(\d{2})$/', $s, $m ) ) {
+			return $m[1] . '-W' . $m[2];
+		}
+		return '';
+	}
+
 	/** Monday (Y-m-d) of the ISO week that contains $ds. */
 	private static function iso_week_monday( $ds ) {
 		$d   = new DateTimeImmutable( (string) $ds );
@@ -60,29 +77,6 @@ class SHAMGRCO_Builder {
 			);
 		}
 		return $out;
-	}
-
-	/**
-	 * Collapse tracking_checks severities into a health light code.
-	 *
-	 * @param array $checks
-	 * @return string ok|warn|bad|unknown
-	 */
-	private static function health_from_checks( $checks ) {
-		if ( ! is_array( $checks ) || ! $checks ) {
-			return 'unknown';
-		}
-		$worst = 'ok';
-		foreach ( $checks as $c ) {
-			$sev = isset( $c['severity'] ) ? (string) $c['severity'] : '';
-			if ( 'bad' === $sev ) {
-				return 'bad';
-			}
-			if ( 'warn' === $sev ) {
-				$worst = 'warn';
-			}
-		}
-		return $worst;
 	}
 
 	public function qclass( $q ) {
@@ -801,9 +795,26 @@ class SHAMGRCO_Builder {
 				$buyer_spark[] = (int) round( ( isset( $wr['i'] ) ? (float) $wr['i'] : 0.0 ) * $share );
 			}
 		}
-		$svc_label      = $is_shop ? 'Product page impressions' : 'Service page impressions';
-		$out_label      = $is_purchase ? 'Purchases' : 'Tracked leads';
-		// Fixed 5 slots; product chrome vs purchase KPIs can diverge (Woo catalog mode).
+		// Organic search visits (GA4) for At a glance; unique vs GSC clicks/impr.
+		$org_sess_l28 = null;
+		$org_sess_p28 = null;
+		if ( empty( $ga['organic_channel_l28_error'] ) && ! empty( $ga['organic_channel_l28'] ) && is_array( $ga['organic_channel_l28'] ) ) {
+			$sess = 0;
+			foreach ( $ga['organic_channel_l28'] as $row ) {
+				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
+			}
+			$org_sess_l28 = $sess;
+		}
+		if ( empty( $ga['organic_channel_p28_error'] ) && ! empty( $ga['organic_channel_p28'] ) && is_array( $ga['organic_channel_p28'] ) ) {
+			$sess = 0;
+			foreach ( $ga['organic_channel_p28'] as $row ) {
+				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
+			}
+			$org_sess_p28 = $sess;
+		}
+		$svc_label = $is_shop ? 'Product page impressions' : 'Service page impressions';
+		$out_label = $is_purchase ? 'Purchases' : 'Tracked leads';
+		// Product chrome vs purchase KPIs can diverge (Woo catalog mode).
 		$kpi_buyer = array( 'id' => 'buyer', 'label' => 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $is_purchase ? 'kpi_buyer_shop' : 'kpi_buyer' );
 		if ( count( $buyer_spark ) >= 2 ) {
 			$kpi_buyer['spark'] = $buyer_spark;
@@ -823,9 +834,45 @@ class SHAMGRCO_Builder {
 		if ( $sub_card > 0 ) {
 			$kpi_leads_card['adj'] = (int) $sub_card;
 		}
-		$kpis           = array(
+		$kpi_sessions = array(
+			'id'    => 'sessions',
+			'label' => 'Search visits',
+			'v'     => $org_sess_l28,
+			'prev'  => $org_sess_p28,
+			'help'  => 'kpi_sessions',
+		);
+		$sess_wk = array();
+		if ( empty( $ga['weekly_org_error'] ) && ! empty( $ga['weekly_org'] ) && is_array( $ga['weekly_org'] ) ) {
+			foreach ( $ga['weekly_org'] as $row ) {
+				if ( ! is_array( $row ) || empty( $row[0] ) ) {
+					continue;
+				}
+				$wk = self::ga4_week_key( $row[0] );
+				if ( '' === $wk ) {
+					continue;
+				}
+				$sess_wk[ $wk ] = ( isset( $sess_wk[ $wk ] ) ? $sess_wk[ $wk ] : 0 ) + (int) ( isset( $row[1] ) ? $row[1] : 0 );
+			}
+		}
+		$sessions_spark = array();
+		if ( $week_keys && $sess_wk ) {
+			foreach ( $week_keys as $wk ) {
+				$sessions_spark[] = isset( $sess_wk[ $wk ] ) ? (int) $sess_wk[ $wk ] : 0;
+			}
+		} elseif ( $week_keys && null !== $org_sess_l28 && ! empty( $D['gsc_last28']['clicks'] ) ) {
+			// No weekly_org yet (or Refresh pending): shape from GSC weekly clicks × L28 sessions/clicks.
+			$share = min( 1.0, max( 0.0, (float) $org_sess_l28 / max( 1, (int) $D['gsc_last28']['clicks'] ) ) );
+			foreach ( $w16 as $wr ) {
+				$sessions_spark[] = (int) round( ( isset( $wr['c'] ) ? (float) $wr['c'] : 0.0 ) * $share );
+			}
+		}
+		if ( count( $sessions_spark ) >= 2 ) {
+			$kpi_sessions['spark'] = $sessions_spark;
+		}
+		$kpis = array(
 			array( 'id' => 'clicks', 'label' => 'Organic clicks', 'v' => $D['gsc_last28']['clicks'], 'prev' => $D['gsc_prev28']['clicks'], 'spark' => array_column( $w16, 'c' ), 'help' => 'kpi_clicks' ),
 			array( 'id' => 'impr', 'label' => 'Impressions', 'v' => $D['gsc_last28']['impr'], 'prev' => $D['gsc_prev28']['impr'], 'spark' => array_column( $w16, 'i' ), 'help' => 'kpi_impr' ),
+			$kpi_sessions,
 			$kpi_buyer,
 			$kpi_svc,
 			$kpi_leads_card,
@@ -1039,33 +1086,19 @@ class SHAMGRCO_Builder {
 		);
 		$cannibal = class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::cannibalisation( $PQ ) : array();
 
-		// Organic funnel: GSC impr/clicks + organic sessions + name-only adjusted organic outcomes.
+		// Digest funnel (Advice): GSC impr/clicks + organic sessions + name-only adjusted organic outcomes. Not shown on Overview (At a glance covers the same numbers + Search visits KPI).
 		$funnel_cur = array(
 			'impressions' => isset( $D['gsc_last28']['impr'] ) ? (int) $D['gsc_last28']['impr'] : null,
 			'clicks'      => isset( $D['gsc_last28']['clicks'] ) ? (int) $D['gsc_last28']['clicks'] : null,
-			'sessions'    => null,
+			'sessions'    => $org_sess_l28,
 			'outcomes'    => null,
 		);
 		$funnel_prv = array(
 			'impressions' => isset( $D['gsc_prev28']['impr'] ) ? (int) $D['gsc_prev28']['impr'] : null,
 			'clicks'      => isset( $D['gsc_prev28']['clicks'] ) ? (int) $D['gsc_prev28']['clicks'] : null,
-			'sessions'    => null,
+			'sessions'    => $org_sess_p28,
 			'outcomes'    => null,
 		);
-		if ( empty( $ga['organic_channel_l28_error'] ) && ! empty( $ga['organic_channel_l28'] ) && is_array( $ga['organic_channel_l28'] ) ) {
-			$sess = 0;
-			foreach ( $ga['organic_channel_l28'] as $row ) {
-				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
-			}
-			$funnel_cur['sessions'] = $sess;
-		}
-		if ( empty( $ga['organic_channel_p28_error'] ) && ! empty( $ga['organic_channel_p28'] ) && is_array( $ga['organic_channel_p28'] ) ) {
-			$sess = 0;
-			foreach ( $ga['organic_channel_p28'] as $row ) {
-				$sess += isset( $row[1] ) ? (int) $row[1] : 0;
-			}
-			$funnel_prv['sessions'] = $sess;
-		}
 		$org_out_l28 = self::events_count( isset( $ga['organic_events_l28'] ) ? $ga['organic_events_l28'] : array(), array_key_exists( 'organic_events_l28', $ga ), $out_needles );
 		$org_out_p28 = self::events_count( isset( $ga['organic_events_p28'] ) ? $ga['organic_events_p28'] : array(), array_key_exists( 'organic_events_p28', $ga ), $out_needles );
 		$org_sub_l28 = 0;
@@ -1145,26 +1178,6 @@ class SHAMGRCO_Builder {
 			if ( ! $path_set ) {
 				continue;
 			}
-			$hi = 0;
-			$hc = 0;
-			$hip = 0;
-			$hcp = 0;
-			foreach ( $svc_daily as $sr ) {
-				if ( ! is_array( $sr ) || empty( $sr['page'] ) || empty( $sr['d'] ) ) {
-					continue;
-				}
-				$spk = SHAMGRCO_Collector::path_key( (string) $sr['page'] );
-				if ( empty( $path_set[ $spk ] ) ) {
-					continue;
-				}
-				if ( $sr['d'] >= $L28[0] && $sr['d'] <= $L28[1] ) {
-					$hi += (int) $sr['i'];
-					$hc += (int) $sr['c'];
-				} elseif ( $PR28[0] && $sr['d'] >= $PR28[0] && $sr['d'] <= $PR28[1] ) {
-					$hip += (int) $sr['i'];
-					$hcp += (int) $sr['c'];
-				}
-			}
 			$hs = 0;
 			$hsp = 0;
 			$ho = 0;
@@ -1218,17 +1231,14 @@ class SHAMGRCO_Builder {
 				$ho  = max( 0, $ho - (int) SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $L28[0], $L28[1], $kpi_adj_rows, $map_hub_l, $hub_detail_l ) );
 				$hop = max( 0, $hop - (int) SHAMGRCO_Profiles::kpi_adjustment_subtract( $kpi_adj_kind, $PR28[0], $PR28[1], $kpi_adj_rows, $map_hub_p, $hub_detail_p ) );
 			}
+			// Hub card already shows impr/clicks; mini-funnel only adds search visits + page outcomes.
 			$h_cur = array(
-				'impressions' => $hi,
-				'clicks'      => $hc,
-				'sessions'    => $land_l28 ? $hs : null,
-				'outcomes'    => $contact_l28 ? $ho : null,
+				'sessions' => $land_l28 ? $hs : null,
+				'outcomes' => $contact_l28 ? $ho : null,
 			);
 			$h_prv = array(
-				'impressions' => $hip,
-				'clicks'      => $hcp,
-				'sessions'    => $land_p28 ? $hsp : null,
-				'outcomes'    => $contact_p28 ? $hop : null,
+				'sessions' => $land_p28 ? $hsp : null,
+				'outcomes' => $contact_p28 ? $hop : null,
 			);
 			$hub_row['funnel'] = class_exists( 'SHAMGRCO_Insights' )
 				? SHAMGRCO_Insights::funnel_steps( $h_cur, $h_prv )
@@ -1280,29 +1290,6 @@ class SHAMGRCO_Builder {
 			)
 			: array();
 
-		$health = array(
-			array(
-				'key'    => 'visibility',
-				'dir'    => class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::dir( $funnel_cur['clicks'], $funnel_prv['clicks'] ) : 'unknown',
-				'tab'    => 'queries',
-			),
-			array(
-				'key'    => 'indexing',
-				'dir'    => ( is_array( isset( $D['sitemaps'] ) ? $D['sitemaps'] : null ) && $D['sitemaps'] ) ? 'ok' : 'unknown',
-				'tab'    => 'tracking',
-			),
-			array(
-				'key'    => 'tracking',
-				'dir'    => self::health_from_checks( $tracking_checks ),
-				'tab'    => 'tracking',
-			),
-			array(
-				'key'    => 'content',
-				'dir'    => ! empty( $page_trends['decaying'] ) ? 'down' : ( ! empty( $page_trends['rising'] ) ? 'up' : 'flat' ),
-				'tab'    => 'pages',
-			),
-		);
-
 		return array(
 			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
 			'site' => isset( $D['site'] ) ? $D['site'] : SHAMGRCO_Settings::get( 'gsc_site' ), 'ga4_property' => isset( $D['ga4_property'] ) ? $D['ga4_property'] : SHAMGRCO_Settings::get( 'ga4_property' ),
@@ -1330,7 +1317,6 @@ class SHAMGRCO_Builder {
 			'rising_pages' => isset( $page_trends['rising'] ) ? $page_trends['rising'] : array(),
 			'cannibalisation' => array_slice( $cannibal, 0, 40 ),
 			'funnel' => $funnel,
-			'health' => $health,
 			'tracking_checks' => $tracking_checks,
 			'ai_sources' => array_slice( $ai_sources, 0, 15 ),
 			'peer_sites' => $peer_sites,

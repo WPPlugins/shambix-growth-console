@@ -324,11 +324,12 @@ class SHAMGRCO_Admin {
 			if ( $kpis ) {
 				echo '<ul class="sgc-dw-kpis">';
 				$colors = array(
-					'clicks' => '#2a78d6',
-					'impr'   => '#5b6b7c',
-					'buyer'  => '#1baf7a',
-					'svc'    => '#0b6e99',
-					'leads'  => '#7c5cbf',
+					'clicks'   => '#2a78d6',
+					'impr'     => '#5b6b7c',
+					'sessions' => '#3d8fad',
+					'buyer'    => '#1baf7a',
+					'svc'      => '#0b6e99',
+					'leads'    => '#7c5cbf',
 				);
 				foreach ( $kpis as $k ) {
 					$id    = isset( $k['id'] ) ? (string) $k['id'] : '';
@@ -413,11 +414,12 @@ class SHAMGRCO_Admin {
 			return __( 'Purchases', 'shambix-growth-console' );
 		}
 		$map = array(
-			'clicks' => __( 'Organic clicks', 'shambix-growth-console' ),
-			'impr'   => __( 'Impressions', 'shambix-growth-console' ),
-			'buyer'  => __( 'Buyer-intent impressions', 'shambix-growth-console' ),
-			'svc'    => __( 'Service page impressions', 'shambix-growth-console' ),
-			'leads'  => __( 'Tracked leads', 'shambix-growth-console' ),
+			'clicks'   => __( 'Organic clicks', 'shambix-growth-console' ),
+			'impr'     => __( 'Impressions', 'shambix-growth-console' ),
+			'sessions' => __( 'Search visits', 'shambix-growth-console' ),
+			'buyer'    => __( 'Buyer-intent impressions', 'shambix-growth-console' ),
+			'svc'      => __( 'Service page impressions', 'shambix-growth-console' ),
+			'leads'    => __( 'Tracked leads', 'shambix-growth-console' ),
 		);
 		if ( isset( $map[ $id ] ) ) {
 			return $map[ $id ];

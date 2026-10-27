@@ -1022,18 +1022,18 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpKpiLeadsShopShows' => __( 'Counts exact GA4 purchase outcome events from Settings (e.g. purchase, add_to_cart), vs the prior 28 days. Blank means ecommerce tracking is missing.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_leads_shop Why */
 			'helpKpiLeadsShopWhy' => __( 'Search traffic only matters if it converts. If this is zero, fire a test purchase (or add-to-cart) and confirm it in GA4.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Overview organic funnel panel */
-			'funnelTitle' => __( 'Search path (last 28 days)', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Overview funnel lede */
-			'funnelLede' => __( 'How many people saw you in Google, clicked, visited from search, and converted.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel step */
-			'funnelStepImpressions' => __( 'Saw you in Google', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel step */
-			'funnelStepClicks' => __( 'Clicked', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel step */
+			/* translators: Dashboard UI. HELP.kpi_sessions title */
+			'helpKpiSessionsTitle' => __( 'Search visits', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_sessions sub */
+			'helpKpiSessionsSub' => __( 'GA4 sessions from organic search in the last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_sessions What it shows */
+			'helpKpiSessionsShows' => __( 'People who arrived from Google (organic), vs the prior 28 days. Differs from Organic clicks when Search Console and Analytics disagree or sessions bounce differently.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_sessions Why */
+			'helpKpiSessionsWhy' => __( 'Clicks are Search Console; visits are Analytics. A big gap can mean tracking issues or people leaving before a full session.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub mini-funnel title (sessions + outcomes only) */
+			'funnelHubTitle' => __( 'From search (28 days)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub funnel step */
 			'funnelStepSessions' => __( 'Search visits', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel step outcomes */
-			'funnelStepOutcomes' => __( 'Contacts / purchases', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub mini-funnel outcomes (page-attributed, services) */
 			'funnelStepContactsOnPage' => __( 'Contacts on page', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub mini-funnel outcomes (page-attributed, shop) */
@@ -1050,20 +1050,10 @@ class SHAMGRCO_Dashboard_I18n {
 			'colErrors' => __( 'Errors', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. sitemaps table */
 			'colWarnings' => __( 'Warnings', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel note code no_outcomes */
-			'funnelNoOutcomes' => __( 'Search visits arrived, but no tracked contacts or purchases yet.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. missing funnel on old blob */
-			'funnelRefreshHint' => __( 'Refresh to fill this.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Overview four-light strip */
-			'healthTitle' => __( 'Site health', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. health strip */
-			'healthVisibility' => __( 'Visibility', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. health strip */
-			'healthIndexing' => __( 'Indexing', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. health strip */
-			'healthTracking' => __( 'Tracking', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. health strip */
-			'healthContent' => __( 'Content', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub funnel note when outcomes=0 (services) */
+			'funnelNoContacts' => __( 'Search visits arrived, but no tracked contacts on these pages yet.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub funnel note when outcomes=0 (shop) */
+			'funnelNoPurchases' => __( 'Search visits arrived, but no tracked purchases on these pages yet.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. movers segment */
 			'moversSegGainers' => __( 'Gainers', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. movers segment */

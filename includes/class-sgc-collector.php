@@ -596,7 +596,8 @@ class SHAMGRCO_Collector {
 			'landing'      => array( array( 'landingPagePlusQueryString', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 250, 'sessions', null ),
 			'countries'    => array( array( 'country' ), array( 'sessions', 'engagedSessions' ), $G90, 25, 'sessions', null ),
 			'monthly'      => array( array( 'yearMonth', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), array( self::d( 400 ), self::d( 1 ) ), 500, null, null ),
-			'weekly_org'   => array( array( 'isoYearIsoWeek' ), array( 'sessions' ), array( self::d( 120 ), self::d( 1 ) ), 60, null, null ),
+			// Organic Search sessions by ISO week (Search visits spark; filter matches organic_channel_*).
+			'weekly_org'   => array( array( 'isoYearIsoWeek' ), array( 'sessions' ), array( self::d( 120 ), self::d( 1 ) ), 60, null, $org_filter ),
 			'lead_events'      => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $G90, 500, 'eventCount', null ),
 			'lead_events_l28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $L28, 500, 'eventCount', null ),
 			'lead_events_p28'  => array( array( 'eventName', 'pagePath', 'date' ), array( 'eventCount' ), $P28, 500, 'eventCount', null ),
