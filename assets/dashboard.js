@@ -398,6 +398,10 @@ const HELP = {
     [t("helpKeyWhatItShows"), t("helpKpiBuyerShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiBuyerWhyShop")],
   ]},
+  kpi_buyer_catalog: {title: t("helpKpiBuyerTitle"), sub: t("helpKpiBuyerSubCatalog"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiBuyerShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiBuyerWhyCatalog")],
+  ]},
   kpi_svc: {title: t("helpKpiSvcTitle"), sub: t("helpKpiSvcSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiSvcShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiSvcWhy")],
@@ -405,6 +409,10 @@ const HELP = {
   kpi_svc_shop: {title: t("helpKpiSvcShopTitle"), sub: t("helpKpiSvcShopSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiSvcShopShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiSvcShopWhy")],
+  ]},
+  kpi_svc_catalog: {title: t("helpKpiSvcShopTitle"), sub: t("helpKpiSvcShopSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiSvcShopShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiSvcCatalogWhy")],
   ]},
   kpi_leads: {title: t("helpKpiLeadsTitle"), sub: t("helpKpiLeadsSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiLeadsShows")],
@@ -513,6 +521,8 @@ function isCatalogMode(){ return !!DATA.catalog_mode; }
 function isPurchaseSite(){ return DATA.site_kind === "shop" && !isCatalogMode(); }
 /** Product-category money chrome (shop or catalog). */
 function isProductSite(){ return DATA.site_kind === "shop" || isCatalogMode(); }
+/** Buyer/intent gloss: buy (checkout shop) | inquire (catalog) | hire (services). */
+function intentGlossMode(){ return isPurchaseSite() ? "buy" : (isCatalogMode() ? "inquire" : "hire"); }
 /** Sitewide or hub funnel steps. Hub cards pass onlyKeys sessions+outcomes. */
 function funnelStepLabels(opts){
   opts = opts || {};
@@ -1597,7 +1607,7 @@ R.overview = el => {
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
   <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
-  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${isPurchaseSite() ? t("overviewQueryMixNoteShop") : t("overviewQueryMixNoteService")}</p>
+  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${intentGlossMode() === "buy" ? t("overviewQueryMixNoteShop") : (intentGlossMode() === "inquire" ? t("overviewQueryMixNoteCatalog") : t("overviewQueryMixNoteService"))}</p>
     <div class="split" style="margin:12px 0" role="img" aria-label="${t("ariaQueryMix")}">${MIX.map(([k, l, c]) => `<span title="${l}: ${fmt(mix[k]?.i || 0)}" style="width:${(mix[k]?.i || 0) / mt * 100}%;background:var(${c})"></span>`).join("")}</div>
     <div class="legend">${MIX.map(([k, l, c]) => `<span><i style="background:var(${c})"></i>${l} <b>${fmt((mix[k]?.i || 0) / mt * 100, 1)}%</b> <span class="note">(${fmt(mix[k]?.c || 0)} ${t("legendClicks")})</span></span>`).join("")}</div></div>
   ${peersHTML(DATA.peer_sites)}
@@ -1660,7 +1670,7 @@ R.queries = el => {
       [t("helpKeyWhyItMatters"), t("helpStrikingWhyBody")],
       [t("colQuery"), purchase
         ? t("helpStrikingQueryShop")
-        : t("helpStrikingQueryService")],
+        : (isCatalogMode() ? t("helpStrikingQueryCatalog") : t("helpStrikingQueryService"))],
       [t("colImpr"), t("helpStrikingImprBody")],
       [t("colClicks"), t("helpStrikingClicksBody")],
       [t("colPos"), t("helpStrikingPosBody")],
@@ -1795,7 +1805,9 @@ R.hubs = el => {
     rows: [
       [t("colQuery"), shop ? t("helpHubQueriesQueryProductPage") : t("helpHubQueriesQueryServicePage")],
       [t("helpKeyImprPos"), t("helpHubQueriesImprPosBody")],
-      [t("helpKeyEmptyList"), t("helpHubQueriesEmptyBody")],
+      [t("helpKeyEmptyList"), isPurchaseSite()
+        ? t("helpHubQueriesEmptyShop")
+        : (isCatalogMode() ? t("helpHubQueriesEmptyCatalog") : t("helpHubQueriesEmptyService"))],
     ],
   };
   const weekAxis = DATA.weeks_axis || [];
@@ -1891,12 +1903,13 @@ R.keywords = el => {
   const hubs = DATA.hubs.filter(h => h.key !== "home");
   const product = isProductSite();
   const purchase = isPurchaseSite();
+  const gloss = intentGlossMode();
   const hubCol = product ? t("filterProduct") : t("filterService");
   const hubAria = product ? t("ariaProductHub") : t("ariaServiceHub");
-  const txLabel = purchase ? t("filterTxBuy") : t("filterTxHire");
-  const intentSum = purchase ? t("keywordsSumBuyIntent") : t("keywordsSumHireIntent");
-  const commLabel = purchase ? t("filterCommShop") : t("filterCommService");
-  const probLabel = purchase ? t("filterProbShop") : t("filterProbService");
+  const txLabel = gloss === "buy" ? t("filterTxBuy") : (gloss === "inquire" ? t("filterTxInquire") : t("filterTxHire"));
+  const intentSum = gloss === "buy" ? t("keywordsSumBuyIntent") : (gloss === "inquire" ? t("keywordsSumInquireIntent") : t("keywordsSumHireIntent"));
+  const commLabel = gloss === "buy" ? t("filterCommShop") : (gloss === "inquire" ? t("filterCommCatalog") : t("filterCommService"));
+  const probLabel = gloss === "buy" ? t("filterProbShop") : (gloss === "inquire" ? t("filterProbCatalog") : t("filterProbService"));
   const tp = x => hubTargetPage(DATA.kw_meta.hubs[x.hub], x.lang);
   const nRank = kw.filter(x => x.pos).length;
   const showTrends = !!(DATA.kw_meta && DATA.kw_meta.show_trends);
@@ -2068,7 +2081,9 @@ R.pages = el => {
       [t("helpKeyImprPrev90d"), shop ? t("helpPagesImprPrevShop") : t("helpPagesImprPrevService")],
       [t("helpKeyClicksPos"), t("helpPagesClicksPosBody")],
       [t("colTopNonBrandQuery"), t("helpPagesTopQueryBody")],
-      [t("planWhatToDoSummary"), shop ? t("helpPagesWhatToDoShop") : t("helpPagesWhatToDoService")],
+      [t("planWhatToDoSummary"), isPurchaseSite()
+        ? t("helpPagesWhatToDoShop")
+        : (isCatalogMode() ? t("helpPagesWhatToDoCatalog") : t("helpPagesWhatToDoService"))],
     ],
   };
   HELP.pages_table = {
@@ -2077,12 +2092,15 @@ R.pages = el => {
     rows: [
       [t("helpKeyFilters"), t("helpPagesTableFiltersBody", {filters: [t("filterAll"), moneyBtn, t("filterBlog"), t("filterHobbyist")].join(" / ")})],
       [t("helpKeySorting"), t("helpPagesTableSortingBody")],
-      [t("helpKeyHobbyTag"), shop
+      [t("helpKeyHobbyTag"), isPurchaseSite()
         ? t("helpPagesHobbyTagShop")
-        : t("helpPagesHobbyTagService")],
+        : (isCatalogMode() ? t("helpPagesHobbyTagCatalog") : t("helpPagesHobbyTagService"))],
     ],
   };
-  el.innerHTML = `<div><h2>${t("pagesTitle")} ${helpBtn("pages")}</h2><p class="lede">${t("pagesLedePrefix")} ${blogI ? t("pagesLedeBlogTraffic", {n: fmt(blogI)}) + " " : ""}${shop ? t("pagesLedeRouteShop") : t("pagesLedeRouteService")}</p></div>
+  const pagesRoute = isPurchaseSite()
+    ? t("pagesLedeRouteShop")
+    : (isCatalogMode() ? t("pagesLedeRouteCatalog") : t("pagesLedeRouteService"));
+  el.innerHTML = `<div><h2>${t("pagesTitle")} ${helpBtn("pages")}</h2><p class="lede">${t("pagesLedePrefix")} ${blogI ? t("pagesLedeBlogTraffic", {n: fmt(blogI)}) + " " : ""}${pagesRoute}</p></div>
   ${tabNoteHTML("pages")}
   ${recommendedPlanHTML("pages", "pages")}
   <div class="panel"><div class="stat-inline"><div><b>${fmt(blogI)}</b><span>${t("pagesStatBlogImpr")}</span></div><div><b>${fmt(blogI ? Math.round(hobbyI / blogI * 100) : 0)}%</b><span>${t("pagesStatHobbyistShare")}</span></div><div><b>${fmt(svc.reduce((a, b) => a + b.i, 0))}</b><span>${moneyImpr}</span></div><div><b>${fmt(P.length)}</b><span>${t("pagesStatSeenByGoogle")}</span></div></div></div>
@@ -2142,11 +2160,12 @@ R.pages = el => {
 
 /* ---------- FUNNELS ---------- */
 R.funnels = el => {
+  const funnelsLede = isPurchaseSite() ? t("funnelsLedeShop") : (isCatalogMode() ? t("funnelsLedeCatalog") : t("funnelsLedeService"));
   HELP.funnels = {
     title: t("helpFunnelsTitle"),
     sub: t("helpFunnelsSub"),
     rows: [
-      [t("helpKeyWhatItShows"), t("helpFunnelsWhatBody")],
+      [t("helpKeyWhatItShows"), isPurchaseSite() ? t("helpFunnelsWhatBodyShop") : (isCatalogMode() ? t("helpFunnelsWhatBodyCatalog") : t("helpFunnelsWhatBodyService"))],
       [t("helpKeyPaths"), t("helpFunnelsPathsBody")],
     ],
   };
@@ -2189,7 +2208,7 @@ R.funnels = el => {
   } else {
     proxPanel = `<div class="panel"><h3>${t("funnelsProximityTitle")}</h3><p class="note">${t("funnelsProximityPlaceholder")}</p></div>`;
   }
-  el.innerHTML = `<div><h2>${t("tabFunnels")} ${helpBtn("funnels")}</h2><p class="lede">${t("funnelsLede")}</p></div>
+  el.innerHTML = `<div><h2>${t("tabFunnels")} ${helpBtn("funnels")}</h2><p class="lede">${funnelsLede}</p></div>
   ${tabNoteHTML("funnels")}
   ${siteFunnel || `<div class="panel"><p class="note">${t("funnelsEmptyFunnel")}</p></div>`}
   ${pathFlow}
@@ -2298,16 +2317,16 @@ R.tracking = el => {
     title: t("helpTrackingTitle"),
     sub: shop
       ? t("helpTrackingSubShop")
-      : t("helpTrackingSubService"),
+      : (isCatalogMode() ? t("helpTrackingSubCatalog") : t("helpTrackingSubService")),
     rows: [
       [shop ? t("helpKeyPurchaseEvents") : t("helpKeyLeadEvents"), shop
         ? t("helpTrackingPurchaseEventsBody")
-        : t("helpTrackingLeadEventsBody")],
+        : t("helpTrackingLeadEventsBodyLeadsOnly")],
       [t("trackingReferralSpamTitle"), t("helpTrackingSpamBody")],
       [t("trackingDeadPathsTitle"), t("helpTrackingDeadPathsBody")],
       [t("planWhatToDoSummary"), shop
         ? t("helpTrackingWhatToDoShop")
-        : t("helpTrackingWhatToDoService")],
+        : (isCatalogMode() ? t("helpTrackingWhatToDoCatalog") : t("helpTrackingWhatToDoService"))],
     ],
   };
   const leadKind = shop ? "purchases" : "leads";
@@ -2362,6 +2381,15 @@ R.tracking = el => {
     <p class="note">${t("trackingDeadPathsLede")}</p>
     ${deadRaw.length ? `<table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${deadRows}</tbody></table>` : `<p class="note">${t("trackingDeadPathsEmpty")}</p>`}</div>`;
   const checkMeta = (code) => {
+    if (code === "zero_outcomes") {
+      if (shop) {
+        return { title: t("check_zero_outcomes_title_shop"), fix: t("check_zero_outcomes_fix_shop") };
+      }
+      if (isCatalogMode()) {
+        return { title: t("check_zero_outcomes_title_catalog"), fix: t("check_zero_outcomes_fix_catalog") };
+      }
+      return { title: t("check_zero_outcomes_title_service"), fix: t("check_zero_outcomes_fix_service") };
+    }
     const title = t("check_" + code + "_title");
     const fix = t("check_" + code + "_fix");
     return {
@@ -2402,7 +2430,10 @@ R.tracking = el => {
   const sitemapsPanel = smaps
     ? `<div class="panel"><h3>${t("sitemapsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colErrors"))}</th><th class="n">${esc(t("colWarnings"))}</th></tr></thead><tbody>${smaps}</tbody></table></div>`
     : "";
-  el.innerHTML = `<div><h2>${t("tabTrackingHealth")} ${helpBtn("tracking")}</h2><p class="lede">${shop ? t("trackingLedeShop") : t("trackingLedeService")}</p></div>
+  const trackingLede = shop
+    ? t("trackingLedeShop")
+    : (isCatalogMode() ? t("trackingLedeCatalog") : t("trackingLedeService"));
+  el.innerHTML = `<div><h2>${t("tabTrackingHealth")} ${helpBtn("tracking")}</h2><p class="lede">${trackingLede}</p></div>
   ${tabNoteHTML("tracking")}
   ${checklist}
   <div class="grid g2">

@@ -871,11 +871,13 @@ class SHAMGRCO_Builder {
 		$svc_label = $is_shop ? 'Product page impressions' : 'Service page impressions';
 		$out_label = $is_purchase ? 'Purchases' : 'Tracked leads';
 		// Product chrome vs purchase KPIs can diverge (Woo catalog mode).
-		$kpi_buyer = array( 'id' => 'buyer', 'label' => 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $is_purchase ? 'kpi_buyer_shop' : 'kpi_buyer' );
+		$kpi_buyer_help = $is_purchase ? 'kpi_buyer_shop' : ( $catalog_mode ? 'kpi_buyer_catalog' : 'kpi_buyer' );
+		$kpi_svc_help   = $is_purchase ? 'kpi_svc_shop' : ( $catalog_mode ? 'kpi_svc_catalog' : ( $is_shop ? 'kpi_svc_shop' : 'kpi_svc' ) );
+		$kpi_buyer      = array( 'id' => 'buyer', 'label' => 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $kpi_buyer_help );
 		if ( count( $buyer_spark ) >= 2 ) {
 			$kpi_buyer['spark'] = $buyer_spark;
 		}
-		$kpi_svc = array( 'id' => 'svc', 'label' => $svc_label, 'v' => $svc28, 'prev' => $svcp28, 'help' => $is_shop ? 'kpi_svc_shop' : 'kpi_svc' );
+		$kpi_svc = array( 'id' => 'svc', 'label' => $svc_label, 'v' => $svc28, 'prev' => $svcp28, 'help' => $kpi_svc_help );
 		if ( count( $svc_spark ) >= 2 ) {
 			$kpi_svc['spark'] = $svc_spark;
 		}

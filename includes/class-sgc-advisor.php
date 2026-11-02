@@ -1542,30 +1542,9 @@ class SHAMGRCO_Advisor {
 			}
 		}
 		// Funnels stage chart reading: summary + per-step badge/note (keys = step the change leads into).
-		$funnel_read = null;
-		if ( isset( $rep['funnel_read'] ) && is_array( $rep['funnel_read'] ) ) {
-			$fr        = $rep['funnel_read'];
-			$fr_steps  = array();
-			$fr_status = array( 'good', 'watch', 'fix', 'early' );
-			if ( isset( $fr['steps'] ) && is_array( $fr['steps'] ) ) {
-				foreach ( array( 'clicks', 'sessions', 'outcomes' ) as $sk ) {
-					if ( empty( $fr['steps'][ $sk ] ) || ! is_array( $fr['steps'][ $sk ] ) ) {
-						continue;
-					}
-					$st   = $fr['steps'][ $sk ];
-					$note = ( isset( $st['note'] ) && is_scalar( $st['note'] ) ) ? sanitize_textarea_field( (string) $st['note'] ) : '';
-					$stat = ( isset( $st['status'] ) && in_array( $st['status'], $fr_status, true ) ) ? $st['status'] : '';
-					if ( '' === $note && '' === $stat ) {
-						continue;
-					}
-					$fr_steps[ $sk ] = array( 'status' => $stat, 'note' => $note );
-				}
-			}
-			$fr_summary = ( isset( $fr['summary'] ) && is_scalar( $fr['summary'] ) ) ? sanitize_textarea_field( (string) $fr['summary'] ) : '';
-			if ( '' !== $fr_summary || $fr_steps ) {
-				$funnel_read = array( 'summary' => $fr_summary, 'steps' => (object) $fr_steps );
-			}
-		}
+		$funnel_read = class_exists( 'SHAMGRCO_Plan_Util' )
+			? SHAMGRCO_Plan_Util::sanitize_funnel_read( isset( $rep['funnel_read'] ) ? $rep['funnel_read'] : null )
+			: null;
 		$incomplete = ! empty( $meta['incomplete'] );
 		$parts      = ( ! empty( $meta['incomplete_parts'] ) && is_array( $meta['incomplete_parts'] ) )
 			? array_values( array_map( 'sanitize_key', $meta['incomplete_parts'] ) )

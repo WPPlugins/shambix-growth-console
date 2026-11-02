@@ -781,6 +781,50 @@ class SHAMGRCO_Plan_Util {
 	}
 
 	/**
+	 * Sanitize publish_report.funnel_read (summary + per-step status/note).
+	 * Steps keys limited to clicks|sessions|outcomes; status good|watch|fix|early.
+	 *
+	 * @param mixed $raw
+	 * @return array{summary:string,steps:object}|null
+	 */
+	public static function sanitize_funnel_read( $raw ) {
+		if ( ! is_array( $raw ) ) {
+			return null;
+		}
+		$clean = static function ( $s ) {
+			$s = trim( (string) $s );
+			if ( function_exists( 'sanitize_textarea_field' ) ) {
+				return sanitize_textarea_field( $s );
+			}
+			return $s;
+		};
+		$fr_steps  = array();
+		$fr_status = array( 'good', 'watch', 'fix', 'early' );
+		if ( isset( $raw['steps'] ) && is_array( $raw['steps'] ) ) {
+			foreach ( array( 'clicks', 'sessions', 'outcomes' ) as $sk ) {
+				if ( empty( $raw['steps'][ $sk ] ) || ! is_array( $raw['steps'][ $sk ] ) ) {
+					continue;
+				}
+				$st   = $raw['steps'][ $sk ];
+				$note = ( isset( $st['note'] ) && is_scalar( $st['note'] ) ) ? $clean( $st['note'] ) : '';
+				$stat = ( isset( $st['status'] ) && in_array( $st['status'], $fr_status, true ) ) ? $st['status'] : '';
+				if ( '' === $note && '' === $stat ) {
+					continue;
+				}
+				$fr_steps[ $sk ] = array( 'status' => $stat, 'note' => $note );
+			}
+		}
+		$fr_summary = ( isset( $raw['summary'] ) && is_scalar( $raw['summary'] ) ) ? $clean( $raw['summary'] ) : '';
+		if ( '' === $fr_summary && ! $fr_steps ) {
+			return null;
+		}
+		return array(
+			'summary' => $fr_summary,
+			'steps'   => (object) $fr_steps,
+		);
+	}
+
+	/**
 	 * Single GA4 event name sanitized (empty if invalid).
 	 *
 	 * @param string $name

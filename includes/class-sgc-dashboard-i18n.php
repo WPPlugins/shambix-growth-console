@@ -192,6 +192,12 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelNoPurchasesSite' => __( 'Search visits arrived, but no tracked purchases yet in this window.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Funnels tab lede */
 			'funnelsLede' => __( 'How people move from search toward a contact or a purchase on your site (whichever your site tracks).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels tab lede services */
+			'funnelsLedeService' => __( 'How people move from search toward a contact or enquiry on your site.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels tab lede catalog */
+			'funnelsLedeCatalog' => __( 'How people move from search toward a product category page and an enquiry on your catalog site.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels tab lede shop */
+			'funnelsLedeShop' => __( 'How people move from search toward a purchase on your site.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Funnels empty */
 			'funnelsEmptyFunnel' => __( 'No funnel numbers yet. Run Refresh after Search Console and GA4 are connected.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Empty path_graph */
@@ -270,6 +276,12 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpFunnelsSub' => __( 'Search → visit → outcome funnel, plus a page-to-page path flow from GA4.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.funnels */
 			'helpFunnelsWhatBody' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked lead or purchase (GA4 events from Settings). Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels services */
+			'helpFunnelsWhatBodyService' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked lead or enquiry (GA4 events from Settings). Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels catalog */
+			'helpFunnelsWhatBodyCatalog' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked enquiry or lead (GA4 events from Settings). Missing purchases are expected on a catalog site. Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels shop */
+			'helpFunnelsWhatBodyShop' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked purchase (GA4 events from Settings). Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.funnels */
 			'helpFunnelsPathsBody' => __( 'Path flow starts from your top entry pages and follows where visits go next, up to three steps, estimated from GA4 page-to-page transitions (hover a band for numbers). Likely abandon pages receive visits but pass few on; Closest to conversion lists pages that feed your money or contact pages. Dead GA paths (404s / probes) are listed under Tracking health.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP row key */
@@ -468,6 +480,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'overviewWhoSearches' => __( 'Who searches you (90 days, impressions)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. mix note non-shop */
 			'overviewQueryMixNoteService' => __( 'Query intent mix. Buyer = hire / service / cost / near-me terms.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. mix note Woo catalog */
+			'overviewQueryMixNoteCatalog' => __( 'Query intent mix. Buyer = quote / project / inquiry / catalog-download terms.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. mix note shop */
 			'overviewQueryMixNoteShop' => __( 'Query intent mix. Buyer = buy / purchase / cart / shipping terms.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. split bar role=img */
@@ -606,14 +620,20 @@ class SHAMGRCO_Dashboard_I18n {
 			'filterAllIntents' => __( 'All intents', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option non-shop */
 			'filterTxHire' => __( 'Transactional (hire / agency)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. intent option catalog */
+			'filterTxInquire' => __( 'Transactional (quote / project / inquire)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option shop */
 			'filterTxBuy' => __( 'Transactional (buy / purchase)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option non-shop */
 			'filterCommService' => __( 'Commercial (cost / best / for business)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. intent option catalog */
+			'filterCommCatalog' => __( 'Commercial (quote / best / for project)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option shop */
 			'filterCommShop' => __( 'Commercial (price / best / compare)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option non-shop */
 			'filterProbService' => __( 'Problem (broken / slow / migrate)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. intent option catalog */
+			'filterProbCatalog' => __( 'Problem (broken / stock / lead time)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option shop */
 			'filterProbShop' => __( 'Problem (broken / shipping / return)', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. intent option */
@@ -648,6 +668,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'intentInformational' => __( 'informational', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub summary count label non-shop */
 			'keywordsSumHireIntent' => __( 'hire-intent', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub summary count label catalog */
+			'keywordsSumInquireIntent' => __( 'inquire-intent', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub summary count label shop */
 			'keywordsSumBuyIntent' => __( 'buy-intent', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}, {tx}, {intentLabel}. per-hub summary under Keyword opportunities */
@@ -660,6 +682,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'pagesLedeBlogTraffic' => __( 'Editorial / blog traffic is {n} impressions;', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. lede end non-shop */
 			'pagesLedeRouteService' => __( 'Route attention to the service pages and publish posts that attract buyers, not just tinkerers.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. lede end catalog */
+			'pagesLedeRouteCatalog' => __( 'Route attention to the product category pages and publish posts that attract enquiries, not just tinkerers.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. lede end shop */
 			'pagesLedeRouteShop' => __( 'Route attention to the product pages and publish posts that attract buyers, not just tinkerers.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. stat-inline */
@@ -692,6 +716,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'typeProduct' => __( 'product', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking lede non-shop */
 			'trackingLedeService' => __( 'You can\'t grow what you can\'t count. This tab checks whether GA4 is measuring real visitors and real leads.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking lede catalog */
+			'trackingLedeCatalog' => __( 'You can\'t grow what you can\'t count. This tab checks whether GA4 is measuring real visitors and real enquiry / lead events (catalog sites do not need purchase tracking).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking lede shop */
 			'trackingLedeShop' => __( 'You can\'t grow what you can\'t count. This tab checks whether GA4 is measuring real visitors and real purchases.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. leads/purchases pill crit */
@@ -955,6 +981,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpStrikingWhyBody' => __( 'New keywords need new content and months of wait. Striking-distance terms already have a page Google trusts, one H2, FAQ, body edit or internal link often beats writing a new post from scratch (reserve title edits for clear mismatches).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Query non-shop */
 			'helpStrikingQueryService' => __( 'The exact words people typed. Prefer rows with clear hire/buy language (agency, freelance, cost, near me) over pure how-to hobby terms.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.striking Query catalog */
+			'helpStrikingQueryCatalog' => __( 'The exact words people typed. Prefer rows with clear inquiry / project / quote language over pure how-to hobby terms.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Query shop */
 			'helpStrikingQueryShop' => __( 'The exact words people typed. Prefer rows with clear buy/purchase language (buy, price, shipping, in stock) over pure how-to hobby terms.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.striking Impr. */
@@ -991,6 +1019,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpPagesTopQueryBody' => __( 'The strongest search (excluding your brand name) that this page ranks for, what Google thinks the page is about.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages What to do non-shop */
 			'helpPagesWhatToDoService' => __( 'On high-traffic blog posts, add a clear call-to-action and an internal link to the matching service page. Strengthen service pages that rank only for your brand name.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.pages What to do catalog */
+			'helpPagesWhatToDoCatalog' => __( 'On high-traffic blog posts, add a clear inquiry CTA and an internal link to the matching product category page. Strengthen category pages that rank only for your brand name.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages What to do shop */
 			'helpPagesWhatToDoShop' => __( 'On high-traffic blog posts, add a clear call-to-action and an internal link to the matching product category page. Strengthen product pages that rank only for your brand name.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.pages_table title */
@@ -1003,6 +1033,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpPagesTableSortingBody' => __( 'Click a column header to sort (impressions by default). High-impression blog posts are the best places to add CTAs toward money pages.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. pages_table Hobby tag non-shop */
 			'helpPagesHobbyTagService' => __( 'Tutorial / enthusiast topics: useful traffic, usually weak for leads unless you route readers to a service page.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages_table Hobby tag catalog */
+			'helpPagesHobbyTagCatalog' => __( 'Tutorial / enthusiast topics: useful traffic, usually weak for enquiries unless you route readers to a product category page.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. pages_table Hobby tag shop */
 			'helpPagesHobbyTagShop' => __( 'Tutorial / enthusiast topics: useful traffic, usually weak for purchases unless you route readers to a product or category page.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.hubs title non-shop */
@@ -1077,14 +1109,24 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpHubQueriesImprPosBody' => __( 'How often you appeared and your average position for that query. Arrows compare to the previous 90 days on the same page.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. hub_queries Empty list */
 			'helpHubQueriesEmptyBody' => __( 'No non-brand queries yet: people who find these pages mostly search your brand name (or close variants). To attract new buyers, add clear service/product sections and FAQs that match hire/buy searches, and link to this hub from related blog posts.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub_queries Empty list services */
+			'helpHubQueriesEmptyService' => __( 'No non-brand queries yet: people who find these pages mostly search your brand name (or close variants). To attract new buyers, add clear service sections and FAQs that match hire searches, and link to this hub from related blog posts.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub_queries Empty list catalog */
+			'helpHubQueriesEmptyCatalog' => __( 'No non-brand queries yet: people who find these pages mostly search your brand name (or close variants). To attract new enquiries, add clear category sections and FAQs that match quote / project searches, and link to this hub from related blog posts.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub_queries Empty list shop */
+			'helpHubQueriesEmptyShop' => __( 'No non-brand queries yet: people who find these pages mostly search your brand name (or close variants). To attract new buyers, add clear product sections and FAQs that match buy searches, and link to this hub from related blog posts.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.tracking title */
 			'helpTrackingTitle' => __( 'Tracking health, how to use this', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking help sub non-shop */
 			'helpTrackingSubService' => __( 'Whether your analytics is actually measuring visitors and leads. If this is broken, every other number is unreliable.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking help sub catalog */
+			'helpTrackingSubCatalog' => __( 'Whether your analytics is actually measuring visitors and enquiry / lead events. Purchase tracking is optional on catalog sites.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking help sub shop */
 			'helpTrackingSubShop' => __( 'Whether your analytics is actually measuring visitors and purchases. If this is broken, every other number is unreliable.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking Lead events */
 			'helpTrackingLeadEventsBody' => __( 'Whether your Settings GA4 lead (or purchase) outcome events are firing with page and date detail. <b>Not tracking = you can\'t see which marketing brings enquiries.</b> Fix first.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking Lead events services/catalog */
+			'helpTrackingLeadEventsBodyLeadsOnly' => __( 'Whether your Settings GA4 lead outcome events are firing with page and date detail. <b>Not tracking = you can\'t see which marketing brings enquiries.</b> Fix first.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking Purchase events */
 			'helpTrackingPurchaseEventsBody' => __( 'Whether purchase / add_to_cart events are being recorded in GA4. <b>Not tracking = you can\'t see which traffic brings sales.</b> Fix first.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking Referral spam */
@@ -1095,6 +1137,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpTrackingWhereBody' => __( 'Countries seeing you in Google, sanity-check you\'re visible in your target market. Arrows compare to the previous 90 days.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking What to do non-shop */
 			'helpTrackingWhatToDoService' => __( 'Send one test enquiry and confirm it shows in GA4 Realtime. Filter out any spam domains. Only then trust the traffic numbers.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking What to do catalog */
+			'helpTrackingWhatToDoCatalog' => __( 'Send one test enquiry and confirm it shows in GA4 Realtime. Missing purchases are expected on a catalog site. Filter out any spam domains. Only then trust the traffic numbers.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking What to do shop */
 			'helpTrackingWhatToDoShop' => __( 'Send one test purchase (or add-to-cart) and confirm it shows in GA4 Realtime. Filter out any spam domains. Only then trust the traffic numbers.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.kpi_clicks title */
@@ -1117,12 +1161,16 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpKpiBuyerTitle' => __( 'Buyer-intent impressions', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_buyer sub */
 			'helpKpiBuyerSubService' => __( 'Search appearances for queries that sound like hire / cost / near-me intent.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_buyer_catalog sub */
+			'helpKpiBuyerSubCatalog' => __( 'Search appearances for queries that sound like quote / project / inquiry intent.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_buyer_shop sub */
 			'helpKpiBuyerSubShop' => __( 'Search appearances for queries that sound like buy / purchase / cart / shipping intent.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_buyer / shop What it shows */
 			'helpKpiBuyerShows' => __( 'Impressions from buyer-style searches (matched by your profile), last 28 days vs prior.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_buyer Why */
 			'helpKpiBuyerWhyService' => __( 'These searches are closer to enquiries than hobby or brand-only traffic. Grow this share over time.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_buyer_catalog Why */
+			'helpKpiBuyerWhyCatalog' => __( 'These searches are closer to project enquiries than hobby or brand-only traffic. Grow this share over time.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_buyer_shop Why */
 			'helpKpiBuyerWhyShop' => __( 'These searches are closer to purchases than hobby or brand-only traffic. Grow this share over time.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.kpi_svc title */
@@ -1141,6 +1189,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpKpiSvcShopShows' => __( 'Impressions on non-home hub URLs (product or category pages, plus legacy redirects), last 28 days vs prior.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_svc_shop Why */
 			'helpKpiSvcShopWhy' => __( 'Homepage traffic is not shop demand. This tracks whether Google is showing the pages that sell.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_svc_catalog Why */
+			'helpKpiSvcCatalogWhy' => __( 'Homepage traffic is not catalog demand. This tracks whether Google is showing the category pages that drive enquiries.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.kpi_leads title */
 			'helpKpiLeadsTitle' => __( 'Tracked leads', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. kpi_leads sub */
@@ -1237,6 +1287,18 @@ class SHAMGRCO_Dashboard_I18n {
 			'check_zero_outcomes_title' => __( 'No lead or purchase events yet', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking_checks fix */
 			'check_zero_outcomes_fix' => __( 'Confirm outcome event names in Settings and that forms or checkout fire those events in GA4.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks zero outcomes services */
+			'check_zero_outcomes_title_service' => __( 'No lead events yet', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix services */
+			'check_zero_outcomes_fix_service' => __( 'Confirm lead event names in Settings and that forms fire those events in GA4.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks zero outcomes catalog */
+			'check_zero_outcomes_title_catalog' => __( 'No enquiry / lead events yet', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix catalog */
+			'check_zero_outcomes_fix_catalog' => __( 'Confirm lead event names in Settings and that inquiry forms fire those events in GA4. Missing purchase events are expected on a catalog site.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks zero outcomes shop */
+			'check_zero_outcomes_title_shop' => __( 'No purchase events yet', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix shop */
+			'check_zero_outcomes_fix_shop' => __( 'Confirm purchase event names in Settings and that checkout (or add_to_cart) fires those events in GA4.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking_checks code */
 			'check_outcomes_ok_title' => __( 'Outcome events are firing', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. tracking_checks fix */
