@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.18
+Stable tag: 1.5.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,7 +45,7 @@ https://youtu.be/Vj9ejDnz504
 
 == Features ==
 
-* **Dashboard**: Overview (key numbers, where things stand, recommended action plan), Search queries, Service pages or Product pages (by site kind), Keyword opportunities, Content, Tracking health and the full Action plan.
+* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (step funnel with drop-off and a path-flow chart), Search queries, Service pages or Product pages (by site kind), Keyword opportunities, Content, Audience (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
 * **Action plan with concrete edits**: current text → suggested text, grouped by priority. Mark items Done or Ignore, export to CSV or print.
 * **Keyword opportunities**: what you already rank for, what you are missing, with filters and CSV export (Content and Striking distance tables export too; hub chart can export as JPG).
 * **One-click Refresh**: pulls Search Console, Google Analytics (GA4), sitemaps and an on-page audit. It runs in small resumable steps, so it works on cheap shared hosting too. No Python or Node needed.
@@ -149,6 +149,12 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.5.19 =
+* Dashboard: Funnels tab (search→visit→outcome column chart with drop-off, multi-step path flow, abandon exit rate, closest to conversion) and Audience tab (channels, sources, countries, devices, monthly search chart, AI-tool referrals). Tracking health keeps checklist, events, spam, dead GA paths and sitemaps.
+* Funnels stage chart: after AI analysis, each step gets a status badge and short note (`funnel_read`); rates vs the previous 28 days are shown on the cards. Path charts omit dead GA paths (listed under Tracking with CSV).
+* Less repetition: plan panels show the top 3 open tasks; chart change markers are numbered; long Shipped list collapses; dashboard frame shrinks with each tab.
+* AI-tool referrals: broader host list (Gemini, Copilot Edge, DeepSeek, Grok, and peers) plus GA4 medium ai-assistant; rare hosts in Audience sources can fill gaps left by the short L28 source cut.
 
 = 1.5.17 =
 * Overview: dropped the Search path strip and Site health lights (they repeated At a glance). Search visits is now its own At a glance card; outcome card stays leads vs purchases by site kind. Hub cards keep a short search-visits + on-page contacts/purchases row only.

@@ -48,27 +48,106 @@ class SHAMGRCO_Insights {
 	const DAY_SECONDS = 86400;
 
 	/**
-	 * Known AI referral host suffixes (match source or source host).
+	 * Known AI referral host / path fragments (match against session source).
+	 * Keep broad enough for subdomains (strpos) without matching plain google.com organic.
 	 *
 	 * @return string[]
 	 */
 	public static function ai_source_hosts() {
 		return array(
+			// OpenAI / ChatGPT
 			'chatgpt.com',
 			'chat.openai.com',
+			'chat-gpt.org',
 			'openai.com',
-			'perplexity.ai',
+			// Anthropic
 			'claude.ai',
 			'anthropic.com',
+			// Google Gemini (not plain google.com / AI Overviews)
 			'gemini.google.com',
 			'bard.google.com',
+			'aistudio.google.com',
+			'notebooklm.google.com',
+			'gemini-api.google.com',
+			'palm-ai.google.com',
+			// Microsoft Copilot / Edge
 			'copilot.microsoft.com',
+			'copilot.com',
 			'bing.com/chat',
+			'sydney.bing.com',
+			'edgeservices.bing.com',
+			'edgeservices.net',
+			'edgeservices',
+			'edgepilot',
+			'duckduckgo.com/chat',
+			// Perplexity + peers
+			'perplexity.ai',
+			'perplexity.com',
+			'www.perplexity.ai',
 			'you.com',
-			'poe.com',
 			'phind.com',
+			'poe.com',
 			'meta.ai',
+			// GA4 AI Assistant channel names (DeepSeek / Grok)
+			'deepseek.com',
+			'chat.deepseek.com',
+			'grok.com',
+			'grok.x.ai',
+			'x.ai',
+			// Other common assistants / AI writing tools seen as referrers
+			'mistral.ai',
+			'chat.mistral.ai',
+			'character.ai',
+			'huggingface.co',
+			'chat.brave.com',
+			'andi.search',
+			'kagi.com',
+			'duck.ai',
+			'chat.lmsys.org',
+			'quillbot.com',
+			'blackbox.ai',
+			'copy.ai',
+			'jasper.ai',
+			'writesonic.com',
+			'iask.ai',
+			'cohere.ai',
+			'cohere.com',
+			'exa.ai',
+			'nimble.ai',
+			'inflection.ai',
+			'chatglm.cn',
+			'baichuan-ai.com',
+			'zhipu.ai',
+			'xiaoice.com',
 		);
+	}
+
+	/**
+	 * True when a GA source/medium row is AI-assistant traffic.
+	 *
+	 * @param string $src    Lowercased session source.
+	 * @param string $medium Lowercased session medium.
+	 * @return bool
+	 */
+	public static function is_ai_referral( $src, $medium = '' ) {
+		$src    = strtolower( trim( (string) $src ) );
+		$medium = strtolower( trim( (string) $medium ) );
+		if ( '' === $src && '' === $medium ) {
+			return false;
+		}
+		// GA4 default channel (May 2026+): medium ai-assistant.
+		if ( false !== strpos( $medium, 'ai-assistant' ) || false !== strpos( $medium, 'ai_assistant' ) ) {
+			return true;
+		}
+		if ( '' === $src ) {
+			return false;
+		}
+		foreach ( self::ai_source_hosts() as $h ) {
+			if ( false !== strpos( $src, $h ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -619,30 +698,414 @@ class SHAMGRCO_Insights {
 	 */
 	public static function filter_ai_sources( $sources ) {
 		$sources = is_array( $sources ) ? $sources : array();
-		$hosts   = self::ai_source_hosts();
 		$out     = array();
 		foreach ( $sources as $r ) {
 			if ( ! is_array( $r ) ) {
 				continue;
 			}
 			$src = '';
-			foreach ( array( 'source', 'sessionSource', 'host', 's' ) as $k ) {
-				if ( ! empty( $r[ $k ] ) ) {
+			// Match ai_row_source_key (never treat metric key `s` as a host).
+			foreach ( array( 'source', 'sessionSource', 'host', 'src' ) as $k ) {
+				if ( ! empty( $r[ $k ] ) && ! is_numeric( $r[ $k ] ) ) {
 					$src = strtolower( (string) $r[ $k ] );
 					break;
 				}
 			}
-			if ( '' === $src ) {
-				continue;
-			}
-			foreach ( $hosts as $h ) {
-				if ( false !== strpos( $src, $h ) ) {
-					$out[] = $r;
+			$medium = '';
+			foreach ( array( 'medium', 'sessionMedium', 'med' ) as $mk ) {
+				if ( ! empty( $r[ $mk ] ) && ! is_numeric( $r[ $mk ] ) ) {
+					$medium = strtolower( (string) $r[ $mk ] );
 					break;
 				}
 			}
+			if ( self::is_ai_referral( $src, $medium ) ) {
+				$out[] = $r;
+			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Roll up filtered AI source rows for L28 vs P28 (sessions / engaged / key events + prior).
+	 * Expects associative rows already passed through filter_ai_sources (keys preserved).
+	 *
+	 * @param array $l28_rows Current window rows.
+	 * @param array $p28_rows Prior window rows.
+	 * @return array{totals:array,sources:array}
+	 */
+	public static function ai_traffic_rollup( $l28_rows, $p28_rows ) {
+		$l28_rows = is_array( $l28_rows ) ? $l28_rows : array();
+		$p28_rows = is_array( $p28_rows ) ? $p28_rows : array();
+		$prior    = array();
+		foreach ( $p28_rows as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$k = self::ai_row_source_key( $r );
+			if ( '' === $k ) {
+				continue;
+			}
+			$prior[ $k ] = $r;
+		}
+		$sources = array();
+		$tot_s   = 0;
+		$tot_e   = 0;
+		$tot_k   = 0;
+		$tot_ps  = 0;
+		$has_prv = false;
+		foreach ( $l28_rows as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$k = self::ai_row_source_key( $r );
+			if ( '' === $k ) {
+				continue;
+			}
+			$sess = isset( $r['sessions'] ) ? (int) $r['sessions'] : ( isset( $r['s'] ) && is_numeric( $r['s'] ) ? (int) $r['s'] : 0 );
+			$eng  = isset( $r['engaged'] ) ? (int) $r['engaged'] : ( isset( $r['e'] ) ? (int) $r['e'] : 0 );
+			$ke   = isset( $r['key_events'] ) ? (int) $r['key_events'] : ( isset( $r['k'] ) ? (int) $r['k'] : 0 );
+			$prv  = null;
+			if ( isset( $prior[ $k ] ) ) {
+				$pr    = $prior[ $k ];
+				$prv   = isset( $pr['sessions'] ) ? (int) $pr['sessions'] : ( isset( $pr['s'] ) && is_numeric( $pr['s'] ) ? (int) $pr['s'] : 0 );
+				$has_prv = true;
+				$tot_ps += $prv;
+			}
+			$name = '';
+			foreach ( array( 'source', 'sessionSource', 'host', 'src' ) as $hk ) {
+				if ( ! empty( $r[ $hk ] ) && ! is_numeric( $r[ $hk ] ) ) {
+					$name = (string) $r[ $hk ];
+					break;
+				}
+			}
+			$sources[] = array(
+				'source'     => $name,
+				'medium'     => isset( $r['medium'] ) ? (string) $r['medium'] : ( isset( $r['med'] ) ? (string) $r['med'] : '' ),
+				'sessions'   => $sess,
+				'engaged'    => $eng,
+				'key_events' => $ke,
+				'prior'      => $prv,
+			);
+			$tot_s += $sess;
+			$tot_e += $eng;
+			$tot_k += $ke;
+		}
+		usort(
+			$sources,
+			function ( $a, $b ) {
+				return (int) $b['sessions'] - (int) $a['sessions'];
+			}
+		);
+		return array(
+			'totals'  => array(
+				'sessions'       => $tot_s,
+				'engaged'        => $tot_e,
+				'key_events'     => $tot_k,
+				'prior_sessions' => $has_prv ? $tot_ps : null,
+			),
+			'sources' => $sources,
+		);
+	}
+
+	/**
+	 * Lowercase host key for AI rollup matching.
+	 *
+	 * @param array $r Row.
+	 * @return string
+	 */
+	/**
+	 * Stable source key for AI row dedupe / rollup.
+	 *
+	 * @param array $r Source row.
+	 * @return string Lowercased host/source or empty.
+	 */
+	public static function ai_row_source_key( $r ) {
+		if ( ! is_array( $r ) ) {
+			return '';
+		}
+		foreach ( array( 'source', 'sessionSource', 'host', 'src' ) as $k ) {
+			if ( ! empty( $r[ $k ] ) && ! is_numeric( $r[ $k ] ) ) {
+				return strtolower( (string) $r[ $k ] );
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Build entry / next-hop / abandon lists from GA4 pageReferrer×pagePath rows.
+	 * Raw row: [ referrer, pagePath, sessions, engaged?, keyEvents? ].
+	 *
+	 * @param array $edges GA rows.
+	 * @param array $opts  Optional caps: entry_cap, hop_cap, abandon_cap.
+	 * @return array{entries:array,hops:array,next_hops:array,abandon:array,top_entry:string}
+	 */
+	public static function path_graph( $edges, $opts = array() ) {
+		$edges       = is_array( $edges ) ? $edges : array();
+		$opts        = is_array( $opts ) ? $opts : array();
+		$entry_cap   = isset( $opts['entry_cap'] ) ? max( 1, (int) $opts['entry_cap'] ) : 10;
+		$hop_cap     = isset( $opts['hop_cap'] ) ? max( 1, (int) $opts['hop_cap'] ) : 15;
+		$abandon_cap = isset( $opts['abandon_cap'] ) ? max( 1, (int) $opts['abandon_cap'] ) : 10;
+
+		$entries_sess = array();
+		$out_sess     = array();
+		$in_sess      = array();
+		$hops_agg     = array();
+
+		foreach ( $edges as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$ref  = self::path_norm( isset( $r[0] ) ? $r[0] : '' );
+			$path = self::path_norm( isset( $r[1] ) ? $r[1] : '' );
+			$sess = isset( $r[2] ) ? (int) $r[2] : 0;
+			if ( $sess < 1 || '' === $path || self::path_is_entry_marker( $path ) ) {
+				continue;
+			}
+			if ( self::path_is_entry_referrer( $ref ) ) {
+				$entries_sess[ $path ] = ( isset( $entries_sess[ $path ] ) ? $entries_sess[ $path ] : 0 ) + $sess;
+				$in_sess[ $path ]      = ( isset( $in_sess[ $path ] ) ? $in_sess[ $path ] : 0 ) + $sess;
+				continue;
+			}
+			if ( 0 === strpos( $ref, 'ext:' ) ) {
+				$entries_sess[ $path ] = ( isset( $entries_sess[ $path ] ) ? $entries_sess[ $path ] : 0 ) + $sess;
+				$in_sess[ $path ]      = ( isset( $in_sess[ $path ] ) ? $in_sess[ $path ] : 0 ) + $sess;
+				continue;
+			}
+			$hk = $ref . "\0" . $path;
+			if ( ! isset( $hops_agg[ $hk ] ) ) {
+				$hops_agg[ $hk ] = array( 'from' => $ref, 'to' => $path, 'sessions' => 0 );
+			}
+			$hops_agg[ $hk ]['sessions'] += $sess;
+			$out_sess[ $ref ]             = ( isset( $out_sess[ $ref ] ) ? $out_sess[ $ref ] : 0 ) + $sess;
+			$in_sess[ $path ]             = ( isset( $in_sess[ $path ] ) ? $in_sess[ $path ] : 0 ) + $sess;
+		}
+
+		arsort( $entries_sess );
+		$entries = array();
+		$i       = 0;
+		foreach ( $entries_sess as $p => $s ) {
+			if ( $i >= $entry_cap ) {
+				break;
+			}
+			$entries[] = array( 'page' => $p, 'sessions' => (int) $s );
+			$i++;
+		}
+
+		$hops = array_values( $hops_agg );
+		usort(
+			$hops,
+			function ( $a, $b ) {
+				return (int) $b['sessions'] - (int) $a['sessions'];
+			}
+		);
+		$hops = array_slice( $hops, 0, $hop_cap );
+
+		$top_entry = isset( $entries[0]['page'] ) ? $entries[0]['page'] : '';
+		$next_hops = array();
+		if ( $top_entry ) {
+			foreach ( $hops_agg as $h ) {
+				if ( $h['from'] === $top_entry ) {
+					$next_hops[] = $h;
+				}
+			}
+			usort(
+				$next_hops,
+				function ( $a, $b ) {
+					return (int) $b['sessions'] - (int) $a['sessions'];
+				}
+			);
+			$next_hops = array_slice( $next_hops, 0, min( 8, $hop_cap ) );
+		}
+
+		$abandon = array();
+		foreach ( $in_sess as $p => $ins ) {
+			$outs = isset( $out_sess[ $p ] ) ? (int) $out_sess[ $p ] : 0;
+			if ( $ins < 5 ) {
+				continue;
+			}
+			$ratio = $outs / max( 1, $ins );
+			if ( $ratio > 0.35 ) {
+				continue;
+			}
+			$abandon[] = array(
+				'page'     => $p,
+				'sessions' => (int) $ins,
+				'out'      => $outs,
+				'ratio'    => round( $ratio, 3 ),
+			);
+		}
+		usort(
+			$abandon,
+			function ( $a, $b ) {
+				return (int) $b['sessions'] - (int) $a['sessions'];
+			}
+		);
+		$abandon = array_slice( $abandon, 0, $abandon_cap );
+
+		return array(
+			'entries'   => $entries,
+			'hops'      => $hops,
+			'next_hops' => $next_hops,
+			'abandon'   => $abandon,
+			'top_entry' => $top_entry,
+		);
+	}
+
+	/**
+	 * Pages with strongest flow toward target money/contact paths.
+	 *
+	 * @param array $edges   Raw path edge rows.
+	 * @param array $targets Path list (normalized ok).
+	 * @param array $opts    Cap.
+	 * @return array<int,array{page:string,sessions:int,to_target:int}>
+	 */
+	public static function conversion_proximity( $edges, $targets, $opts = array() ) {
+		$edges   = is_array( $edges ) ? $edges : array();
+		$targets = is_array( $targets ) ? $targets : array();
+		$opts    = is_array( $opts ) ? $opts : array();
+		$cap     = isset( $opts['cap'] ) ? max( 1, (int) $opts['cap'] ) : 20;
+		$tset    = array();
+		foreach ( $targets as $t ) {
+			$n = self::path_norm( $t );
+			if ( '' !== $n && ! self::path_is_entry_marker( $n ) && 0 !== strpos( $n, 'ext:' ) ) {
+				$tset[ $n ] = 1;
+			}
+		}
+		if ( ! $tset ) {
+			return array();
+		}
+		$score = array();
+		foreach ( $edges as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$ref  = self::path_norm( isset( $r[0] ) ? $r[0] : '' );
+			$path = self::path_norm( isset( $r[1] ) ? $r[1] : '' );
+			$sess = isset( $r[2] ) ? (int) $r[2] : 0;
+			if ( $sess < 1 || self::path_is_entry_referrer( $ref ) || 0 === strpos( $ref, 'ext:' ) ) {
+				continue;
+			}
+			if ( ! isset( $tset[ $path ] ) ) {
+				continue;
+			}
+			if ( isset( $tset[ $ref ] ) ) {
+				continue;
+			}
+			if ( ! isset( $score[ $ref ] ) ) {
+				$score[ $ref ] = array( 'page' => $ref, 'sessions' => 0, 'to_target' => 0 );
+			}
+			$score[ $ref ]['sessions']  += $sess;
+			$score[ $ref ]['to_target'] += $sess;
+		}
+		$list = array_values( $score );
+		usort(
+			$list,
+			function ( $a, $b ) {
+				return (int) $b['to_target'] - (int) $a['to_target'];
+			}
+		);
+		return array_slice( $list, 0, $cap );
+	}
+
+	/**
+	 * Fallback proximity: pages that fire outcome events (no path edges needed).
+	 *
+	 * @param array $lead_rows [ eventName, pagePath, date?, count ].
+	 * @param array $opts      Cap + optional exclude_paths path set.
+	 * @return array<int,array{page:string,sessions:int,to_target:int}>
+	 */
+	public static function conversion_pages_from_events( $lead_rows, $opts = array() ) {
+		$lead_rows = is_array( $lead_rows ) ? $lead_rows : array();
+		$opts      = is_array( $opts ) ? $opts : array();
+		$cap       = isset( $opts['cap'] ) ? max( 1, (int) $opts['cap'] ) : 20;
+		$exclude   = array();
+		// Key must not be bare "exclude" (Plugin Check VIP PostNotIn false positive on call sites).
+		$skip_list = array();
+		if ( ! empty( $opts['exclude_paths'] ) && is_array( $opts['exclude_paths'] ) ) {
+			$skip_list = $opts['exclude_paths'];
+		} elseif ( ! empty( $opts['exclude'] ) && is_array( $opts['exclude'] ) ) {
+			$skip_list = $opts['exclude'];
+		}
+		foreach ( $skip_list as $p ) {
+			$n = self::path_norm( $p );
+			if ( '' !== $n ) {
+				$exclude[ $n ] = 1;
+			}
+		}
+		$agg = array();
+		foreach ( $lead_rows as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$path = self::path_norm( isset( $r[1] ) ? $r[1] : '' );
+			// Prefer [ev, path, date, count]; legacy [ev, path, count].
+			if ( isset( $r[3] ) ) {
+				$n = (int) $r[3];
+			} elseif ( isset( $r[2] ) && preg_match( '/^\d{8}$|^\d{4}-\d{2}-\d{2}$/', (string) $r[2] ) ) {
+				continue;
+			} else {
+				$n = isset( $r[2] ) ? (int) $r[2] : 0;
+			}
+			if ( $n < 1 || '' === $path || isset( $exclude[ $path ] ) ) {
+				continue;
+			}
+			if ( ! isset( $agg[ $path ] ) ) {
+				$agg[ $path ] = array( 'page' => $path, 'sessions' => 0, 'to_target' => 0 );
+			}
+			$agg[ $path ]['sessions']  += $n;
+			$agg[ $path ]['to_target'] += $n;
+		}
+		$list = array_values( $agg );
+		usort(
+			$list,
+			function ( $a, $b ) {
+				return (int) $b['to_target'] - (int) $a['to_target'];
+			}
+		);
+		return array_slice( $list, 0, $cap );
+	}
+
+	/**
+	 * Normalize a referrer or page path for graph math (pure; no WP).
+	 *
+	 * @param mixed $p Raw dimension.
+	 * @return string
+	 */
+	public static function path_norm( $p ) {
+		$p = strtolower( trim( (string) $p ) );
+		if ( '' === $p ) {
+			return '';
+		}
+		if ( self::path_is_entry_marker( $p ) ) {
+			return '(not set)';
+		}
+		$p = explode( '?', $p, 2 )[0];
+		if ( preg_match( '#^https?://[^/]+(/.*)?$#', $p, $m ) ) {
+			$path = isset( $m[1] ) && '' !== $m[1] ? $m[1] : '/';
+			return $path;
+		}
+		if ( 0 === strpos( $p, '/' ) ) {
+			return $p;
+		}
+		return 'ext:' . $p;
+	}
+
+	/**
+	 * @param string $ref Normalized referrer.
+	 * @return bool
+	 */
+	public static function path_is_entry_referrer( $ref ) {
+		$ref = (string) $ref;
+		return '' === $ref || self::path_is_entry_marker( $ref );
+	}
+
+	/**
+	 * @param string $p Normalized value.
+	 * @return bool
+	 */
+	public static function path_is_entry_marker( $p ) {
+		$p = strtolower( trim( (string) $p ) );
+		return '' === $p || '(not set)' === $p || '(entrance)' === $p || '(direct)' === $p;
 	}
 
 	/**

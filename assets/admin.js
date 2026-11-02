@@ -771,12 +771,21 @@
     const sizeFrame = () => {
       try {
         const doc = frame.contentDocument;
-        if (!doc || !doc.documentElement) return;
-        const h = Math.max(
-          doc.documentElement.scrollHeight || 0,
-          doc.body ? doc.body.scrollHeight : 0,
-          480
-        );
+        if (!doc || !doc.documentElement || !doc.body) return;
+        /* Measure the content, not the scroll box: scrollHeight never drops below the
+           current frame height, so the frame could grow but never shrink on a shorter tab. */
+        const win = doc.defaultView;
+        const sy = win ? (win.scrollY || 0) : 0;
+        let bottom = 0;
+        Array.prototype.forEach.call(doc.body.children, (node) => {
+          if (!node.getClientRects().length) return;
+          const cs = win ? win.getComputedStyle(node) : null;
+          if (cs && (cs.position === "fixed" || cs.position === "absolute")) return;
+          const mb = cs ? parseFloat(cs.marginBottom) || 0 : 0;
+          bottom = Math.max(bottom, node.getBoundingClientRect().bottom + sy + mb);
+        });
+        const pb = win ? parseFloat(win.getComputedStyle(doc.body).paddingBottom) || 0 : 0;
+        const h = Math.max(Math.ceil(bottom + pb), 480);
         if (Math.abs(lastH - h) > 2) {
           lastH = h;
           frame.style.height = h + "px";
@@ -796,7 +805,7 @@
         ro.observe(doc.documentElement);
         ro.observe(doc.body);
         doc.defaultView.addEventListener("hashchange", schedule);
-        new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true });
+        new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "class"] });
         sizeFrame();
         setTimeout(sizeFrame, 400);
         setTimeout(sizeFrame, 1200);

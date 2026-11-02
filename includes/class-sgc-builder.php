@@ -44,6 +44,52 @@ class SHAMGRCO_Builder {
 	 * @param array|null $prev Slim GSC row with c/i/p, or null.
 	 * @return array{pi: ?int, pc: ?int, pp: ?float}
 	 */
+	/**
+	 * Internal site path key from a GA path edge dimension, or '' for entry/external/(not set).
+	 *
+	 * @param mixed $dim pageReferrer or pagePath.
+	 * @return string path_key or empty.
+	 */
+	private static function edge_path_key( $dim ) {
+		if ( ! class_exists( 'SHAMGRCO_Insights' ) ) {
+			return '';
+		}
+		$n = SHAMGRCO_Insights::path_norm( $dim );
+		if ( '' === $n || SHAMGRCO_Insights::path_is_entry_marker( $n ) || 0 === strpos( $n, 'ext:' ) ) {
+			return '';
+		}
+		return SHAMGRCO_Collector::path_key( $n );
+	}
+
+	/**
+	 * Drop edges that touch dead (unknown, non-hub, non-GSC-page) paths before path_graph / proximity.
+	 *
+	 * @param array                $edges       Raw path_edges rows.
+	 * @param array<string,true>   $dead_lookup path_key => true.
+	 * @return array
+	 */
+	private static function filter_edges_dead( $edges, $dead_lookup ) {
+		if ( ! $dead_lookup || ! is_array( $edges ) ) {
+			return is_array( $edges ) ? $edges : array();
+		}
+		$out = array();
+		foreach ( $edges as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$to = self::edge_path_key( isset( $r[1] ) ? $r[1] : '' );
+			if ( $to && isset( $dead_lookup[ $to ] ) ) {
+				continue;
+			}
+			$from = self::edge_path_key( isset( $r[0] ) ? $r[0] : '' );
+			if ( $from && isset( $dead_lookup[ $from ] ) ) {
+				continue;
+			}
+			$out[] = $r;
+		}
+		return $out;
+	}
+
 	private static function prior_row( $prev ) {
 		if ( ! is_array( $prev ) ) {
 			return array( 'pi' => null, 'pc' => null, 'pp' => null );
@@ -627,7 +673,17 @@ class SHAMGRCO_Builder {
 		$ga  = isset( $D['ga4'] ) ? $D['ga4'] : array();
 		$src = array();
 		foreach ( isset( $ga['sources'] ) ? $ga['sources'] : array() as $r ) {
-			$src[] = array( 'src' => $r[0], 'med' => $r[1], 's' => (int) self::num( $r[2] ), 'e' => (int) self::num( $r[3] ), 'dur' => (int) round( self::num( $r[4] ) ) );
+			$row = array(
+				'src' => $r[0],
+				'med' => $r[1],
+				's'   => (int) self::num( $r[2] ),
+				'e'   => (int) self::num( $r[3] ),
+				'dur' => (int) round( self::num( $r[4] ) ),
+			);
+			if ( array_key_exists( 5, $r ) ) {
+				$row['k'] = (int) self::num( $r[5] );
+			}
+			$src[] = $row;
 		}
 		$tot_sess = max( 1, array_sum( array_column( $src, 's' ) ) );
 		$spam     = array_values( array_filter( $src, function ( $s ) use ( $tot_sess ) { return 'referral' === $s['med'] && $s['s'] >= 30 && $s['s'] / $tot_sess > 0.2; } ) );
@@ -1047,7 +1103,58 @@ class SHAMGRCO_Builder {
 				$path_set[ $x['page'] ] = true;
 			}
 		}
+		$path_edges_raw = ( empty( $ga['path_edges_l28_error'] ) && ! empty( $ga['path_edges_l28'] ) && is_array( $ga['path_edges_l28'] ) )
+			? $ga['path_edges_l28']
+			: array();
+		foreach ( $path_edges_raw as $er ) {
+			if ( ! is_array( $er ) ) {
+				continue;
+			}
+			$pk_to = self::edge_path_key( isset( $er[1] ) ? $er[1] : '' );
+			if ( $pk_to ) {
+				$path_set[ $pk_to ] = true;
+			}
+			$pk_from = self::edge_path_key( isset( $er[0] ) ? $er[0] : '' );
+			if ( $pk_from ) {
+				$path_set[ $pk_from ] = true;
+			}
+		}
 		$path_status = SHAMGRCO_Collector::path_status_map( array_keys( $path_set ) );
+
+		/* Dead GA paths: unknown status, not home, not a hub URL, not a GSC page (archives/tax can be unknown via url_to_postid). */
+		$dead_sess = array();
+		foreach ( $path_edges_raw as $er ) {
+			if ( ! is_array( $er ) ) {
+				continue;
+			}
+			$sess = isset( $er[2] ) ? (int) $er[2] : 0;
+			if ( $sess < 1 ) {
+				continue;
+			}
+			foreach ( array( self::edge_path_key( isset( $er[1] ) ? $er[1] : '' ), self::edge_path_key( isset( $er[0] ) ? $er[0] : '' ) ) as $pk ) {
+				if ( ! $pk || '/' === $pk || isset( $this->page2hub[ $pk ] ) || isset( $page_idx[ $pk ] ) ) {
+					continue;
+				}
+				if ( ! isset( $path_status[ $pk ] ) || 'unknown' !== $path_status[ $pk ] ) {
+					continue;
+				}
+				$dead_sess[ $pk ] = ( isset( $dead_sess[ $pk ] ) ? $dead_sess[ $pk ] : 0 ) + $sess;
+			}
+		}
+		arsort( $dead_sess );
+		$dead_lookup = array();
+		foreach ( $dead_sess as $pk => $_s ) {
+			$dead_lookup[ $pk ] = true;
+		}
+		$dead_paths = array();
+		$di         = 0;
+		foreach ( $dead_sess as $pk => $s ) {
+			if ( $di >= 40 ) {
+				break;
+			}
+			$dead_paths[] = array( 'page' => $pk, 'sessions' => (int) $s );
+			$di++;
+		}
 
 		$lang_inv = class_exists( 'SHAMGRCO_Wizard' )
 			? SHAMGRCO_Wizard::languages_inventory()
@@ -1086,7 +1193,7 @@ class SHAMGRCO_Builder {
 		);
 		$cannibal = class_exists( 'SHAMGRCO_Insights' ) ? SHAMGRCO_Insights::cannibalisation( $PQ ) : array();
 
-		// Digest funnel (Advice): GSC impr/clicks + organic sessions + name-only adjusted organic outcomes. Not shown on Overview (At a glance covers the same numbers + Search visits KPI).
+		// Sitewide funnel: GSC impr/clicks + organic sessions + name-only adjusted organic outcomes. Shown on Funnels tab only (Overview At a glance already covers the same KPI numbers).
 		$funnel_cur = array(
 			'impressions' => isset( $D['gsc_last28']['impr'] ) ? (int) $D['gsc_last28']['impr'] : null,
 			'clicks'      => isset( $D['gsc_last28']['clicks'] ) ? (int) $D['gsc_last28']['clicks'] : null,
@@ -1246,27 +1353,95 @@ class SHAMGRCO_Builder {
 		}
 		unset( $hub_row );
 
-		$ai_src_rows = array();
-		if ( ! empty( $ga['sources_l28'] ) && is_array( $ga['sources_l28'] ) ) {
-			foreach ( $ga['sources_l28'] as $r ) {
-				$ai_src_rows[] = array(
+		$pack_ai_ga_rows = function ( $raw ) {
+			$out = array();
+			foreach ( is_array( $raw ) ? $raw : array() as $r ) {
+				if ( ! is_array( $r ) ) {
+					continue;
+				}
+				$row = array(
 					'source'   => isset( $r[0] ) ? $r[0] : '',
 					'medium'   => isset( $r[1] ) ? $r[1] : '',
-					'sessions' => isset( $r[2] ) ? (int) $r[2] : 0,
+					'sessions' => isset( $r[2] ) ? (int) self::num( $r[2] ) : 0,
+					'engaged'  => isset( $r[3] ) ? (int) self::num( $r[3] ) : 0,
 				);
+				if ( array_key_exists( 5, $r ) ) {
+					$row['key_events'] = (int) self::num( $r[5] );
+				}
+				$out[] = $row;
 			}
-		} else {
+			return $out;
+		};
+		$ai_l28_raw = array();
+		$ai_p28_raw = array();
+		if ( ! empty( $ga['sources_l28'] ) && is_array( $ga['sources_l28'] ) ) {
+			$ai_l28_raw = $pack_ai_ga_rows( $ga['sources_l28'] );
+			$ai_p28_raw = $pack_ai_ga_rows( isset( $ga['sources_p28'] ) ? $ga['sources_p28'] : array() );
+		}
+		$ai_l28_f = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::filter_ai_sources( $ai_l28_raw )
+			: array();
+		$ai_p28_f = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::filter_ai_sources( $ai_p28_raw )
+			: array();
+		// Audience sources ($src, ~90d) can include AI hosts that fell out of the L28 top-N cut.
+		// Supplement missing hosts only (no double-count when the same source is already in L28).
+		if ( class_exists( 'SHAMGRCO_Insights' ) && ! empty( $src ) ) {
+			$seen_ai = array();
+			foreach ( $ai_l28_f as $arow ) {
+				$sk = SHAMGRCO_Insights::ai_row_source_key( $arow );
+				if ( '' !== $sk ) {
+					$seen_ai[ $sk ] = true;
+				}
+			}
 			foreach ( $src as $srow ) {
-				$ai_src_rows[] = array(
+				if ( ! is_array( $srow ) ) {
+					continue;
+				}
+				$row = array(
 					'source'   => isset( $srow['src'] ) ? $srow['src'] : '',
 					'medium'   => isset( $srow['med'] ) ? $srow['med'] : '',
 					'sessions' => isset( $srow['s'] ) ? (int) $srow['s'] : 0,
+					'engaged'  => isset( $srow['e'] ) ? (int) $srow['e'] : 0,
 				);
+				if ( isset( $srow['k'] ) ) {
+					$row['key_events'] = (int) $srow['k'];
+				}
+				if ( ! SHAMGRCO_Insights::is_ai_referral( $row['source'], $row['medium'] ) ) {
+					continue;
+				}
+				$sk = SHAMGRCO_Insights::ai_row_source_key( $row );
+				if ( '' === $sk || isset( $seen_ai[ $sk ] ) ) {
+					continue;
+				}
+				$seen_ai[ $sk ] = true;
+				$ai_l28_f[]     = $row;
+			}
+		} elseif ( empty( $ai_l28_f ) && ! empty( $src ) ) {
+			foreach ( $src as $srow ) {
+				if ( ! is_array( $srow ) ) {
+					continue;
+				}
+				$row = array(
+					'source'   => isset( $srow['src'] ) ? $srow['src'] : '',
+					'medium'   => isset( $srow['med'] ) ? $srow['med'] : '',
+					'sessions' => isset( $srow['s'] ) ? (int) $srow['s'] : 0,
+					'engaged'  => isset( $srow['e'] ) ? (int) $srow['e'] : 0,
+				);
+				if ( isset( $srow['k'] ) ) {
+					$row['key_events'] = (int) $srow['k'];
+				}
+				$ai_l28_f[] = $row;
+			}
+			if ( class_exists( 'SHAMGRCO_Insights' ) ) {
+				$ai_l28_f = SHAMGRCO_Insights::filter_ai_sources( $ai_l28_f );
 			}
 		}
-		$ai_sources = class_exists( 'SHAMGRCO_Insights' )
-			? SHAMGRCO_Insights::filter_ai_sources( $ai_src_rows )
-			: array();
+		$ai_roll = class_exists( 'SHAMGRCO_Insights' )
+			? SHAMGRCO_Insights::ai_traffic_rollup( $ai_l28_f, $ai_p28_f )
+			: array( 'totals' => array( 'sessions' => 0, 'engaged' => 0, 'key_events' => 0, 'prior_sessions' => null ), 'sources' => array() );
+		$ai_sources = isset( $ai_roll['sources'] ) ? $ai_roll['sources'] : array();
+		$ai_totals  = isset( $ai_roll['totals'] ) ? $ai_roll['totals'] : array();
 
 		$peer_sites = array();
 		if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
@@ -1277,6 +1452,38 @@ class SHAMGRCO_Builder {
 		}
 		$serp_rows = self::serp_for_dashboard();
 
+		// Shares for tracking_checks: raw landing (pre-slice) + channel Direct (no new GA pulls).
+		$not_set_landing_share = null;
+		$land_raw              = isset( $ga['landing'] ) && is_array( $ga['landing'] ) ? $ga['landing'] : array();
+		if ( $land_raw ) {
+			$land_sess = 0;
+			$ns_sess   = 0;
+			foreach ( $land_raw as $lr ) {
+				$s = (int) self::num( isset( $lr[2] ) ? $lr[2] : 0 );
+				$land_sess += $s;
+				$lp = isset( $lr[0] ) ? strtolower( trim( (string) $lr[0] ) ) : '';
+				if ( '' === $lp || '(not set)' === $lp || '(notset)' === str_replace( ' ', '', $lp ) ) {
+					$ns_sess += $s;
+				}
+			}
+			if ( $land_sess > 0 ) {
+				$not_set_landing_share = $ns_sess / $land_sess;
+			}
+		}
+		$direct_share = null;
+		$ch_sess_tot  = 0;
+		$direct_sess  = 0;
+		foreach ( $channels as $ch_row ) {
+			$cs = isset( $ch_row['s'] ) ? (int) $ch_row['s'] : 0;
+			$ch_sess_tot += $cs;
+			if ( isset( $ch_row['ch'] ) && 'Direct' === $ch_row['ch'] ) {
+				$direct_sess += $cs;
+			}
+		}
+		if ( $ch_sess_tot > 0 ) {
+			$direct_share = $direct_sess / $ch_sess_tot;
+		}
+
 		$tracking_checks = class_exists( 'SHAMGRCO_Insights' )
 			? SHAMGRCO_Insights::tracking_checks(
 				array(
@@ -1286,9 +1493,67 @@ class SHAMGRCO_Builder {
 					'sessions'              => $funnel_cur['sessions'],
 					'spam_hosts_count'      => is_array( $spam ) ? count( $spam ) : 0,
 					'truncated'              => ! empty( $ga['organic_landing_l28_truncated'] ),
+					'not_set_landing_share' => $not_set_landing_share,
+					'direct_share'          => $direct_share,
 				)
 			)
 			: array();
+
+		$path_edges_error = ! empty( $ga['path_edges_l28_error'] ) ? (string) $ga['path_edges_l28_error'] : '';
+		$path_graph       = array(
+			'entries'   => array(),
+			'hops'      => array(),
+			'next_hops' => array(),
+			'abandon'   => array(),
+			'top_entry' => '',
+		);
+		$conversion_proximity = array();
+		$proximity_mode       = 'none';
+		$path_edges_clean     = self::filter_edges_dead( $path_edges_raw, $dead_lookup );
+		if ( class_exists( 'SHAMGRCO_Insights' ) && empty( $path_edges_error ) && $path_edges_clean ) {
+			// Wider caps feed the Funnels path-flow (Sankey) chart; the AI digest re-caps hops to 10.
+			$path_graph = SHAMGRCO_Insights::path_graph( $path_edges_clean, array( 'entry_cap' => 15, 'hop_cap' => 80 ) );
+			// page2hub already includes home + money hub URLs (contact paths usually live on the home hub).
+			$targets              = array_keys( $this->page2hub );
+			$conversion_proximity = SHAMGRCO_Insights::conversion_proximity( $path_edges_clean, $targets );
+			if ( $conversion_proximity ) {
+				$proximity_mode = 'paths';
+			}
+		}
+		if ( ! $conversion_proximity && class_exists( 'SHAMGRCO_Insights' ) ) {
+			$excl = array_keys( $this->page2hub );
+			// Same site_kind / catalog_mode needles as KPIs and hub funnels (Collector keeps leads∪purchases).
+			$conversion_proximity = SHAMGRCO_Insights::conversion_pages_from_events(
+				self::filter_lead_event_detail( isset( $ga['lead_events_l28'] ) ? $ga['lead_events_l28'] : array(), $out_needles ),
+				array( 'exclude_paths' => $excl, 'cap' => 20 )
+			);
+			if ( $conversion_proximity && $dead_lookup ) {
+				$conversion_proximity = array_values(
+					array_filter(
+						$conversion_proximity,
+						static function ( $row ) use ( $dead_lookup ) {
+							$pk = SHAMGRCO_Collector::path_key( isset( $row['page'] ) ? $row['page'] : '' );
+							return $pk && ! isset( $dead_lookup[ $pk ] );
+						}
+					)
+				);
+			}
+			if ( $conversion_proximity ) {
+				$proximity_mode = 'events';
+			}
+		}
+
+		if ( $dead_lookup && $landing ) {
+			$landing = array_values(
+				array_filter(
+					$landing,
+					static function ( $row ) use ( $dead_lookup ) {
+						$pk = SHAMGRCO_Collector::path_key( isset( $row['lp'] ) ? $row['lp'] : '' );
+						return ! $pk || ! isset( $dead_lookup[ $pk ] );
+					}
+				)
+			);
+		}
 
 		return array(
 			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
@@ -1317,8 +1582,14 @@ class SHAMGRCO_Builder {
 			'rising_pages' => isset( $page_trends['rising'] ) ? $page_trends['rising'] : array(),
 			'cannibalisation' => array_slice( $cannibal, 0, 40 ),
 			'funnel' => $funnel,
+			'path_graph' => $path_graph,
+			'conversion_proximity' => $conversion_proximity,
+			'proximity_mode' => $proximity_mode,
+			'path_edges_error' => $path_edges_error,
+			'dead_paths' => isset( $dead_paths ) ? $dead_paths : array(),
 			'tracking_checks' => $tracking_checks,
 			'ai_sources' => array_slice( $ai_sources, 0, 15 ),
+			'ai_totals' => $ai_totals,
 			'peer_sites' => $peer_sites,
 			'serp' => $serp_rows,
 			'pages' => array_slice( $pages, 0, 200 ), 'channels' => $channels, 'sources' => array_slice( $src, 0, 25 ),

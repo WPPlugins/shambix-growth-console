@@ -128,7 +128,7 @@ class SHAMGRCO_Help {
 				'warn',
 				sprintf(
 					/* translators: %s: Settings URL */
-					__( 'No GA4 property: the Tracking tab and lead counts stay empty. Pick one in <a href="%s">Settings</a>.', 'shambix-growth-console' ),
+					__( 'No GA4 property: Tracking, Funnels, Audience, and outcome counts stay empty. Pick one in <a href="%s">Settings</a>.', 'shambix-growth-console' ),
 					$settings_g
 				),
 			);
@@ -455,12 +455,14 @@ class SHAMGRCO_Help {
 			<section id="tabs" class="sgc-card">
 				<h2><?php esc_html_e( '4. The dashboard tabs', 'shambix-growth-console' ); ?></h2>
 				<dl class="sgc-dl">
-					<dt><?php esc_html_e( 'Overview', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'KPIs, AI summary, top recommended tasks, and weekly charts.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Overview', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'KPIs, AI summary, the top three open tasks, weekly charts with numbered site-change markers, and what you shipped.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Funnels', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'A step funnel from impressions to clicks, search visits and outcomes (with drop-off per step), a path-flow chart showing where visits go after the entry page, likely abandon pages, and pages closest to conversion. Dead GA paths stay on Tracking health.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Search queries', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Buyer-intent queries where you already rank near page 1, plus rising queries.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Service pages / Product pages', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Your money pages: index status, impressions, top queries, and on-page issues.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Keyword opportunities', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Keyword ideas scored for demand and fit with your money pages. Filter and export as needed.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Content', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Pages Google showed recently, with flags for hobbyist traffic that rarely converts.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), channels with referral spam underneath, sources. Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Audience', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Where visitors come from: monthly search trend, channels, top sources, countries, devices, and visits referred from AI tools such as ChatGPT or Perplexity (referral attribution, not whether the tools cite your pages).', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), referral spam, dead GA paths (404s / probes) with CSV export, sitemaps, and a tracking checklist with plain-language checks (click vs session ratio, outcomes, spam, Direct share, and similar). Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list by priority. Mark Done (optional note) or Ignore; export or print when you want.', 'shambix-growth-console' ); ?></dd>
 				</dl>
 			</section>

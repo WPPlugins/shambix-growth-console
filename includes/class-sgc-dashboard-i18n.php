@@ -166,10 +166,132 @@ class SHAMGRCO_Dashboard_I18n {
 			'tabKeywordOpportunities' => __( 'Keyword opportunities', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS pages; also plan AREA_ENUM category */
 			'tabContent' => __( 'Content', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. TABS + funnels h2 */
+			'tabFunnels' => __( 'Funnels', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. TABS + geo h2 (GEO v1 referrals) */
+			'tabAiTraffic' => __( 'AI traffic', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Tab label: where visits come from (channels, sources, countries, devices, AI tools) */
+			'tabAudience' => __( 'Audience', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS + tracking h2 */
 			'tabTrackingHealth' => __( 'Tracking health', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS + plan h2 */
 			'tabActionPlan' => __( 'Action plan', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel on Funnels tab */
+			'funnelSiteTitle' => __( 'From search to outcomes (28 days)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel step */
+			'funnelStepImpressions' => __( 'Impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel step */
+			'funnelStepClicks' => __( 'Clicks', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel outcomes (services) */
+			'funnelStepOutcomes' => __( 'Outcomes', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel outcomes (shop) */
+			'funnelStepPurchases' => __( 'Purchases', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel note */
+			'funnelNoContactsSite' => __( 'Search visits arrived, but no tracked contacts yet in this window.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sitewide funnel note */
+			'funnelNoPurchasesSite' => __( 'Search visits arrived, but no tracked purchases yet in this window.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels tab lede */
+			'funnelsLede' => __( 'How people move from search toward a contact or a purchase on your site (whichever your site tracks).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels empty */
+			'funnelsEmptyFunnel' => __( 'No funnel numbers yet. Run Refresh after Search Console and GA4 are connected.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Empty path_graph */
+			'funnelsPathsPlaceholder' => __( 'Entry pages and next steps will appear here after the next Refresh (path data).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. path_edges_l28_error */
+			'funnelsPathsError' => __( 'Path data could not be loaded this Refresh. Other funnel numbers may still be fine.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Path flow chart title */
+			'funnelsPathFlowTitle' => __( 'Path flow', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Paths subhead */
+			'funnelsEntriesTitle' => __( 'Entry pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Empty next hops */
+			'funnelsNoNextHops' => __( 'No strong next-page hops from the top entry in this window.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. High in, weak out */
+			'funnelsAbandonTitle' => __( 'Likely abandon pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels proximity panel */
+			'funnelsProximityTitle' => __( 'Closest to conversion', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Empty proximity */
+			'funnelsProximityPlaceholder' => __( 'Pages that send traffic toward your money or contact pages will appear after Refresh.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. proximity_mode paths */
+			'funnelsProximityPathsNote' => __( 'Pages that send the most sessions toward your money or contact pages.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. proximity_mode events */
+			'funnelsProximityEventsNote' => __( 'Pages where tracked outcomes fired (path hops were not available).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {pct}. Share lost between two funnel steps */
+			'funnelsDropoffLabel' => __( '{pct} dropoff', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {x}. Funnel chart scale-break note */
+			'funnelsScaleBreak' => __( 'Impressions bar not to scale: impressions are {x}× clicks.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Path flow bucket of smaller pages */
+			'funnelsOtherPages' => __( '{n} other pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Path flow column header */
+			'funnelsStepAfter' => __( '1 step after', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Path flow column header */
+			'funnelsStepsAfter' => __( '{n} steps after', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Path flow column total */
+			'funnelsSessionsN' => __( '{n} sessions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Path flow chart note */
+			'funnelsPathwaysLede' => __( 'Estimated from GA4 page-to-page transitions (28 days). Steps after the entry page are modelled, not exact per-session paths.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Column header */
+			'funnelsExitRate' => __( 'Exit rate', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Likely abandon pages note */
+			'funnelsAbandonNote' => __( 'Pages that receive visits but pass few of them on. Exit rate = share of incoming sessions that did not move to another page.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart legend */
+			'funnelsLegendKept' => __( 'People who reached this step', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart legend */
+			'funnelsLegendLost' => __( 'Dropped off since the previous step', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart, shown when the AI analysis has no funnel reading yet */
+			'funnelsAiPending' => __( 'A reading of each step for this site (what is healthy, what to fix first) appears here after the next AI analysis.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsRateCtr' => __( 'Click-through rate', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsRateLanding' => __( 'Clicks recorded as visits', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsRateConvLeads' => __( 'Visits that became contacts', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsRateConvPurchases' => __( 'Visits that became purchases', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart — placeholders: {pct} */
+			'funnelsWasPrior' => __( 'was {pct} in the previous 28 days', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			'funnelsLostCtr' => __( '{n} impressions without a click', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			'funnelsLostLanding' => __( '{n} clicks not seen in GA4', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			'funnelsLostConvLeads' => __( '{n} visits without a contact', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			'funnelsLostConvPurchases' => __( '{n} visits without a purchase', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsStatusGood' => __( 'OK', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsStatusWatch' => __( 'Watch', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsStatusFix' => __( 'Fix first', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Funnels stage chart */
+			'funnelsStatusEarly' => __( 'Too early', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels */
+			'helpFunnelsTitle' => __( 'Funnels', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels */
+			'helpFunnelsSub' => __( 'Search → visit → outcome funnel, plus a page-to-page path flow from GA4.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels */
+			'helpFunnelsWhatBody' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked lead or purchase (GA4 events from Settings). Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.funnels */
+			'helpFunnelsPathsBody' => __( 'Path flow starts from your top entry pages and follows where visits go next, up to three steps, estimated from GA4 page-to-page transitions (hover a band for numbers). Likely abandon pages receive visits but pass few on; Closest to conversion lists pages that feed your money or contact pages. Dead GA paths (404s / probes) are listed under Tracking health.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP row key */
+			'helpKeyPaths' => __( 'Paths', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Audience panel: AI-tool referrals lede */
+			'aiTrafficLede' => __( 'Sessions that arrived from AI chat tools. This is referral traffic, not whether those tools quoted your site.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Audience tab lede */
+			'audienceLede' => __( 'Where your visitors come from: channels, sources, countries, devices and AI tools. Use it to see who you reach; Tracking health covers whether the numbers can be trusted.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Audience tab panel title */
+			'aiTrafficPanelTitle' => __( 'Visits from AI tools', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.geo title */
+			'helpAudienceTitle' => __( 'Audience', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.geo subtitle */
+			'helpAudienceSub' => __( 'Who reaches the site and from where. GA4 sessions (90 days) plus Search Console countries, devices and monthly totals.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Audience panel: AI-tool referrals empty */
+			'aiTrafficEmpty' => __( 'No AI-tool referrals in this window yet. After Refresh, sources like chatgpt.com or perplexity.ai show here when present.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.geo */
+			'helpAiTrafficWhatBody' => __( 'Session sources we recognise as AI tools (ChatGPT, Perplexity, Gemini, Claude, Copilot, DeepSeek, Grok, and similar), including GA4 medium ai-assistant.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.geo */
+			'helpAiTrafficNotCitationsBody' => __( 'Being cited inside an AI answer is different and is not measured here.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP row key */
+			'helpKeyNotCitations' => __( 'Not citations', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. help modal primary close */
 			'btnGotIt' => __( 'Got it', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. ignore-task modal */
@@ -264,6 +386,10 @@ class SHAMGRCO_Dashboard_I18n {
 			'planDoneNote' => __( 'Note', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. donext panel h3 */
 			'planRecommendedTitle' => __( 'Recommended Action Plan', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Plan panel title on topic tabs */
+			'planForThisTabTitle' => __( 'Next actions for this area', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Link under a plan panel */
+			'planMoreOpen' => __( '+{n} more open in the Action plan', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. recommended empty when no plan */
 			'emptyNoActionPlan' => __( 'No Action plan yet. Regenerate AI advice to get one.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. recommended empty for tab filter; link follows */
@@ -329,7 +455,7 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. overview chart panel */
 			'overviewWeeklyImpressions' => __( 'Weekly impressions', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {host}. impressions chart note */
-			'overviewWeeklyImprNote' => __( 'How often Google showed {host}. Dashed lines = site changes. * = partial week.', 'shambix-growth-console' ),
+			'overviewWeeklyImprNote' => __( 'How often Google showed {host}. Numbered markers = site changes (listed below the charts). * = partial week.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. overview chart panel */
 			'overviewWeeklyClicks' => __( 'Weekly clicks', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. clicks chart note */
@@ -372,6 +498,10 @@ class SHAMGRCO_Dashboard_I18n {
 			'overviewShipped' => __( 'Shipped', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. after Shipped */
 			'overviewShippedFrom' => __( '(from Recommended Action Plan / Action plan Done marks)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Collapsed shipped list */
+			'overviewShippedMore' => __( 'Show {n} earlier changes', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {n}. Legend for numbered chart markers */
+			'overviewChartMarkersTitle' => __( 'Changes marked on the charts ({n})', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. empty changelog */
 			'emptyNothingMarkedDone' => __( 'Nothing marked Done yet. Mark tasks on Recommended Action Plan panels or the Action plan tab.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {day}. change panel footer non-shop */
@@ -573,6 +703,11 @@ class SHAMGRCO_Dashboard_I18n {
 			/* translators: Dashboard UI. before joined error list */
 			'trackingGa4ErrorsPrefix' => __( 'GA4 errors:', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. panel h3 / help key */
+			'trackingDeadPathsTitle' => __( 'Dead paths in GA', 'shambix-growth-console' ),
+			'trackingDeadPathsLede' => __( 'These URLs got visits in GA4 but are not live WordPress posts (404s, old slugs, or probe hits). Advice will say which deserve a redirect and which to ignore. They stay off the Funnels path charts.', 'shambix-growth-console' ),
+			'trackingDeadPathsEmpty' => __( 'No dead GA paths in the latest path data. Run Refresh with GA4 connected if this should update.', 'shambix-growth-console' ),
+			'trackingDeadPathsCsv' => __( 'Export dead paths CSV', 'shambix-growth-console' ),
+			'helpTrackingDeadPathsBody' => __( 'GA path edges that do not resolve to a live WP post. Ranked by sessions. Use Advice for redirects vs blocking probes; do not send scanner junk to money pages.', 'shambix-growth-console' ),
 			'trackingReferralSpamTitle' => __( 'Referral spam', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. spam pill when acknowledged */
 			'statusHandled' => __( 'Handled', 'shambix-growth-console' ),
@@ -1074,8 +1209,42 @@ class SHAMGRCO_Dashboard_I18n {
 			'sitemapsTitle' => __( 'Sitemaps', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Tracking tab */
 			'trackingChecklistTitle' => __( 'Tracking checklist', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. AI referral sources card */
-			'aiVisitsTitle' => __( 'Visits from AI tools', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.tracking_checklist sub */
+			'helpTrackingChecklistSub' => __( 'Quick health checks from Search Console and GA4. Fix the warnings so Refresh and outcomes stay trustworthy.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP row when fix string missing */
+			'helpTrackingChecklistFallback' => __( 'Open Tracking health and follow the note next to this check.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_landing_truncated_title' => __( 'Landing report hit the row limit', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_landing_truncated_fix' => __( 'Organic landing pages were capped. Top pages are still useful; deep URLs may be missing until the next Refresh.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_click_session_ratio_title' => __( 'Search clicks and site visits disagree', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_click_session_ratio_fix' => __( 'Compare Search Console clicks with GA4 organic sessions. Fix tracking, filters, or property mismatch if the gap stays large.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_click_session_ok_title' => __( 'Search clicks and site visits line up', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_click_session_ok_fix' => __( 'Organic clicks and sessions are in a healthy range.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_not_set_landing_title' => __( 'Many landings show as (not set)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_not_set_landing_fix' => __( 'Check tag placement and consent so landing pages are recorded. High (not set) hides which pages start visits.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_direct_heavy_title' => __( 'Direct traffic looks unusually high', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_direct_heavy_fix' => __( 'Confirm campaign and referral tagging. Over-labelled Direct often means UTM or referrer data is missing.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_zero_outcomes_title' => __( 'No lead or purchase events yet', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_zero_outcomes_fix' => __( 'Confirm outcome event names in Settings and that forms or checkout fire those events in GA4.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_outcomes_ok_title' => __( 'Outcome events are firing', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_outcomes_ok_fix' => __( 'Tracked lead or purchase events are present for this window.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_referral_spam_title' => __( 'Referral spam hosts detected', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_referral_spam_fix' => __( 'Review the spam list below. Mark the Action plan spam task Done or Ignored after you filter those hosts in GA4.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Content tab */
 			'decayingTitle' => __( 'Decaying pages', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Content cannibalisation */

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Shambix Growth Console 1.5.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/shambix-growth-console\n"
-"POT-Creation-Date: 2026-10-07T19:59:36+00:00\n"
+"POT-Creation-Date: 2026-11-02T18:46:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,7 +38,8 @@ msgstr ""
 #: includes/class-sgc-admin.php:29 includes/class-sgc-admin.php:38
 #: includes/class-sgc-admin.php:309 includes/class-sgc-admin.php:512
 #: includes/class-sgc-admin.php:651 includes/class-shamgrco-help.php:405
-#: includes/class-shamgrco-logs-admin.php:82 includes/class-sgc-wizard.php:1556
+#: includes/class-shamgrco-logs-admin.php:82
+#: includes/class-sgc-wizard.php:1556
 msgid "Settings"
 msgstr ""
 
@@ -72,8 +73,8 @@ msgstr ""
 
 #: includes/class-sgc-admin.php:103 includes/class-sgc-admin.php:1185
 #: includes/class-sgc-admin.php:1386 includes/class-shamgrco-logs-admin.php:29
-#: includes/class-shamgrco-logs-admin.php:37 includes/class-sgc-wizard.php:1647
-#: includes/class-sgc-wizard.php:1695
+#: includes/class-shamgrco-logs-admin.php:37
+#: includes/class-sgc-wizard.php:1647 includes/class-sgc-wizard.php:1695
 msgid "Not allowed"
 msgstr ""
 
@@ -126,19 +127,23 @@ msgid "%1$s · Credits: %2$s"
 msgstr ""
 
 #. translators: 1: profile name, 2: credit balance
-#: includes/class-sgc-admin.php:167 includes/class-shamgrco-profiles-admin.php:532
+#: includes/class-sgc-admin.php:167
+#: includes/class-shamgrco-profiles-admin.php:532
 msgid "Money hubs now:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:168 includes/class-shamgrco-profiles-admin.php:533
+#: includes/class-sgc-admin.php:168
+#: includes/class-shamgrco-profiles-admin.php:533
 msgid "(none)"
 msgstr ""
 
-#: includes/class-sgc-admin.php:169 includes/class-shamgrco-profiles-admin.php:536
+#: includes/class-sgc-admin.php:169
+#: includes/class-shamgrco-profiles-admin.php:536
 msgid "Removed hubs:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:170 includes/class-shamgrco-profiles-admin.php:539
+#: includes/class-sgc-admin.php:170
+#: includes/class-shamgrco-profiles-admin.php:539
 msgid "Added hubs:"
 msgstr ""
 
@@ -297,7 +302,8 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: includes/class-sgc-admin.php:613 includes/class-shamgrco-profiles-admin.php:152
+#: includes/class-sgc-admin.php:613
+#: includes/class-shamgrco-profiles-admin.php:152
 msgid "Edit"
 msgstr ""
 
@@ -669,19 +675,23 @@ msgid ""
 "map and audits pick up the new paths."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1091 includes/class-shamgrco-profiles-admin.php:596
+#: includes/class-sgc-admin.php:1091
+#: includes/class-shamgrco-profiles-admin.php:596
 msgid "Working…"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1092 includes/class-shamgrco-profiles-admin.php:597
+#: includes/class-sgc-admin.php:1092
+#: includes/class-shamgrco-profiles-admin.php:597
 msgid "log"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1092 includes/class-shamgrco-profiles-admin.php:597
+#: includes/class-sgc-admin.php:1092
+#: includes/class-shamgrco-profiles-admin.php:597
 msgid "cancel"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1092 includes/class-shamgrco-profiles-admin.php:597
+#: includes/class-sgc-admin.php:1092
+#: includes/class-shamgrco-profiles-admin.php:597
 msgid "close"
 msgstr ""
 
@@ -773,8 +783,8 @@ msgstr ""
 
 #: includes/class-sgc-admin.php:1169
 msgid ""
-"Operator only (<code>SHAMGRCO_ALLOW_LOCAL_IMPORT</code>). Customers use Refresh +"
-" optional DataForSEO Trends in Settings."
+"Operator only (<code>SHAMGRCO_ALLOW_LOCAL_IMPORT</code>). Customers use "
+"Refresh + optional DataForSEO Trends in Settings."
 msgstr ""
 
 #: includes/class-sgc-admin.php:1190
@@ -1020,13 +1030,15 @@ msgid "Measure"
 msgstr ""
 
 #. translators: Dashboard UI. TABS label
-#: includes/class-sgc-dashboard-i18n.php:88 includes/class-shamgrco-help.php:305
-#: includes/class-shamgrco-help.php:323 includes/class-shamgrco-help.php:447
+#: includes/class-sgc-dashboard-i18n.php:88
+#: includes/class-shamgrco-help.php:305 includes/class-shamgrco-help.php:323
+#: includes/class-shamgrco-help.php:447
 msgid "Overview"
 msgstr ""
 
 #. translators: Dashboard UI. TABS label
-#: includes/class-sgc-dashboard-i18n.php:90 includes/class-shamgrco-help.php:448
+#: includes/class-sgc-dashboard-i18n.php:90
+#: includes/class-shamgrco-help.php:448
 msgid "Search queries"
 msgstr ""
 
@@ -1042,23 +1054,26 @@ msgid "Product pages"
 msgstr ""
 
 #. translators: Dashboard UI. TABS + keywords h2
-#: includes/class-sgc-dashboard-i18n.php:96 includes/class-shamgrco-help.php:450
+#: includes/class-sgc-dashboard-i18n.php:96
+#: includes/class-shamgrco-help.php:450
 msgid "Keyword opportunities"
 msgstr ""
 
 #. translators: Dashboard UI. TABS pages; also plan AREA_ENUM category
-#: includes/class-sgc-dashboard-i18n.php:98 includes/class-shamgrco-help.php:451
-#: includes/defaults.php:91
+#: includes/class-sgc-dashboard-i18n.php:98
+#: includes/class-shamgrco-help.php:451 includes/defaults.php:91
 msgid "Content"
 msgstr ""
 
 #. translators: Dashboard UI. TABS + tracking h2
-#: includes/class-sgc-dashboard-i18n.php:100 includes/class-shamgrco-help.php:452
+#: includes/class-sgc-dashboard-i18n.php:100
+#: includes/class-shamgrco-help.php:452
 msgid "Tracking health"
 msgstr ""
 
 #. translators: Dashboard UI. TABS + plan h2
-#: includes/class-sgc-dashboard-i18n.php:102 includes/class-shamgrco-help.php:453
+#: includes/class-sgc-dashboard-i18n.php:102
+#: includes/class-shamgrco-help.php:453
 msgid "Action plan"
 msgstr ""
 
@@ -1404,7 +1419,8 @@ msgstr ""
 
 #. translators: Dashboard UI. cloud gate portal link
 #: includes/class-sgc-dashboard-i18n.php:224
-#: includes/class-shamgrco-settings.php:1795 includes/class-shamgrco-settings.php:1882
+#: includes/class-shamgrco-settings.php:1795
+#: includes/class-shamgrco-settings.php:1882
 #: includes/class-sgc-wizard.php:1553
 msgid "Open portal"
 msgstr ""
@@ -2112,8 +2128,8 @@ msgstr ""
 msgid ""
 "No lead outcome event (names in Settings → GA4 lead events, discovered on "
 "Refresh) fired in the last 90 days. Either nobody used the form or tracking "
-"is broken: send one test submission and check GA4 Realtime, then treat it "
-"as a traffic-quality problem."
+"is broken: send one test submission and check GA4 Realtime, then treat it as"
+" a traffic-quality problem."
 msgstr ""
 
 #. translators: Dashboard UI. empty purchase events
@@ -3276,8 +3292,8 @@ msgstr ""
 #: includes/class-sgc-dashboard-i18n.php:852
 msgid ""
 "Whether your Settings GA4 lead (or purchase) outcome events are firing with "
-"page and date detail. <b>Not tracking = you can't see which marketing brings "
-"enquiries.</b> Fix first."
+"page and date detail. <b>Not tracking = you can't see which marketing brings"
+" enquiries.</b> Fix first."
 msgstr ""
 
 #. translators: Dashboard UI. tracking Purchase events
@@ -3546,11 +3562,11 @@ msgid ""
 msgstr ""
 
 #. translators: %s: Settings URL
-#: includes/class-shamgrco-help.php:133
+#: includes/class-sgc-help.php:131
 #, php-format
 msgid ""
-"No GA4 property: the Tracking tab and lead counts stay empty. Pick one in <a"
-" href=\"%s\">Settings</a>."
+"No GA4 property: Tracking, Funnels, Audience, and outcome counts stay empty."
+" Pick one in <a href=\"%s\">Settings</a>."
 msgstr ""
 
 #. translators: 1: Settings URL, 2: Help URL
@@ -3713,7 +3729,8 @@ msgstr ""
 msgid "Settings & Profiles"
 msgstr ""
 
-#: includes/class-shamgrco-help.php:316 includes/class-shamgrco-logs-admin.php:20
+#: includes/class-shamgrco-help.php:316
+#: includes/class-shamgrco-logs-admin.php:20
 msgid "Logs"
 msgstr ""
 
@@ -3774,7 +3791,8 @@ msgstr ""
 msgid "Settings → Connect with Google"
 msgstr ""
 
-#: includes/class-shamgrco-help.php:351 includes/class-shamgrco-settings.php:2008
+#: includes/class-shamgrco-help.php:351
+#: includes/class-shamgrco-settings.php:2008
 msgid "Search Console property"
 msgstr ""
 
@@ -3782,7 +3800,8 @@ msgstr ""
 msgid "Settings → Search Console property"
 msgstr ""
 
-#: includes/class-shamgrco-help.php:352 includes/class-shamgrco-settings.php:2030
+#: includes/class-shamgrco-help.php:352
+#: includes/class-shamgrco-settings.php:2030
 msgid "GA4 property"
 msgstr ""
 
@@ -4119,29 +4138,21 @@ msgstr ""
 msgid "4. The dashboard tabs"
 msgstr ""
 
-#. translators: %s: example admin deep-link URL
-#: includes/class-shamgrco-help.php:442
-#, php-format
-msgid ""
-"Deep-link a tab from the address bar, for example <code>%s</code>. Canonical"
-" hashes: <code>#overview</code>, <code>#queries</code>, <code>#hubs</code>, "
-"<code>#keywords</code>, <code>#pages</code>, <code>#tracking</code>, "
-"<code>#plan</code>. Aliases also work (<code>#action_plan</code>, "
-"<code>#service_pages</code> / <code>#product_pages</code>, "
-"<code>#content</code>, …). Switching tabs updates the hash so you can copy "
-"the URL."
+#: includes/class-sgc-help.php:458
+msgid "KPIs, AI summary, top recommended tasks, and weekly charts."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:447
-msgid ""
-"KPI tiles first, then <em>Where things stand</em> (AI headline + summary + "
-"verdict) and <em>Recommended Action Plan</em> (top Action plan items: mark "
-"Done or Ignore here; ignored stay hidden, Done can stay visible in green), "
-"then weekly charts, who searches you, and a before/after on the <em>Change "
-"to evaluate</em>."
+#: includes/class-sgc-help.php:459
+msgid "Funnels"
 msgstr ""
 
-#: includes/class-shamgrco-help.php:448
+#: includes/class-sgc-help.php:459
+msgid ""
+"How search becomes visits and outcomes, plus path and conversion-proximity "
+"views after Refresh."
+msgstr ""
+
+#: includes/class-sgc-help.php:460
 msgid ""
 "Buyer-intent queries where you already rank 4–30 (fastest wins), long AI-"
 "style queries, and queries gaining impressions."
@@ -4178,13 +4189,27 @@ msgid ""
 "hobbyist topics that bring traffic but not buyers."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:452
-msgid ""
-"Whether lead or purchase events fire (depends on site kind), referral spam, "
-"channels, sources, countries and GA4 events."
+#: includes/class-sgc-help.php:464
+msgid "AI traffic"
 msgstr ""
 
-#: includes/class-shamgrco-help.php:453
+#: includes/class-sgc-help.php:464
+msgid ""
+"Visits referred from AI tools such as ChatGPT or Perplexity (referral "
+"attribution, not whether the tools cite your pages)."
+msgstr ""
+
+#: includes/class-sgc-help.php:465
+msgid ""
+"GA4 events (90 days), channels with referral spam underneath, sources, and a"
+" tracking checklist with plain-language checks (click vs session ratio, "
+"outcomes, spam, Direct share, and similar). Outcome rows (page + day) "
+"support − for KPI test exclusions; count shows raw (−excluded) · net. "
+"Outcome names come from Settings (discovered on Refresh). Custom marks non-"
+"standard GA4 event names. Overview updates after save."
+msgstr ""
+
+#: includes/class-sgc-help.php:466
 msgid ""
 "The single task list AI maintains (concrete edits when available: kind, "
 "page, current→suggested, draft, evidence), grouped by priority (<em>Do this "
@@ -4501,7 +4526,8 @@ msgid ""
 "DataForSEO account, not Growth Cloud credits."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:564 includes/class-shamgrco-profiles-admin.php:262
+#: includes/class-shamgrco-help.php:564
+#: includes/class-shamgrco-profiles-admin.php:262
 msgid "Status:"
 msgstr ""
 
@@ -4599,7 +4625,8 @@ msgid ""
 "audit pages changed."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:658 includes/class-shamgrco-profiles-admin.php:319
+#: includes/class-shamgrco-help.php:658
+#: includes/class-shamgrco-profiles-admin.php:319
 #: includes/class-shamgrco-profiles.php:375
 msgid "Owner constraints"
 msgstr ""
@@ -4631,7 +4658,8 @@ msgid ""
 "Contact is email-first."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:659 includes/class-shamgrco-profiles-admin.php:361
+#: includes/class-shamgrco-help.php:659
+#: includes/class-shamgrco-profiles-admin.php:361
 msgid "Money hubs (JSON)"
 msgstr ""
 
@@ -4644,7 +4672,8 @@ msgid ""
 "Recheck, then Refresh with <b>+ keywords</b>."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:617 includes/class-shamgrco-profiles-admin.php:370
+#: includes/class-shamgrco-help.php:617
+#: includes/class-shamgrco-profiles-admin.php:370
 msgid "Keyword modifiers (JSON)"
 msgstr ""
 
@@ -4654,8 +4683,10 @@ msgid ""
 "buy”, “ price”). More modifiers = more keywords and a slower run."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:618 includes/class-shamgrco-profiles-admin.php:379
-#: includes/class-shamgrco-profiles.php:261 includes/class-shamgrco-profiles.php:1425
+#: includes/class-shamgrco-help.php:618
+#: includes/class-shamgrco-profiles-admin.php:379
+#: includes/class-shamgrco-profiles.php:261
+#: includes/class-shamgrco-profiles.php:1425
 msgid "Pages to audit"
 msgstr ""
 
@@ -4693,7 +4724,8 @@ msgid ""
 "Action plan tab."
 msgstr ""
 
-#: includes/class-shamgrco-help.php:621 includes/class-shamgrco-settings.php:2114
+#: includes/class-shamgrco-help.php:621
+#: includes/class-shamgrco-settings.php:2114
 msgid "Step time budget"
 msgstr ""
 
@@ -5046,7 +5078,8 @@ msgstr ""
 msgid "AI analysis"
 msgstr ""
 
-#: includes/class-sgc-jobs.php:36 includes/class-shamgrco-profiles-admin.php:269
+#: includes/class-sgc-jobs.php:36
+#: includes/class-shamgrco-profiles-admin.php:269
 msgid "AI profiling"
 msgstr ""
 
@@ -5279,7 +5312,8 @@ msgstr ""
 msgid "All API logs deleted."
 msgstr ""
 
-#: includes/class-shamgrco-logs-admin.php:77 includes/class-shamgrco-settings.php:2078
+#: includes/class-shamgrco-logs-admin.php:77
+#: includes/class-shamgrco-settings.php:2078
 msgid "Refresh"
 msgstr ""
 
@@ -5415,7 +5449,8 @@ msgid "Growth Console Profiles"
 msgstr ""
 
 #: includes/class-shamgrco-profiles-admin.php:45
-#: includes/class-shamgrco-settings.php:1818 includes/class-shamgrco-settings.php:1971
+#: includes/class-shamgrco-settings.php:1818
+#: includes/class-shamgrco-settings.php:1971
 msgid "Ready"
 msgstr ""
 
@@ -5608,7 +5643,8 @@ msgid ""
 msgstr ""
 
 #: includes/class-shamgrco-profiles-admin.php:323
-#: includes/class-shamgrco-profiles.php:256 includes/class-shamgrco-profiles.php:1422
+#: includes/class-shamgrco-profiles.php:256
+#: includes/class-shamgrco-profiles.php:1422
 msgid "Business context"
 msgstr ""
 
@@ -5853,27 +5889,33 @@ msgstr ""
 msgid "Woo catalog mode"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:259 includes/class-shamgrco-profiles.php:1423
+#: includes/class-shamgrco-profiles.php:259
+#: includes/class-shamgrco-profiles.php:1423
 msgid "Money hubs"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:260 includes/class-shamgrco-profiles.php:1424
+#: includes/class-shamgrco-profiles.php:260
+#: includes/class-shamgrco-profiles.php:1424
 msgid "Keyword modifiers"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:262 includes/class-shamgrco-profiles.php:1426
+#: includes/class-shamgrco-profiles.php:262
+#: includes/class-shamgrco-profiles.php:1426
 msgid "Brand (regex)"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:263 includes/class-shamgrco-profiles.php:1427
+#: includes/class-shamgrco-profiles.php:263
+#: includes/class-shamgrco-profiles.php:1427
 msgid "Hobbyist (regex)"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:264 includes/class-shamgrco-profiles.php:1428
+#: includes/class-shamgrco-profiles.php:264
+#: includes/class-shamgrco-profiles.php:1428
 msgid "Buyer-intent (regex)"
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:265 includes/class-shamgrco-profiles.php:1429
+#: includes/class-shamgrco-profiles.php:265
+#: includes/class-shamgrco-profiles.php:1429
 msgid "Geo (regex)"
 msgstr ""
 
@@ -5881,7 +5923,8 @@ msgstr ""
 msgid "Enter a site path or URL."
 msgstr ""
 
-#: includes/class-shamgrco-profiles.php:475 includes/class-shamgrco-profiles.php:485
+#: includes/class-shamgrco-profiles.php:475
+#: includes/class-shamgrco-profiles.php:485
 #: includes/class-shamgrco-profiles.php:490
 msgid "Invalid path."
 msgstr ""
@@ -5938,7 +5981,8 @@ msgstr ""
 msgid "Paste a Growth Cloud API key (starts with sgc_)."
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:313 includes/class-shamgrco-settings.php:1113
+#: includes/class-shamgrco-settings.php:313
+#: includes/class-shamgrco-settings.php:1113
 #: includes/class-shamgrco-settings.php:1125
 msgid "Growth Cloud key not saved: it must start with sgc_."
 msgstr ""
@@ -6009,8 +6053,10 @@ msgid "OK (%d days of data)"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-shamgrco-settings.php:793 includes/class-shamgrco-settings.php:807
-#: includes/class-shamgrco-settings.php:848 includes/class-shamgrco-settings.php:871
+#: includes/class-shamgrco-settings.php:793
+#: includes/class-shamgrco-settings.php:807
+#: includes/class-shamgrco-settings.php:848
+#: includes/class-shamgrco-settings.php:871
 #, php-format
 msgid "ERROR: %s"
 msgstr ""
@@ -6128,8 +6174,10 @@ msgstr ""
 msgid "Google Connect failed: %s"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1267 includes/class-shamgrco-settings.php:1353
-#: includes/class-shamgrco-settings.php:1520 includes/class-shamgrco-settings.php:1542
+#: includes/class-shamgrco-settings.php:1267
+#: includes/class-shamgrco-settings.php:1353
+#: includes/class-shamgrco-settings.php:1520
+#: includes/class-shamgrco-settings.php:1542
 msgid "Forbidden"
 msgstr ""
 
@@ -6240,11 +6288,13 @@ msgstr ""
 msgid "Growth Cloud API key"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1844 includes/class-shamgrco-settings.php:2072
+#: includes/class-shamgrco-settings.php:1844
+#: includes/class-shamgrco-settings.php:2072
 msgid "Saved, leave blank to keep"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1845 includes/class-shamgrco-settings.php:2073
+#: includes/class-shamgrco-settings.php:1845
+#: includes/class-shamgrco-settings.php:2073
 msgid "remove"
 msgstr ""
 
@@ -6360,7 +6410,8 @@ msgstr ""
 msgid "GA4 %s"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1975 includes/class-shamgrco-settings.php:1979
+#: includes/class-shamgrco-settings.php:1975
+#: includes/class-shamgrco-settings.php:1979
 msgid "Google account"
 msgstr ""
 
@@ -6368,13 +6419,15 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1980 includes/class-sgc-wizard.php:1463
-#: includes/class-sgc-wizard.php:1494 includes/class-sgc-wizard.php:1528
+#: includes/class-shamgrco-settings.php:1980
+#: includes/class-sgc-wizard.php:1463 includes/class-sgc-wizard.php:1494
+#: includes/class-sgc-wizard.php:1528
 msgid "Disconnect"
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1981 includes/class-sgc-wizard.php:1459
-#: includes/class-sgc-wizard.php:1490 includes/class-sgc-wizard.php:1526
+#: includes/class-shamgrco-settings.php:1981
+#: includes/class-sgc-wizard.php:1459 includes/class-sgc-wizard.php:1490
+#: includes/class-sgc-wizard.php:1526
 msgid "Refresh properties"
 msgstr ""
 
@@ -6397,7 +6450,8 @@ msgid ""
 "Quiet service-account hatch. Prefer Connect with Google for normal sites."
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:1990 includes/class-shamgrco-settings.php:1992
+#: includes/class-shamgrco-settings.php:1990
+#: includes/class-shamgrco-settings.php:1992
 #: includes/class-sgc-wizard.php:1502
 msgid "Connect with Google"
 msgstr ""
@@ -6420,7 +6474,8 @@ msgid ""
 "Google again."
 msgstr ""
 
-#: includes/class-shamgrco-settings.php:2011 includes/class-shamgrco-settings.php:2033
+#: includes/class-shamgrco-settings.php:2011
+#: includes/class-shamgrco-settings.php:2033
 msgid "Loading properties…"
 msgstr ""
 
@@ -7326,9 +7381,6 @@ msgid ""
 "this site, copy the API key, and buy a credit pack if you need AI."
 msgstr ""
 
-msgid "KPIs, AI summary, top recommended tasks, and weekly charts."
-msgstr ""
-
 msgid ""
 "Keyword ideas scored for demand and fit with your money pages. Filter and "
 "export as needed."
@@ -7516,3 +7568,808 @@ msgstr ""
 
 msgid "Visits from Google search over the last 16 complete weeks."
 msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "+{n} more open in the Action plan"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "1 step after"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"A short list you confirmed in Profiles. Used as Advice context only. Empty "
+"is fine when nothing fits."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Already fully excluded for this row"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Audience"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Being cited inside an AI answer is different and is not measured here."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Changes marked on the charts ({n})"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Check tag placement and consent so landing pages are recorded. High (not "
+"set) hides which pages start visits."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Click − on a purchase outcome row to exclude tests for that event, page, and"
+" day. Count shows raw (−excluded) · net. − is disabled when net is 0."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Click − on an outcome row to exclude tests for that event, page, and day. "
+"Count shows raw (−excluded) · net. − is disabled when net is 0. Overview "
+"updates after save."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Clicks are Search Console; visits are Analytics. A big gap can mean tracking"
+" issues or people leaving before a full session."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Closest to conversion"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Compare Search Console clicks with GA4 organic sessions. Fix tracking, "
+"filters, or property mismatch if the gap stays large."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Confirm campaign and referral tagging. Over-labelled Direct often means UTM "
+"or referrer data is missing."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Confirm outcome event names in Settings and that forms or checkout fire "
+"those events in GA4."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Contacts on page"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Could not save"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Countries seeing you in Google, sanity-check you're visible in your target "
+"market. Arrows compare to the previous 90 days."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Counts on this table stay raw. Overview and the WordPress widget subtract "
+"matching exclusions after save."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Custom"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Custom marks event names that are not GA4 automatic, enhanced measurement, "
+"or recommended events (for example mailto_click or submit_lead_form)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Date"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Dead paths in GA"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Decaying"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Decaying pages"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Devices"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Direct traffic looks unusually high"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Each service hub (for the languages in use), its index status, and how much "
+"of its traffic is real demand vs your brand name."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Entry pages"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Entry pages and next steps will appear here after the next Refresh (path "
+"data)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Errors"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Estimated from GA4 page-to-page transitions (28 days). Steps after the entry"
+" page are modelled, not exact per-session paths."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Events"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Exclude test outcomes"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Exclude test outcomes for this row"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Exclude this path count as a test outcome"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Excluded"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Excluded from Overview KPIs (table still shows raw GA4)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Exit rate"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Export dead paths CSV"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Flat"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "From"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "From search (28 days)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "From search to outcomes (28 days)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"GA path edges that do not resolve to a live WP post. Ranked by sessions. Use"
+" Advice for redirects vs blocking probes; do not send scanner junk to money "
+"pages."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"GA4 events for the last 90 days. Outcome events (leads or purchases) show "
+"page and day; other events are sitewide totals."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "GA4 sessions from organic search in the last 28 days."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Gainers"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Help → Google Trends & SERP"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"How often Google showed each hub's pages (all languages in use, plus legacy "
+"redirects), week by week."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"How often Google showed {host}. Numbered markers = site changes (listed "
+"below the charts). * = partial week."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"How often you appeared and your average position for that query. Arrows "
+"compare to the previous 90 days on the same page."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"How often you showed in results (green/red arrows compare to the previous 90"
+" days). High impressions + mid ranking = traffic waiting if you climb a few "
+"spots."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Impressions and clicks by calendar month (Search Console)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Impressions bar not to scale: impressions are {x}× clicks."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Improved"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Landing report hit the row limit"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Lead-related rows break down by event name, page path, and calendar day. "
+"Other GA4 events appear below without page or day. GA4 does not expose a "
+"per-fire event ID in standard reports."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Leads"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Likely abandon pages"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Live SERP domains for a few of this site's searches when DataForSEO is "
+"configured. Refreshed about weekly. Not a competitor score."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Losers"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Lost"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Many landings show as (not set)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Mark this task done?"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Missed clicks"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Month"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Monthly search"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "New"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Next actions for this area"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"No AI-tool referrals in this window yet. After Refresh, sources like "
+"chatgpt.com or perplexity.ai show here when present."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"No dead GA paths in the latest path data. Run Refresh with GA4 connected if "
+"this should update."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"No funnel numbers yet. Run Refresh after Search Console and GA4 are "
+"connected."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "No lead or purchase events yet"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "No strong next-page hops from the top entry in this window."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Not a standard GA4 automatic, enhanced measurement, or recommended event "
+"name"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Not citations"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Open Tracking health and follow the note next to this check."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Optional note (e.g. shipped on homepage, waiting on client copy)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Optional note for yourself and for the next AI analysis (what you changed, "
+"what to watch)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Organic clicks and sessions are in a healthy range."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Organic landing pages were capped. Top pages are still useful; deep URLs may"
+" be missing until the next Refresh."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Other domains"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Other domains Google showed for a few of your close searches (DataForSEO)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Outcome events are firing"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Outcomes"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Owner-confirmed peers for context. No ranks."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Pages"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Pages competing with each other"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Pages that receive visits but pass few of them on. Exit rate = share of "
+"incoming sessions that did not move to another page."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Pages that send the most sessions toward your money or contact pages."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Pages that send traffic toward your money or contact pages will appear after"
+" Refresh."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Pages where tracked outcomes fired (path hops were not available)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Path data could not be loaded this Refresh. Other funnel numbers may still "
+"be fine."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Path flow"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Path flow starts from your top entry pages and follows where visits go next,"
+" up to three steps, estimated from GA4 page-to-page transitions (hover a "
+"band for numbers). Likely abandon pages receive visits but pass few on; "
+"Closest to conversion lists pages that feed your money or contact pages. "
+"Dead GA paths (404s / probes) are listed under Tracking health."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Paths"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"People who arrived from Google (organic), vs the prior 28 days. Differs from"
+" Organic clicks when Search Console and Analytics disagree or sessions "
+"bounce differently."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Prior period: {n}"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Purchase-related rows break down by event name, page path, and calendar day."
+" Other GA4 events appear below without page or day."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Purchases on page"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Queries gaining or losing clicks vs the previous 28 days, plus new and lost "
+"queries."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Queries in the top 10 with a much lower click rate than similar positions on"
+" this site."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Quick health checks from Search Console and GA4. Fix the warnings so Refresh"
+" and outcomes stay trustworthy."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Ranking well, clicked rarely"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Reason"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Referral spam hosts detected"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Review the spam list below. Mark the Action plan spam task Done or Ignored "
+"after you filter those hosts in GA4."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Rising"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Save exclusion"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Save failed. Try again or edit exclusions under Profiles."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search clicks and site visits disagree"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search clicks and site visits line up"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search visits"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search visits arrived, but no tracked contacts on these pages yet."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search visits arrived, but no tracked contacts yet in this window."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search visits arrived, but no tracked purchases on these pages yet."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Search visits arrived, but no tracked purchases yet in this window."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Search → visit → outcome funnel, plus a page-to-page path flow from GA4."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Session source hosts we recognise as AI tools (ChatGPT, Perplexity, Gemini, "
+"Claude, and similar)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Sessions that arrived from AI chat tools. This is referral traffic, not "
+"whether those tools quoted your site."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Settings → Google Trends & SERP"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Show {n} earlier changes"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Sites like yours"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Test exclusions (−)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"The funnel shows impressions → clicks → search visits → outcomes. Red blocks"
+" are the share lost at each step; the % beside each bar is how much of the "
+"previous step carried on. When impressions dwarf clicks, the first bar is "
+"drawn with a scale break."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"These URLs got visits in GA4 but are not live WordPress posts (404s, old "
+"slugs, or probe hits). Advice will say which deserve a redirect and which to"
+" ignore. They stay off the Funnels path charts."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "This row matches a KPI test exclusion (event, page, and date range)"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "To"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Too early to judge (wait for the next Refresh)."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Tracked lead or purchase events are present for this window."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Tracking checklist"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Visits from AI tools"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Visits from search and average ranking for the page's top query. Arrows "
+"compare clicks and position to the previous 90 days."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Warnings"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Where your visitors come from: channels, sources, countries, devices and AI "
+"tools. Use it to see who you reach; Tracking health covers whether the "
+"numbers can be trusted."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Who Google showed"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Who reaches the site and from where. GA4 sessions (90 days) plus Search "
+"Console countries, devices and monthly totals."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Worse"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Your position"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "e.g. Own test form submits"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "optional, comma-separated"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "optional, comma-separated paths"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} other pages"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} sessions"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} steps after"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} test excluded"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} tests excluded"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{pct} dropoff"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Session sources we recognise as AI tools (ChatGPT, Perplexity, Gemini, "
+"Claude, Copilot, DeepSeek, Grok, and similar), including GA4 medium ai-"
+"assistant."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"A reading of each step for this site (what is healthy, what to fix first) "
+"appears here after the next AI analysis."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Click-through rate"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Clicks recorded as visits"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Dropped off since the previous step"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Fix first"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"Impressions = times your pages showed up in Google (Search Console). Clicks "
+"= clicks from those results to your site (Search Console). Search visits = "
+"Google search visits GA4 recorded. Outcomes = search visits that ended in a "
+"tracked lead or purchase (GA4 events from Settings). Blue bars show how many"
+" people reached each step, red blocks how many dropped off; the cards give "
+"each rate vs the previous 28 days. The badge and explanation on each card "
+"come from the AI analysis of your site. When impressions dwarf clicks, the "
+"first bar is drawn with a scale break."
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "OK"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "People who reached this step"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Too early"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Visits that became contacts"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "Visits that became purchases"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "was {pct} in the previous 28 days"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} clicks not seen in GA4"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} impressions without a click"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} visits without a contact"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid "{n} visits without a purchase"
+msgstr ""
+
+#: includes/class-sgc-dashboard-i18n.php:0
+msgid ""
+"How people move from search toward a contact or a purchase on your site "
+"(whichever your site tracks)."
+msgstr ""
+
+#~ msgid "How people move from search toward contact or purchase on your site."
+#~ msgstr ""
+
+#, php-format
+#~ msgid ""
+#~ "Deep-link a tab from the address bar, for example <code>%s</code>. Canonical"
+#~ " hashes: <code>#overview</code>, <code>#funnels</code>, "
+#~ "<code>#queries</code>, <code>#hubs</code>, <code>#keywords</code>, "
+#~ "<code>#pages</code> / <code>#content</code>, <code>#geo</code> (AI traffic),"
+#~ " <code>#tracking</code>, <code>#plan</code>. Aliases also work "
+#~ "(<code>#action_plan</code>, <code>#service_pages</code> / "
+#~ "<code>#product_pages</code>, <code>#content</code>, …). Switching tabs "
+#~ "updates the hash so you can copy the URL."
+#~ msgstr ""
+
+#~ msgid "{pct} of previous step"
+#~ msgstr ""

@@ -373,6 +373,7 @@ const HELP = {
   tracking: {title: t("helpTrackingTitle"), sub: t("helpTrackingSubService"), rows: [
     [t("helpKeyLeadEvents"), t("helpTrackingLeadEventsBody")],
     [t("trackingReferralSpamTitle"), t("helpTrackingSpamBody")],
+    [t("trackingDeadPathsTitle"), t("helpTrackingDeadPathsBody")],
     [t("helpKeyChannelsSources"), t("helpTrackingChannelsBody")],
     [t("helpKeyWhereSearchersAre"), t("helpTrackingWhereBody")],
     [t("planWhatToDoSummary"), t("helpTrackingWhatToDoService")],
@@ -512,7 +513,17 @@ function isCatalogMode(){ return !!DATA.catalog_mode; }
 function isPurchaseSite(){ return DATA.site_kind === "shop" && !isCatalogMode(); }
 /** Product-category money chrome (shop or catalog). */
 function isProductSite(){ return DATA.site_kind === "shop" || isCatalogMode(); }
-/** Hub mini-funnel: search visits + page outcomes only (impr/clicks already on the hub card). */
+/** Sitewide or hub funnel steps. Hub cards pass onlyKeys sessions+outcomes. */
+function funnelStepLabels(opts){
+  opts = opts || {};
+  return {
+    impressions: t("funnelStepImpressions"),
+    clicks: t("funnelStepClicks"),
+    sessions: t("funnelStepSessions"),
+    outcomes: opts.outcomeLabel || t("funnelStepContactsOnPage"),
+  };
+}
+
 function funnelHTML(funnel, opts){
   opts = opts || {};
   const f = funnel || {};
@@ -523,10 +534,7 @@ function funnelHTML(funnel, opts){
     steps = steps.filter(s => s && allow[s.key]);
   }
   if (!steps.length) return "";
-  const labels = {
-    sessions: t("funnelStepSessions"),
-    outcomes: opts.outcomeLabel || t("funnelStepContactsOnPage"),
-  };
+  const labels = funnelStepLabels(opts);
   const rows = steps.map(s => {
     const dir = s.dir || "unknown";
     const dlt = (s.prior !== null && s.prior !== undefined)
@@ -536,7 +544,199 @@ function funnelHTML(funnel, opts){
   }).join("");
   const noOut = opts.noOutcomesNote || (typeof isPurchaseSite === "function" && isPurchaseSite() ? t("funnelNoPurchases") : t("funnelNoContacts"));
   const note = f.note === "no_outcomes" ? `<p class="note">${esc(noOut)}</p>` : "";
-  return `<div class="funnel"><h3>${esc(opts.title || t("funnelHubTitle"))}</h3><div class="funnel-steps">${rows}</div>${note}</div>`;
+  const cls = opts.sitewide ? "funnel funnel--site" : "funnel";
+  return `<div class="${cls}"><h3>${esc(opts.title || t("funnelHubTitle"))}</h3><div class="funnel-steps">${rows}</div>${note}</div>`;
+}
+
+/** Sitewide stage funnel, column style: bars, flow bands, red drop-off blocks, % kept per step.
+ *  When step 1 dwarfs the rest (impressions vs clicks), its bar is drawn with a scale break.
+ *  Below the chart: one card per step change. Rate, previous rate and people lost are computed here;
+ *  the summary, badge and explanation come from the AI analysis (publish_report.funnel_read), never hardcoded. */
+function funnelChartHTML(funnel, opts){
+  opts = opts || {};
+  const f = funnel || {};
+  const steps = (Array.isArray(f.steps) ? f.steps : []).map(s => Object.assign({}, s, {v: Math.max(0, Number(s.value) || 0), pv: s.prior != null ? Math.max(0, Number(s.prior) || 0) : null}));
+  if (!steps.length) return "";
+  const shop = typeof isPurchaseSite === "function" && isPurchaseSite();
+  const labels = funnelStepLabels(opts);
+  const n = steps.length, W = 1000, H = 200, colW = W / n, bw = Math.min(64, colW * 0.24);
+  const first = steps[0].v, restMax = Math.max(1, ...steps.slice(1).map(s => s.v));
+  const broken = n > 1 && first > 0 && first / restMax >= 12;
+  const scaleMax = broken ? restMax / 0.8 : Math.max(1, first);
+  const hOf = i => (broken && i === 0) ? H : Math.min(H, steps[i].v / scaleMax * H);
+  const xOf = i => i * colW;
+  const tone = s => s.key === "outcomes" ? "var(--good)" : "var(--s1)";
+  const pctTxt = (num, den) => {
+    if (!den) return "–";
+    const p = num / den * 100;
+    return (p > 0 && p < 1 ? p.toFixed(1) : String(Math.round(p))) + "%";
+  };
+  // ---- plot ----
+  let g = "";
+  [0.25, 0.5, 0.75].forEach(r => { g += `<line class="fz-grid" x1="0" x2="${W}" y1="${H * r}" y2="${H * r}"/>`; });
+  const lab = [];
+  steps.forEach((s, i) => {
+    const h = hOf(i), x = xOf(i);
+    if (i > 0) {
+      const ph = hOf(i - 1), px = xOf(i - 1) + bw, mx = (px + x) / 2;
+      g += `<path class="fz-flow" style="fill:${tone(steps[i - 1])}" d="M${px},${H - ph} C${mx},${H - ph} ${mx},${H - h} ${x},${H - h} L${x},${H} L${px},${H} Z"/>`;
+      const dropH = Math.max(0, ph - h);
+      if (dropH > 0.5) g += `<rect class="fz-drop" x="${x}" y="${H - ph}" width="${bw}" height="${dropH}"/>`;
+      const prev = steps[i - 1].v;
+      lab.push(`<span class="fz-keep" style="left:${(x + bw) / W * 100}%;top:${Math.min(92, (H - h) / H * 100)}%">${pctTxt(s.v, prev)}</span>`);
+      if (dropH > 0.5) lab.push(`<span class="fz-lost" style="left:${(x + bw) / W * 100}%;top:${Math.max(4, (H - ph) / H * 100)}%">${esc(t("funnelsDropoffLabel", {pct: prev ? pctTxt(Math.max(0, prev - s.v), prev) : "–"}))}</span>`);
+    }
+    if (h > 0) g += `<rect class="fz-bar" style="fill:${tone(s)}" x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="2"/>`;
+    else g += `<rect class="fz-bar fz-bar--zero" x="${x}" y="${H - 2}" width="${bw}" height="2"/>`;
+    if (broken && i === 0) {
+      const y = H * 0.32;
+      g += `<path class="fz-break" d="M${x - 2},${y} l${bw / 4},-7 l${bw / 4},14 l${bw / 4},-14 l${bw / 4 + 4},7"/><path class="fz-break" d="M${x - 2},${y + 8} l${bw / 4},-7 l${bw / 4},14 l${bw / 4},-14 l${bw / 4 + 4},7"/>`;
+    }
+  });
+  // ---- step headers: name, value, change vs prior 28 days ----
+  const heads = steps.map((s, i) => {
+    // Both periods at zero: no change to report (delta() would read "no prior").
+    const dlt = s.pv !== null && !(s.pv === 0 && s.v === 0) ? delta(s.value, s.prior) : "";
+    return `<div class="fz-head"><div class="l"><span class="fz-n">${i + 1}</span>${esc(labels[s.key] || s.key)}</div><div class="v">${fmt(s.v)}</div>${dlt ? `<div class="fz-d">${dlt}</div>` : ""}</div>`;
+  }).join("");
+  // ---- step-change cards: rate / prior / people lost are computed from the data;
+  //      the badge and the explanation come only from the AI analysis (DATA.ai.funnel_read). ----
+  const fr = (DATA.ai && DATA.ai.funnel_read && typeof DATA.ai.funnel_read === "object") ? DATA.ai.funnel_read : null;
+  const frSteps = fr && fr.steps && typeof fr.steps === "object" ? fr.steps : {};
+  const rate = (a, b) => (b ? a / b : null);
+  const pc = r => r === null ? "–" : pctTxt(r * 100, 100);
+  const RATE_NAME = {
+    clicks: t("funnelsRateCtr"),
+    sessions: t("funnelsRateLanding"),
+    outcomes: shop ? t("funnelsRateConvPurchases") : t("funnelsRateConvLeads"),
+  };
+  const ST = {good: ["p-good", t("funnelsStatusGood")], watch: ["p-warn", t("funnelsStatusWatch")], fix: ["p-crit", t("funnelsStatusFix")], early: ["p-neutral", t("funnelsStatusEarly")]};
+  let anyAi = false;
+  const cards = steps.map((s, i) => {
+    if (i === 0) return `<div class="fz-card fz-card--legend"><span><i class="fz-sw fz-sw--kept"></i>${esc(t("funnelsLegendKept"))}</span><span><i class="fz-sw fz-sw--lost"></i>${esc(t("funnelsLegendLost"))}</span></div>`;
+    const p = steps[i - 1];
+    const r = rate(s.v, p.v), pr = (s.pv !== null && p.pv) ? rate(s.pv, p.pv) : null;
+    const lost = Math.max(0, p.v - s.v);
+    const lostTxt = !lost ? "" : s.key === "clicks" ? t("funnelsLostCtr", {n: fmt(lost)})
+      : s.key === "sessions" ? t("funnelsLostLanding", {n: fmt(lost)})
+      : s.key === "outcomes" ? (shop ? t("funnelsLostConvPurchases", {n: fmt(lost)}) : t("funnelsLostConvLeads", {n: fmt(lost)}))
+      : "";
+    const ai = frSteps[s.key] && typeof frSteps[s.key] === "object" ? frSteps[s.key] : null;
+    const badge = ai && ST[ai.status] ? ST[ai.status] : null;
+    if (ai && (badge || ai.note)) anyAi = true;
+    const was = pr !== null ? `<span class="fz-was">${esc(t("funnelsWasPrior", {pct: pc(pr)}))}</span>` : "";
+    return `<div class="fz-card${badge ? " fz-card--" + esc(ai.status) : ""}">
+      <div class="fz-card-h"><span class="fz-card-name">${esc(RATE_NAME[s.key] || labels[s.key] || s.key)}</span>${badge ? `<span class="pill ${badge[0]}">${esc(badge[1])}</span>` : ""}</div>
+      <div class="fz-card-v"><b>${pc(r)}</b>${was}</div>
+      ${lostTxt ? `<div class="fz-card-lost">${esc(lostTxt)}</div>` : ""}
+      ${ai && ai.note ? `<p class="fz-card-a">${esc(ai.note)}</p>` : ""}</div>`;
+  }).join("");
+  const aiSummary = fr && fr.summary ? `<div class="tabnote fz-ai"><span class="tn-l">${t("labelAi")}</span><p>${esc(fr.summary)}</p></div>` : "";
+  const hasAi = anyAi || !!(fr && fr.summary);
+  const noOut = opts.noOutcomesNote || (shop ? t("funnelNoPurchasesSite") : t("funnelNoContactsSite"));
+  const notes = [];
+  if (broken) notes.push(t("funnelsScaleBreak", {x: fmt(Math.round(first / Math.max(1, steps[1].v)))}));
+  if (f.note === "no_outcomes") notes.push(noOut);
+  if (!hasAi) notes.push(t("funnelsAiPending"));
+  return `<div class="panel fz"><div class="panel-h"><h3>${esc(opts.title || t("funnelSiteTitle"))}</h3></div>
+    ${aiSummary}
+    <div class="fz-scroll"><div class="fz-inner" style="--fz-n:${n}">
+      <div class="fz-heads">${heads}</div>
+      <div class="fz-plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${lab.join("")}</div>
+      <div class="fz-cards">${cards}</div>
+    </div></div>
+    ${notes.map(x => `<p class="note">${esc(x)}</p>`).join("")}</div>`;
+}
+
+/** Pathways (Sankey): entry pages → up to 3 next steps, modelled from GA4 page-to-page transitions. */
+function pathwaysHTML(pg){
+  pg = pg || {};
+  const entries = (pg.entries || []).filter(e => e && e.page && (e.sessions || 0) > 0);
+  if (!entries.length) return "";
+  const hops = (pg.hops || []).filter(h => h && h.from && h.to && h.from !== h.to && (h.sessions || 0) > 0);
+  const outOf = {}, inOf = {};
+  hops.forEach(h => { (outOf[h.from] = outOf[h.from] || []).push(h); inOf[h.to] = (inOf[h.to] || 0) + h.sessions; });
+  entries.forEach(e => { inOf[e.page] = (inOf[e.page] || 0) + e.sessions; });
+  const K = 5, MAXCOL = 4, cols = [];
+  let cur = {};
+  entries.forEach(e => { cur[e.page] = (cur[e.page] || 0) + e.sessions; });
+  for (let c = 0; c < MAXCOL; c++) {
+    // Drop flows under half a session: they would label as "≈ 0".
+    const arr = Object.entries(cur).filter(a => a[1] >= 0.5).sort((a, b) => b[1] - a[1]);
+    const nodes = arr.slice(0, K).map(([p, v]) => ({id: c + ":" + p, page: p, vol: v, members: [[p, v]]}));
+    const rest = arr.slice(K);
+    if (rest.length) nodes.push({id: c + ":__other", other: true, count: rest.length, vol: rest.reduce((a, b) => a + b[1], 0), members: rest});
+    const total = nodes.reduce((a, b) => a + b.vol, 0);
+    if (total < 0.5) break;
+    const col = {nodes, total, pend: []};
+    cols.push(col);
+    if (c === MAXCOL - 1) break;
+    const next = {};
+    nodes.forEach(nd => nd.members.forEach(([p, v]) => {
+      const outs = outOf[p] || [];
+      const ot = outs.reduce((a, b) => a + b.sessions, 0);
+      if (!ot) return;
+      const moving = v * Math.min(1, ot / Math.max(ot, inOf[p] || 0));
+      outs.forEach(h => { const fv = moving * h.sessions / ot; next[h.to] = (next[h.to] || 0) + fv; col.pend.push({src: nd.id, to: h.to, v: fv}); });
+    }));
+    cur = next;
+  }
+  if (cols.length < 2) return "";
+  // Node colours: money hubs keep their hub colour, contact pages green, the rest blue.
+  const hubOf = {};
+  (DATA.hubs || []).forEach(hb => { if (hb.key === "home") return; (hb.urls || []).forEach(u => { if (u && u.page) hubOf[pathKey(u.page)] = hb.key; }); });
+  const colorOf = nd => {
+    if (nd.other) return "var(--ink-3)";
+    const pk = pathKey(nd.page);
+    if (hubOf[pk] && HUBC[hubOf[pk]]) return `var(${HUBC[hubOf[pk]]})`;
+    if (/contact|contatt|kontakt|preventivo|quote/i.test(pk)) return "var(--good)";
+    return "var(--s1)";
+  };
+  const W = 1000, NW = 9, GAP = 12, colW = W / cols.length;
+  const SLOT = 34;
+  const scale = 240 / Math.max(...cols.map(c => c.total));
+  let H = 0;
+  const byId = {};
+  cols.forEach((col, c) => {
+    let y = 0;
+    col.nodes.forEach(nd => { nd.x = c * colW; nd.y = y; nd.h = Math.max(3, nd.vol * scale); nd.outY = y; nd.inY = y; nd.color = colorOf(nd); y += Math.max(nd.h, SLOT) + GAP; byId[nd.id] = nd; });
+    H = Math.max(H, y - GAP);
+  });
+  let links = "";
+  cols.forEach((col, c) => {
+    if (!col.pend.length || !cols[c + 1]) return;
+    const agg = {};
+    col.pend.forEach(l => {
+      const tgt = byId[(c + 1) + ":" + l.to] || byId[(c + 1) + ":__other"];
+      if (!tgt) return;
+      const k = l.src + "\u0000" + tgt.id;
+      agg[k] = agg[k] || {src: byId[l.src], tgt, v: 0};
+      agg[k].v += l.v;
+    });
+    Object.values(agg).sort((a, b) => (a.src.y - b.src.y) || (a.tgt.y - b.tgt.y)).forEach(l => {
+      const w = l.v * scale;
+      if (w < 0.3) return;
+      const x0 = l.src.x + NW, x1 = l.tgt.x, mx = (x0 + x1) / 2;
+      const y0 = l.src.outY, y1 = l.tgt.inY;
+      l.src.outY += w; l.tgt.inY += w;
+      const tip = `${l.src.other ? t("funnelsOtherPages", {n: l.src.count}) : l.src.page} → ${l.tgt.other ? t("funnelsOtherPages", {n: l.tgt.count}) : l.tgt.page}: ≈ ${fmt(Math.round(l.v))}`;
+      links += `<path class="pw-link" style="fill:${l.src.color}" d="M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1} L${x1},${y1 + w} C${mx},${y1 + w} ${mx},${y0 + w} ${x0},${y0 + w} Z"><title>${esc(tip)}</title></path>`;
+    });
+  });
+  let nodes = "", labels = "";
+  cols.forEach((col, c) => col.nodes.forEach(nd => {
+    nodes += `<rect class="pw-node" style="fill:${nd.color}" x="${nd.x}" y="${nd.y}" width="${NW}" height="${nd.h}" rx="2"/>`;
+    const name = nd.other ? t("funnelsOtherPages", {n: nd.count}) : nd.page;
+    const num = (c === 0 ? "" : "≈ ") + fmt(Math.round(nd.vol));
+    labels += `<div class="pw-label${nd.other ? " pw-label--other" : ""}" style="left:calc(${(nd.x + NW) / W * 100}% + 6px);top:${nd.y / H * 100}%;width:calc(${100 / cols.length}% - 18px)" title="${esc(name)}"><code>${esc(name)}</code><span>${num}</span></div>`;
+  }));
+  const heads = cols.map((col, c) => `<div class="pw-head"><div class="l">${esc(c === 0 ? t("funnelsEntriesTitle") : c === 1 ? t("funnelsStepAfter") : t("funnelsStepsAfter", {n: c}))}</div><div class="s">${esc((c === 0 ? "" : "≈ ") + t("funnelsSessionsN", {n: fmt(Math.round(col.total))}))}</div></div>`).join("");
+  return `<div class="panel pw"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3></div>
+    <p class="note">${esc(t("funnelsPathwaysLede"))}</p>
+    <div class="pw-scroll"><div class="pw-inner" style="--pw-n:${cols.length}">
+      <div class="pw-heads">${heads}</div>
+      <div class="pw-plot" style="height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${links}${nodes}</svg>${labels}</div>
+    </div></div></div>`;
 }
 
 /** Owner-confirmed peer hosts (Overview). Hidden when empty. */
@@ -616,11 +816,11 @@ function planMetaHTML(task){
   return h;
 }
 /** Up to 6 open by impact + sticky Done in top-6; ignored hidden. */
-function selectNextTasks(list){
+/** Open tasks only, best first. Done items live in the Action plan tab and Overview → Shipped, not in every panel. */
+function selectNextTasks(list, limit){
   const byRank = (list || []).filter(t => taskState(t) !== "ignored").slice().sort((x, y) => taskRank(x) - taskRank(y));
-  const openList = byRank.filter(t => taskState(t) !== "done").slice(0, 6);
-  const doneSticky = byRank.slice(0, 6).filter(t => taskState(t) === "done");
-  return { tasks: openList.concat(doneSticky), openCount: openList.length };
+  const open = byRank.filter(t => taskState(t) !== "done");
+  return { tasks: open.slice(0, limit || 3), openCount: open.length, total: byRank.length };
 }
 const PLAN_TAB_KINDS = {
   queries: ["heading", "faq", "copy", "meta", "title"],
@@ -661,16 +861,17 @@ function filterPlanForTab(tabKey){
   });
 }
 function recommendedPlanHTML(tabKey, helpId){
-  const { tasks, openCount } = selectNextTasks(filterPlanForTab(tabKey));
+  const isOverview = tabKey === "overview";
+  const { tasks, openCount, total } = selectNextTasks(filterPlanForTab(tabKey), 3);
+  // Topic tabs only show the panel when there is open work for that topic.
+  if (!isOverview && !tasks.length) return "";
   const help = helpId ? " " + helpBtn(helpId) : "";
-  const sub = tabKey === "overview"
-    ? ""
-    : "";
+  const title = isOverview ? t("planRecommendedTitle") : t("planForThisTabTitle");
   let body;
   if (!(DATA.plan && DATA.plan.length)) {
     body = `<li class="note" style="padding:12px">${t("emptyNoActionPlan")}</li>`;
   } else if (!tasks.length) {
-    body = `<li class="note" style="padding:12px">${t("emptyNoTasksTheme")} <a href="#plan" data-goto="plan">${t("btnOpenActionPlan")}</a></li>`;
+    body = `<li class="note" style="padding:12px">${total ? t("planAllDoneFooter") : t("emptyNoTasksTheme")}</li>`;
   } else {
     body = tasks.map(task => {
       const done = taskState(task) === "done";
@@ -685,10 +886,11 @@ function recommendedPlanHTML(tabKey, helpId){
       return `<li class="${done ? "is-done" : ""}"><span class="pill ${done ? "p-good" : (SEV[task.impact] || "p-neutral")}">${done ? t("btnDone") : esc(task.impact || "")}</span><div class="dn-body"><div class="dn-task">${esc(task.task)}</div><div class="dn-meta">${planMetaHTML(task)}</div>${extra}</div>${actions}</li>`;
     }).join("");
   }
-  const footer = tasks.length && !openCount
-    ? `<p class="note" style="margin:10px 0 0">${t("planAllDoneFooter")}</p>`
+  const more = openCount - tasks.length;
+  const footer = more > 0
+    ? `<p class="note donext-more"><a href="#plan" data-goto="plan">${esc(t("planMoreOpen", {n: more}))}</a></p>`
     : "";
-  return `<div class="panel donext-panel"><div class="panel-h"><div><h3>${t("planRecommendedTitle")}${help}</h3><p class="note">${sub}</p></div><button type="button" class="btn" data-goto="plan">${t("btnOpenActionPlan")}</button></div><ol class="donext">${body}</ol>${footer}</div>`;
+  return `<div class="panel donext-panel${isOverview ? "" : " donext-panel--tab"}"><div class="panel-h"><div><h3>${title}${help}</h3></div><button type="button" class="btn" data-goto="plan">${t("btnOpenActionPlan")}</button></div><ol class="donext">${body}</ol>${footer}</div>`;
 }
 /** Fresh, plain-language Claude summary shown at the top of a tab (per-tab findings). */
 function tabNoteHTML(key){
@@ -805,30 +1007,43 @@ function baseOpts(extra = {}){
              y: {beginAtZero: true, grid: {color: line}, border: {display: false}, ticks: {color: ink2, font: {family: 'ui-monospace, Menlo, Consolas, monospace', size: 10.5}, maxTicksLimit: 5, callback: v => fmt(v)}}}}, extra);
 }
 const MS_COLORS = ["#e11d48","#2563eb","#059669","#d97706","#7c3aed","#db2777","#0891b2","#65a30d","#ea580c","#4f46e5"];
+const msColor = n => MS_COLORS[(n - 1) % MS_COLORS.length];
+/** Site-change markers: one dashed line per week + small numbered badges (stacked when several share a week).
+ *  The text lives in the legend under the charts, so labels never pile up on the plot. */
 const milestonePlugin = {id: "milestones", afterDatasetsDraw(ch, args, o){
   if (!o || !o.items || !o.items.length) return;
   const {ctx, chartArea: a, scales: {x}} = ch;
-  const LANES = MS_COLORS.length;
-  const laneH = Math.max(11, Math.min(16, Math.floor((a.bottom - a.top - 20) / LANES)));
-  const placed = o.items.map(m => {
+  const byPx = new Map();
+  o.items.forEach(m => {
     const i = ch.data.labels.indexOf(m.at);
-    if (i < 0) return null;
-    return {label: m.label, px: x.getPixelForValue(i)};
-  }).filter(Boolean).sort((p, q) => p.px - q.px || String(p.label).localeCompare(String(q.label)));
-  placed.forEach((m, idx) => {
-    const lane = idx % LANES; // 0…9 then restart height + color
-    const color = MS_COLORS[lane];
-    const ty = a.top + 11 + lane * laneH;
+    if (i < 0) return;
+    const px = Math.round(x.getPixelForValue(i));
+    if (!byPx.has(px)) byPx.set(px, []);
+    byPx.get(px).push(m);
+  });
+  const R = 7, STEP = 2 * R + 2, maxStack = Math.max(1, Math.floor((a.bottom - a.top - 4) / STEP));
+  byPx.forEach((list, px) => {
     ctx.save();
-    ctx.strokeStyle = color; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(m.px, a.top); ctx.lineTo(m.px, a.bottom); ctx.stroke();
-    ctx.setLineDash([]); ctx.fillStyle = color;
-    ctx.font = '600 10.5px system-ui, -apple-system, "Segoe UI", sans-serif';
-    const w = ctx.measureText(m.label).width;
-    ctx.fillText(m.label, Math.min(m.px + 4, a.right - w), ty);
+    ctx.strokeStyle = cssv("--ink-3"); ctx.globalAlpha = .55; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
     ctx.restore();
+    list.slice(0, maxStack).forEach((m, k) => {
+      const cy = a.top + R + 1 + k * STEP;
+      const last = k === maxStack - 1 && list.length > maxStack;
+      ctx.save();
+      ctx.fillStyle = last ? cssv("--ink-3") : msColor(m.n);
+      ctx.beginPath(); ctx.arc(px, cy, R, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = '700 9px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(last ? "+" + (list.length - k) : String(m.n), px, cy + .5);
+      ctx.restore();
+    });
   });
 }};
+function milestoneLegendHTML(ms){
+  if (!ms || !ms.length) return "";
+  return `<ol class="ms-legend">${ms.map(m => `<li><span class="ms-dot" style="background:${msColor(m.n)}">${m.n}</span><span class="ms-d">${esc(m.d || "")}</span><span class="ms-l">${esc(m.label)}</span></li>`).join("")}</ol>`;
+}
 function lineChart(canvas, labels, data, color, opts = {}){
   const weekTips = Array.isArray(opts.weekTips) ? opts.weekTips : null;
   const plugins = [milestonePlugin];
@@ -867,10 +1082,12 @@ function spark(canvas, data, color){
 /* ---------- tabs ---------- */
 const TABS = [
   {id: "overview", label: t("tabOverview")},
+  {id: "funnels", label: t("tabFunnels")},
   {id: "queries", label: t("tabSearchQueries"), cnt: DATA.striking.length},
   {id: "hubs", label: isProductSite() ? t("tabProductPages") : t("tabServicePages"), cnt: DATA.hubs.length - 1},
   {id: "keywords", label: t("tabKeywordOpportunities"), cnt: DATA.kw.length},
   {id: "pages", label: t("tabContent"), cnt: DATA.pages.length},
+  {id: "geo", label: t("tabAudience")},
   {id: "tracking", label: t("tabTrackingHealth")},
   {id: "plan", label: t("tabActionPlan"), cnt: DATA.plan.length},
 ];
@@ -883,6 +1100,8 @@ const TAB_ALIASES = {
   keyword_opportunities: "keywords", "keyword-opportunities": "keywords",
   content: "pages",
   tracking_health: "tracking", "tracking-health": "tracking",
+  funnel: "funnels",
+  ai: "geo", "ai-traffic": "geo", ai_traffic: "geo",
 };
 const resolveTab = id => {
   const key = String(id || "").trim().toLowerCase().replace(/\s+/g, "_");
@@ -1342,7 +1561,7 @@ R.overview = el => {
     return wk || String(x.start || "").slice(0, 10);
   });
   const weekTips = w.map(weekTipForRow);
-  const ms = DATA.events.map(e => { let i = w.findIndex(x => x.start > e.d); if (i < 0 && w.length && e.d >= w[0].start) i = w.length; const at = i > 0 ? labels[i - 1] : null; return at ? {at, label: e.label} : null; }).filter(Boolean);
+  const ms = (DATA.events || []).slice().sort((p, q) => String(p.d).localeCompare(String(q.d))).map(e => { let i = w.findIndex(x => x.start > e.d); if (i < 0 && w.length && e.d >= w[0].start) i = w.length; const at = i > 0 ? labels[i - 1] : null; return at ? {at, label: e.label, d: e.d} : null; }).filter(Boolean).map((m, k) => Object.assign(m, {n: k + 1}));
   const mix = DATA.mix90, mt = Object.values(mix).reduce((a, b) => a + b.i, 0) || 1;
   const MIX = [["buyer", t("mixBuyerIntent"), "--good"], ["other", t("mixOtherUnclassified"), "--ink-3"], ["hobby", t("mixHobbyistTutorials"), "--warn"], ["brand", t("mixBrand"), "--info"]];
   const ch = DATA.change;
@@ -1394,10 +1613,12 @@ R.overview = el => {
     <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyImpressions")}</h3><p class="note">${t("overviewWeeklyImprNote", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div></div><div class="chart"><canvas id="cImpr" role="img" aria-label="${t("ariaWeeklyImprChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
     <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyClicks")}</h3><p class="note">${t("overviewWeeklyClicksNote")}</p></div></div><div class="chart"><canvas id="cClk" role="img" aria-label="${t("ariaWeeklyClicksChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   </div>
+  ${ms.length ? `<details class="panel ms-panel"><summary><h3>${t("overviewChartMarkersTitle", {n: ms.length})}</h3></summary>${milestoneLegendHTML(ms)}</details>` : ""}
   <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : t("overviewChangeNoteService", {date: ch.change})}</p>
     <div class="stat-inline" style="margin-top:12px"><div><b>${ch.pre}</b><span>${t("overviewPerDayBefore")}</span></div><div><b>${ch.post}</b><span>${t("overviewPerDayAfter")}</span></div><div><b>${ch.post_days}</b><span>${t("overviewDaysOfData")}</span></div></div>
     <p class="note" style="margin-top:10px"><b>${t("overviewShipped")}</b> <span class="note">${t("overviewShippedFrom")}</span>:</p>
-    <ul class="shipped-list">${(DATA.changelog || []).length ? (DATA.changelog || []).map(c => {
+    ${(() => {
+    const items = (DATA.changelog || []).map(c => {
       const di = c.done_impact || (c.impact && c.impact.verdict ? c.impact : null);
       const imp = di && di.verdict ? di.verdict : "";
       const impLabel = imp === "too_early" ? t("doneImpactTooEarly")
@@ -1407,7 +1628,12 @@ R.overview = el => {
         : imp;
       const chip = imp ? ` <span class="chip ${imp === "improved" ? "you" : ""}">${esc(impLabel)}</span>` : "";
       return `<li><span class="chip">${esc(c.d)}</span> ${esc(c.t)}${chip}</li>`;
-    }).join("") : `<li class="note">${t("emptyNothingMarkedDone")}</li>`}</ul>
+    });
+    if (!items.length) return `<ul class="shipped-list"><li class="note">${t("emptyNothingMarkedDone")}</li></ul>`;
+    const SHOW = 6;
+    const rest = items.slice(SHOW);
+    return `<ul class="shipped-list">${items.slice(0, SHOW).join("")}</ul>${rest.length ? `<details class="shipped-more"><summary>${esc(t("overviewShippedMore", {n: rest.length}))}</summary><ul class="shipped-list">${rest.join("")}</ul></details>` : ""}`;
+    })()}
     <p class="note" style="margin-top:10px">${isProductSite() ? t("overviewCrawlHintShop", {day: DATA.last_day}) : t("overviewCrawlHintService", {day: DATA.last_day})}</p></div>
   `;
   wireRecommendedPlan(el);
@@ -1452,8 +1678,8 @@ R.queries = el => {
   ${recommendedPlanHTML("queries", "queries")}
   <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3><div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : t("filterService")}</button><button aria-pressed="false" data-v="blog">${t("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
   ${serpHTML(DATA.serp)}
-  <div class="grid g2">
-    <div class="panel"><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p><div id="qC" style="margin-top:10px"></div></div>
+  <div class="panel"><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p><div id="qC" style="margin-top:10px"></div></div>
+  <div>
     <div class="panel"><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNoteFull")}</p><div class="seg" id="qMSeg" style="margin:8px 0"><button aria-pressed="true" data-v="gainers">${t("moversSegGainers")}</button><button aria-pressed="false" data-v="losers">${t("moversSegLosers")}</button><button aria-pressed="false" data-v="new">${t("moversSegNew")}</button><button aria-pressed="false" data-v="lost">${t("moversSegLost")}</button></div><div id="qM" style="margin-top:10px"></div></div>
   </div>
   ${(DATA.ctr_gaps && DATA.ctr_gaps.length) ? `<div class="panel"><h3>${t("ctrGapsTitle")}</h3><p class="note">${t("ctrGapsNote")}</p><div id="qGaps" style="margin-top:10px"></div></div>` : ""}`;
@@ -1914,6 +2140,143 @@ R.pages = el => {
   wireHelp(el);
 };
 
+/* ---------- FUNNELS ---------- */
+R.funnels = el => {
+  HELP.funnels = {
+    title: t("helpFunnelsTitle"),
+    sub: t("helpFunnelsSub"),
+    rows: [
+      [t("helpKeyWhatItShows"), t("helpFunnelsWhatBody")],
+      [t("helpKeyPaths"), t("helpFunnelsPathsBody")],
+    ],
+  };
+  const funnelOpts = {
+    title: t("funnelSiteTitle"),
+    sitewide: true,
+    outcomeLabel: isPurchaseSite() ? t("funnelStepPurchases") : t("funnelStepOutcomes"),
+    noOutcomesNote: isPurchaseSite() ? t("funnelNoPurchasesSite") : t("funnelNoContactsSite"),
+  };
+  const siteFunnel = funnelChartHTML(DATA.funnel, funnelOpts);
+  const pg = DATA.path_graph || {};
+  const entries = pg.entries || [];
+  const abandon = pg.abandon || [];
+  const prox = DATA.conversion_proximity || [];
+  const proxMode = DATA.proximity_mode || "";
+  let pathFlow = "";
+  if (DATA.path_edges_error) {
+    pathFlow = `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsPathsError")}</p></div>`;
+  } else if (entries.length) {
+    pathFlow = pathwaysHTML(pg) || `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsNoNextHops")}</p></div>`;
+  } else {
+    pathFlow = `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsPathsPlaceholder")}</p></div>`;
+  }
+  // Leak list: exit rate = 1 - (onward sessions / incoming sessions).
+  const bar = (pct, cls) => `<span class="mbar ${cls || ""}"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></span>`;
+  let leakPanel = "";
+  if (!DATA.path_edges_error && abandon.length) {
+    const rows = abandon.map(a => {
+      const ex = Math.max(0, Math.min(1, 1 - (a.ratio || 0))) * 100;
+      return `<tr><td><code>${esc(a.page || "")}</code></td><td class="n">${fmt(a.sessions || 0)}</td><td class="n mcell">${bar(ex, "is-crit")}<b>${fmt(ex, 0)}%</b></td></tr>`;
+    }).join("");
+    leakPanel = `<div class="panel"><h3>${t("funnelsAbandonTitle")}</h3><p class="note">${t("funnelsAbandonNote")}</p><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th><th class="n">${t("funnelsExitRate")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  let proxPanel = "";
+  if (prox.length) {
+    const max = Math.max(1, ...prox.map(p => p.to_target || p.sessions || 0));
+    const proxRows = prox.map(p => { const v = p.to_target || p.sessions || 0; return `<tr><td><code>${esc(p.page || "")}</code></td><td class="n mcell">${bar(v / max * 100, "is-good")}<b>${fmt(v)}</b></td></tr>`; }).join("");
+    const proxNote = proxMode === "events" ? t("funnelsProximityEventsNote") : t("funnelsProximityPathsNote");
+    proxPanel = `<div class="panel"><h3>${t("funnelsProximityTitle")}</h3><p class="note">${proxNote}</p><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${proxRows}</tbody></table></div>`;
+  } else {
+    proxPanel = `<div class="panel"><h3>${t("funnelsProximityTitle")}</h3><p class="note">${t("funnelsProximityPlaceholder")}</p></div>`;
+  }
+  el.innerHTML = `<div><h2>${t("tabFunnels")} ${helpBtn("funnels")}</h2><p class="lede">${t("funnelsLede")}</p></div>
+  ${tabNoteHTML("funnels")}
+  ${siteFunnel || `<div class="panel"><p class="note">${t("funnelsEmptyFunnel")}</p></div>`}
+  ${pathFlow}
+  <div class="grid g2 funnels-pair">${leakPanel || ""}${proxPanel}</div>`;
+  wireHelp(el);
+};
+
+/* ---------- AUDIENCE (tab id: geo) ---------- */
+R.geo = el => {
+  const spam = DATA.spam || [];
+  HELP.geo = {
+    title: t("helpAudienceTitle"),
+    sub: t("helpAudienceSub"),
+    rows: [
+      [t("helpKeyChannelsSources"), t("helpTrackingChannelsBody")],
+      [t("helpKeyWhereSearchersAre"), t("helpTrackingWhereBody")],
+      [t("tabAiTraffic"), t("helpAiTrafficWhatBody") + " " + t("helpAiTrafficNotCitationsBody")],
+      [t("monthlyTitle"), t("monthlyLede")],
+    ],
+  };
+  // AI tools (referrals) — compact stat strip + table, or a one-line empty state.
+  const rows = DATA.ai_sources || [];
+  const totals = DATA.ai_totals || {};
+  const body = rows.map(s => {
+    const name = s.source || s.src || "";
+    const sess = s.sessions != null ? s.sessions : (s.s || 0);
+    const eng = s.engaged != null ? s.engaged : (s.e != null ? s.e : null);
+    const ke = s.key_events != null ? s.key_events : (s.k != null ? s.k : null);
+    const prior = s.prior != null ? s.prior : null;
+    const dlt = prior !== null && prior !== undefined ? delta(sess, prior) : "";
+    return `<tr><td>${esc(name)}</td><td class="n">${fmt(sess)}${dlt ? " " + dlt : ""}</td><td class="n">${eng != null ? fmt(eng) : "–"}</td><td class="n">${ke != null ? fmt(ke) : "–"}</td></tr>`;
+  }).join("");
+  const sessTot = totals.sessions != null ? totals.sessions : rows.reduce((a, s) => a + (Number(s.sessions != null ? s.sessions : s.s) || 0), 0);
+  const engTot = totals.engaged != null ? totals.engaged : rows.reduce((a, s) => a + (Number(s.engaged != null ? s.engaged : s.e) || 0), 0);
+  const keTot = totals.key_events != null ? totals.key_events : rows.reduce((a, s) => a + (Number(s.key_events != null ? s.key_events : s.k) || 0), 0);
+  const aiPanel = `<div class="panel"><div class="panel-h"><div><h3>${t("aiTrafficPanelTitle")}</h3><p class="note">${t("aiTrafficLede")}</p></div></div>
+    ${rows.length || sessTot ? `<div class="stat-inline" style="margin:12px 0"><div><b>${fmt(sessTot)}</b><span>${t("colSessions")}</span>${totals.prior_sessions != null ? delta(sessTot, totals.prior_sessions) : ""}</div><div><b>${fmt(engTot)}</b><span>${t("colEngaged")}</span></div><div><b>${fmt(keTot)}</b><span>${t("colKeyEvents")}</span></div></div>` : ""}
+    ${rows.length ? `<table><thead><tr><th>${t("colSource")}</th><th class="n">${t("colSessions")}</th><th class="n">${t("colEngaged")}</th><th class="n">${t("colKeyEvents")}</th></tr></thead><tbody>${body}</tbody></table>` : `<p class="note">${t("aiTrafficEmpty")}</p>`}</div>`;
+  // Devices (GSC)
+  const devices = (DATA.devices || []).map(d => {
+    const name = d.device || d[0] || "";
+    const i = d.i != null ? d.i : (d[2] != null ? d[2] : 0);
+    const c = d.c != null ? d.c : (d[1] != null ? d[1] : 0);
+    return `<tr><td>${esc(String(name).toLowerCase().replace(/^\w/, m => m.toUpperCase()))}</td><td class="n">${fmt(i)}</td><td class="n">${fmt(c)}</td></tr>`;
+  }).join("");
+  const devicesPanel = devices
+    ? `<div class="panel"><h3>${t("devicesTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${devices}</tbody></table></div>`
+    : "";
+  const months = (DATA.monthly || []).slice(-12);
+  const monthlyPanel = months.length
+    ? `<div class="panel"><h3>${t("monthlyTitle")}</h3><p class="note">${t("monthlyLede")}</p><div class="chart sm"><canvas id="auM" role="img" aria-label="${esc(t("monthlyTitle"))}"></canvas></div></div>`
+    : "";
+  el.innerHTML = `<div><h2>${t("tabAudience")} ${helpBtn("geo")}</h2><p class="lede">${t("audienceLede")}</p></div>
+  ${tabNoteHTML("geo")}
+  ${monthlyPanel}
+  <div class="panel"><h3>${t("trackingChannelsTitle")}</h3><div id="auC" style="margin-top:8px"></div></div>
+  <div class="grid g2">
+    <div class="panel"><h3>${t("trackingTopSourcesTitle")}</h3><div id="auS" style="margin-top:8px"></div></div>
+    <div class="panel"><h3>${t("trackingWhereSearchers")}</h3><div id="auG" style="margin-top:8px"></div></div>
+  </div>
+  <div class="grid g2">${aiPanel}${devicesPanel}</div>`;
+  table($("#auC"), [{k: "ch", h: t("colChannel")}, {k: "s", h: t("colSessions"), n: 1}, {k: t("chipSpam"), h: t("colOfWhichSpam"), n: 1, f: x => x.spam ? `<span class="down">${fmt(x.spam)}</span>` : "–"}, {k: "e", h: t("colEngaged"), n: 1}, {k: "k", h: t("colKeyEvents"), n: 1}], DATA.channels || [], {sort: "s"});
+  table($("#auS"), [{k: "src", h: t("colSource"), f: x => esc(x.src) + (spam.some(s => s.src === x.src) ? ` <span class="chip hobby">${t("chipSpam")}</span>` : "")}, {k: "med", h: t("sevMedium")}, {k: "s", h: t("colSessions"), n: 1}, {k: "e", h: t("colEngaged"), n: 1}], DATA.sources || [], {sort: "s"});
+  table($("#auG"), [
+    {k: "country", h: t("colCountry"), f: x => esc(String(x.country).toUpperCase())},
+    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
+    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
+    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
+  ], DATA.gsc_countries || [], {sort: "i"});
+  const mc = $("#auM");
+  if (mc && typeof Chart !== "undefined") {
+    const base = baseOpts();
+    const c = new Chart(mc, {
+      data: {labels: months.map(m => m.m || ""), datasets: [
+        {type: "bar", label: t("colImpr"), data: months.map(m => m.i || 0), backgroundColor: cssv("--s1") + "aa", borderRadius: 4, yAxisID: "y", order: 2},
+        {type: "line", label: t("colClicks"), data: months.map(m => m.c || 0), borderColor: cssv("--good"), backgroundColor: cssv("--good"), borderWidth: 2, pointRadius: 2.5, tension: .3, yAxisID: "y1", order: 1},
+      ]},
+      options: baseOpts({
+        plugins: Object.assign({}, base.plugins, {legend: {display: true, position: "bottom", labels: {color: cssv("--ink-2"), boxWidth: 10, boxHeight: 10, font: {size: 11}}}}),
+        scales: Object.assign({}, base.scales, {y1: Object.assign({}, base.scales.y, {position: "right", grid: {display: false}})}),
+      }),
+    });
+    charts.push(c);
+  }
+  wireHelp(el);
+};
+
 /* ---------- TRACKING ---------- */
 R.tracking = el => {
   const spam = DATA.spam, tot = DATA.sources.reduce((a, b) => a + b.s, 0);
@@ -1941,8 +2304,7 @@ R.tracking = el => {
         ? t("helpTrackingPurchaseEventsBody")
         : t("helpTrackingLeadEventsBody")],
       [t("trackingReferralSpamTitle"), t("helpTrackingSpamBody")],
-      [t("helpKeyChannelsSources"), t("helpTrackingChannelsBody")],
-      [t("helpKeyWhereSearchersAre"), t("helpTrackingWhereBody")],
+      [t("trackingDeadPathsTitle"), t("helpTrackingDeadPathsBody")],
       [t("planWhatToDoSummary"), shop
         ? t("helpTrackingWhatToDoShop")
         : t("helpTrackingWhatToDoService")],
@@ -1987,22 +2349,49 @@ R.tracking = el => {
   const trackingOk = leadRows.length > 0;
   const spamPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h"><h3>${t("trackingReferralSpamTitle")}</h3><span class="pill ${DATA.spam_acknowledged ? "p-good" : (spam.length ? "p-crit" : "p-good")}">${DATA.spam_acknowledged ? t("statusHandled") : (spam.length ? t("statusPolluted") : t("statusClean"))}</span></div>
     ${DATA.spam_acknowledged ? `<p>${t("trackingSpamHandledBody")}</p>` : (spam.length ? `<p>${t("trackingSpamPollutedBody", {spam: fmt(spam.reduce((a, b) => a + b.s, 0)), tot: fmt(tot), domains: spam.map(s => `<code>${esc(s.src)}</code>`).join(", ")})}</p>` : `<p>${t("trackingNoSpam")}</p>`)}</div>`;
-  const checkRows = (DATA.tracking_checks || []).map(c => {
+  const deadRaw = Array.isArray(DATA.dead_paths) ? DATA.dead_paths.slice() : [];
+  const probeRe = /wp-login|xmlrpc|\.env|phpmyadmin|wp-config|\.git|\.well-known|cgi-bin/i;
+  deadRaw.sort((a, b) => {
+    const ap = probeRe.test(String(a.page || "")) ? 1 : 0;
+    const bp = probeRe.test(String(b.page || "")) ? 1 : 0;
+    if (ap !== bp) return ap - bp;
+    return (Number(b.sessions) || 0) - (Number(a.sessions) || 0);
+  });
+  const deadRows = deadRaw.map(d => `<tr><td><code>${esc(d.page || "")}</code></td><td class="n">${fmt(d.sessions || 0)}</td></tr>`).join("");
+  const deadPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h tools"><h3>${t("trackingDeadPathsTitle")}</h3>${deadRaw.length ? `<button type="button" class="btn" id="deadCsv" title="${t("btnTitleExportCsvRows")}">${t("trackingDeadPathsCsv")}</button>` : ""}</div>
+    <p class="note">${t("trackingDeadPathsLede")}</p>
+    ${deadRaw.length ? `<table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${deadRows}</tbody></table>` : `<p class="note">${t("trackingDeadPathsEmpty")}</p>`}</div>`;
+  const checkMeta = (code) => {
+    const title = t("check_" + code + "_title");
+    const fix = t("check_" + code + "_fix");
+    return {
+      title: title && title !== ("check_" + code + "_title") ? title : code,
+      fix: fix && fix !== ("check_" + code + "_fix") ? fix : "",
+    };
+  };
+  const checkList = DATA.tracking_checks || [];
+  HELP.tracking_checklist = {
+    title: t("trackingChecklistTitle"),
+    sub: t("helpTrackingChecklistSub"),
+    rows: checkList.map(c => {
+      const code = c.code || "";
+      const m = checkMeta(code);
+      const body = m.fix ? m.fix : t("helpTrackingChecklistFallback");
+      return [m.title, body];
+    }),
+  };
+  const checkRows = checkList.map(c => {
     const sev = c.severity || "warn";
     const pill = sev === "ok" ? "p-good" : (sev === "bad" ? "p-crit" : "p-warn");
-    return `<li><span class="pill ${pill}">${esc(sev)}</span> <code>${esc(c.code || "")}</code></li>`;
+    const sevLabel = sev === "ok" ? (SEVL.good || t("sevOpportunity"))
+      : (sev === "bad" ? (SEVL.crit || t("sevCritical")) : (SEVL.warn || t("sevWatch")));
+    const m = checkMeta(c.code || "");
+    const fixLine = m.fix ? `<span class="note check-fix">${esc(m.fix)}</span>` : "";
+    // One content cell (title+fix) so the note never lands in the pill column and stretches it.
+    return `<li><span class="pill ${pill}">${esc(sevLabel)}</span><span class="check-body"><span class="check-title">${esc(m.title)}</span>${fixLine}</span></li>`;
   }).join("");
   const checklist = checkRows
-    ? `<div class="panel"><h3>${t("trackingChecklistTitle")}</h3><ul class="verdict">${checkRows}</ul></div>`
-    : "";
-  const devices = (DATA.devices || []).map(d => {
-    const name = d.device || d[0] || "";
-    const i = d.i != null ? d.i : (d[2] != null ? d[2] : 0);
-    const c = d.c != null ? d.c : (d[1] != null ? d[1] : 0);
-    return `<tr><td>${esc(name)}</td><td class="n">${fmt(i)}</td><td class="n">${fmt(c)}</td></tr>`;
-  }).join("");
-  const devicesPanel = devices
-    ? `<div class="panel"><h3>${t("devicesTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${devices}</tbody></table></div>`
+    ? `<div class="panel"><h3>${t("trackingChecklistTitle")} ${helpBtn("tracking_checklist")}</h3><ul class="verdict">${checkRows}</ul></div>`
     : "";
   const smaps = (DATA.sitemaps || []).map(s => {
     const path = s.path || s[0] || "";
@@ -2013,10 +2402,6 @@ R.tracking = el => {
   const sitemapsPanel = smaps
     ? `<div class="panel"><h3>${t("sitemapsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colErrors"))}</th><th class="n">${esc(t("colWarnings"))}</th></tr></thead><tbody>${smaps}</tbody></table></div>`
     : "";
-  const aiVisits = (DATA.ai_sources || []).map(s => `<tr><td>${esc(s.source || s.src || "")}</td><td class="n">${fmt(s.sessions || s.s || 0)}</td></tr>`).join("");
-  const aiPanel = aiVisits
-    ? `<div class="panel"><h3>${t("aiVisitsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colCount"))}</th></tr></thead><tbody>${aiVisits}</tbody></table></div>`
-    : "";
   el.innerHTML = `<div><h2>${t("tabTrackingHealth")} ${helpBtn("tracking")}</h2><p class="lede">${shop ? t("trackingLedeShop") : t("trackingLedeService")}</p></div>
   ${tabNoteHTML("tracking")}
   ${checklist}
@@ -2024,28 +2409,14 @@ R.tracking = el => {
     <div class="panel"><div class="panel-h"><h3>${outTitle} ${helpBtn("tracking_out_events")}</h3><span class="pill ${trackingOk ? "p-good" : "p-crit"}">${trackingOk ? t("kindTracking") : t("statusNotTracking")}</span></div>
       ${hasAnyEvents ? `<table><thead><tr><th>${esc(t("colEvent"))}</th><th>${esc(t("colPage"))}</th><th>${esc(t("colDate"))}</th><th class="n">${esc(t("colCount"))}</th></tr></thead><tbody>${leadRowsHtml}${otherRowsHtml}</tbody></table>` :
       `<p>${outEmpty}</p>${DATA.ga_errors && DATA.ga_errors.length ? `<p class="note">${t("trackingGa4ErrorsPrefix")} ${DATA.ga_errors.map(esc).join("; ")}</p>` : ""}`}</div>
-    <div><div class="panel"><h3>${t("trackingChannelsTitle")}</h3><div id="trC" style="margin-top:8px"></div></div>${spamPanel}</div>
-  </div>
-  <div class="grid g2">${devicesPanel}${sitemapsPanel}</div>
-  ${(() => {
-    const months = (DATA.monthly || []).slice(-12);
-    if (!months.length) return "";
-    const rows = months.map(m => `<tr><td>${esc(m.m || "")}</td><td class="n">${fmt(m.i)}</td><td class="n">${fmt(m.c)}</td></tr>`).join("");
-    return `<div class="panel"><h3>${t("monthlyTitle")}</h3><p class="note">${t("monthlyLede")}</p><table><thead><tr><th>${t("colMonth")}</th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  })()}
-  ${aiPanel}
-  <div class="grid g2">
-    <div class="panel"><h3>${t("trackingTopSourcesTitle")}</h3><div id="trS" style="margin-top:8px"></div></div>
-    <div class="panel"><h3>${t("trackingWhereSearchers")}</h3><div id="trG" style="margin-top:8px"></div></div>
+    <div>${spamPanel}${deadPanel}${sitemapsPanel}</div>
   </div>`;
-  table($("#trC"), [{k: "ch", h: t("colChannel")}, {k: "s", h: t("colSessions"), n: 1}, {k: t("chipSpam"), h: t("colOfWhichSpam"), n: 1, f: x => x.spam ? `<span class="down">${fmt(x.spam)}</span>` : "–"}, {k: "e", h: t("colEngaged"), n: 1}, {k: "k", h: t("colKeyEvents"), n: 1}], DATA.channels, {sort: "s"});
-  table($("#trS"), [{k: "src", h: t("colSource"), f: x => esc(x.src) + (spam.some(s => s.src === x.src) ? ` <span class="chip hobby">${t("chipSpam")}</span>` : "")}, {k: "med", h: t("sevMedium")}, {k: "s", h: t("colSessions"), n: 1}, {k: "e", h: t("colEngaged"), n: 1}], DATA.sources, {sort: "s"});
-  table($("#trG"), [
-    {k: "country", h: t("colCountry"), f: x => esc(String(x.country).toUpperCase())},
-    {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
-    {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
-    {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
-  ], DATA.gsc_countries, {sort: "i"});
+  const deadCsvBtn = $("#deadCsv");
+  if (deadCsvBtn) deadCsvBtn.onclick = () => {
+    const rows = deadRaw.map(d => [d.page || "", d.sessions || 0]);
+    downloadCSV(exportFileName("dead-paths", "csv"), [t("colPage"), t("colSessions")], rows, PREFS.csv_delim);
+    const o = deadCsvBtn.textContent; deadCsvBtn.textContent = t("btnExportedN", {n: rows.length}); setTimeout(() => { deadCsvBtn.textContent = o; }, 2000);
+  };
   el.querySelectorAll(".sgc-kpi-excl-minus").forEach((btn) => {
     btn.onclick = () => {
       if (btn.disabled) return;

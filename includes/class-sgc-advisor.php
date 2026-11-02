@@ -132,7 +132,7 @@ class SHAMGRCO_Advisor {
 			return "You are a senior growth advisor for this WordPress site: an expert in technical SEO, content strategy, local SEO, conversion and revenue.\nSITE KIND (authoritative from the profile): {$kind}. catalog_mode=" . ( $catalog ? 'true' : 'false' ) . ".\n{$sc}\nBe honest and realistic, not flattering. Prefer buyer-intent visibility and real outcomes over vanity traffic.\nGround every claim in the data or in a tool result. Never invent numbers. Digest your_gsc_position / gsc_impr_90d / gsc_clicks_90d are sitewide (not page×query): triage only; never paste into evidence as page proof.\nPrefer changes that are fast and free: improving pages that already rank 4-30, fixing trust/conversion blockers, internal links, then new content. Local/geo only when regex_geo or OWNER CONSTRAINTS call for it. For shop/catalog, also check editorial CPTs (post/news/blog/project) beside the catalog.\nYou can call tools to query Google Search Console, GA4, URL Inspection, read live pages of the site and search its WordPress content. Use them to verify before recommending a page change (e.g. read the page first). No live web/docs browser.\nWrite all user-facing text in {$lang}. Keep URL paths and search queries exactly as they appear in the data.\nToday is {$today}. Search Console data lags about 3 days.\nOWNER CONSTRAINTS: {$oc_line}\nHonour non-empty done_tasks[].note as context for what shipped (do not re-ask for the same work; use notes when planning follow-ups). Ignore reasons remain standing rules for all new tasks.\nEVIDENCE: before keyword/position edit tasks, re-check with gsc_search_analytics (query + page if claiming a page); drop if unreproducible. Prefer non-brand; floor ~30 non-brand impr or clear clicks / striking-distance. opportunity_0_100 is autocomplete proxy not volume; high opp + ~0 GSC impr = idea/measure only. suggested copy = facts on site/profile only (placeholders if unknown). Natural wording: no keyword stuffing in H2/FAQ.\nTRACKING: check ga4.outcome_events (active list), ga4.events_top and ga4.lead_events_90d first; do not re-propose tracking for events already in those lists; within ~30d of milestone/relaunch prefer measure over Critical tracking; prefer theme-level URL-pattern / delegated listener over editing every post. GA4 enhanced measurement click = outbound only; never Create event from click for same-site CTAs.\nEDITORIAL→MONEY: post-to-hub needs clicks + buyer reason; skip comparison/tool-shopping.";
 		}
 		if ( 'dashboard-report' === $slug ) {
-			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab. In plan tab_note, note ideas deliberately skipped and why.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
+			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab (geo = Audience: channels/sources/countries/devices + AI-tool referrals). In plan tab_note, note ideas deliberately skipped and why. Also fill funnel_read from digest funnel when it has steps: summary with real numbers; for each step key present in digest funnel (clicks/sessions/outcomes only if that step exists) a status (good|watch|fix|early) and a 1-2 sentence site-specific note (rate vs previous 28 days + one action). Never invent numbers or missing steps.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
 		}
 		if ( 'dashboard-ask' === $slug ) {
 			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
@@ -257,6 +257,25 @@ class SHAMGRCO_Advisor {
 		return $blocks;
 	}
 
+	/**
+	 * Cap path_graph for digest (never raw path_edges).
+	 *
+	 * @param mixed $g path_graph blob.
+	 * @return array|null
+	 */
+	private static function digest_path_graph( $g ) {
+		if ( ! is_array( $g ) ) {
+			return null;
+		}
+		return array(
+			'top_entry' => isset( $g['top_entry'] ) ? $g['top_entry'] : '',
+			'entries'   => array_slice( isset( $g['entries'] ) ? $g['entries'] : array(), 0, 5 ),
+			'next_hops' => array_slice( isset( $g['next_hops'] ) ? $g['next_hops'] : array(), 0, 10 ),
+			'abandon'   => array_slice( isset( $g['abandon'] ) ? $g['abandon'] : array(), 0, 5 ),
+			'hops'      => array_slice( isset( $g['hops'] ) ? $g['hops'] : array(), 0, 10 ),
+		);
+	}
+
 	public static function digest() {
 		$D = SHAMGRCO_Store::get( 'dashboard', array() );
 		if ( ! $D ) {
@@ -345,10 +364,15 @@ class SHAMGRCO_Advisor {
 				'losers'  => array_slice( isset( $D['query_changes']['losers'] ) ? $D['query_changes']['losers'] : array(), 0, 5 ),
 			),
 			'funnel' => isset( $D['funnel'] ) ? $D['funnel'] : null,
+			'path_graph' => self::digest_path_graph( isset( $D['path_graph'] ) ? $D['path_graph'] : null ),
+			'conversion_proximity' => array_slice( isset( $D['conversion_proximity'] ) ? $D['conversion_proximity'] : array(), 0, 15 ),
+			'proximity_mode' => isset( $D['proximity_mode'] ) ? $D['proximity_mode'] : '',
+			'dead_paths' => array_slice( isset( $D['dead_paths'] ) && is_array( $D['dead_paths'] ) ? $D['dead_paths'] : array(), 0, 15 ),
 			'ctr_gaps' => array_slice( isset( $D['ctr_gaps'] ) ? $D['ctr_gaps'] : array(), 0, 10 ),
 			'decaying_pages' => array_slice( isset( $D['decaying_pages'] ) ? $D['decaying_pages'] : array(), 0, 10 ),
 			'cannibalisation' => array_slice( isset( $D['cannibalisation'] ) ? $D['cannibalisation'] : array(), 0, 5 ),
-			'ai_sources' => isset( $D['ai_sources'] ) ? $D['ai_sources'] : array(),
+			'ai_sources' => array_slice( isset( $D['ai_sources'] ) ? $D['ai_sources'] : array(), 0, 15 ),
+			'ai_totals' => isset( $D['ai_totals'] ) ? $D['ai_totals'] : null,
 			'tracking_checks' => isset( $D['tracking_checks'] ) ? $D['tracking_checks'] : array(),
 			'hubs' => $hubs,
 			'top_pages_90d' => array_map( function ( $p ) { return array( $p['page'], $p['cls'], $p['i'], $p['pi'], $p['c'], $p['p'], $p['top'], $p['hobby'] ); }, array_slice( $D['pages'], 0, 40 ) ),
@@ -360,7 +384,7 @@ class SHAMGRCO_Advisor {
 				'lead_events_90d'              => isset( $D['leads_90'] ) ? $D['leads_90'] : ( isset( $D['leads_365'] ) ? $D['leads_365'] : array() ),
 				'outcome_events'               => isset( $D['outcome_events'] ) ? $D['outcome_events'] : array(),
 				'events_top'                   => array_slice( $D['events_ga'], 0, 15 ),
-				'landing_top'                  => array_slice( $D['landing'], 0, 15 ),
+				'landing_top'                  => array_slice( isset( $D['landing'] ) && is_array( $D['landing'] ) ? $D['landing'] : array(), 0, 15 ),
 				'errors'                       => $D['ga_errors'],
 			),
 			'gsc_countries' => $D['gsc_countries'], 'devices' => $D['devices'], 'sitemaps' => $D['sitemaps'],
@@ -369,7 +393,7 @@ class SHAMGRCO_Advisor {
 			'keyword_note' => 'your_gsc_position, gsc_impr_90d and gsc_clicks_90d are sitewide for that query string (not page×query). opportunity_0_100 is autocomplete proxy, not volume. is_brand=1 means brand regex matched.',
 			'keyword_meta' => $D['kw_meta'],
 			'path_status' => isset( $D['path_status'] ) && is_array( $D['path_status'] ) ? $D['path_status'] : array(),
-			'path_status_note' => 'Look up a page path in path_status: live = published; scheduled = will publish soon; draft/private/pending = not live (do not treat as money pages); unknown = not a WP post or unresolved.',
+			'path_status_note' => 'Look up a page path in path_status: live = published; scheduled = will publish soon; draft/private/pending = not live (do not treat as money pages); unknown = not a WP post or unresolved. Ranked GA unknowns with sessions are also in dead_paths (Tracking); path_graph and landing_top already omit them.',
 			'peer_sites' => $peer_digest,
 			'serp' => isset( $D['serp'] ) && is_array( $D['serp'] ) ? array_slice( $D['serp'], 0, 20 ) : array(),
 			'current_action_plan' => $plan,
@@ -515,30 +539,49 @@ class SHAMGRCO_Advisor {
 				'name' => 'get_dashboard_section',
 				'description' => 'Get more rows from the dashboard data than the digest shows.',
 				'input_schema' => array( 'type' => 'object', 'properties' => array(
-					'section' => array( 'type' => 'string', 'enum' => array( 'striking', 'conversational', 'movers', 'pages', 'kw', 'audit', 'landing', 'sources', 'events_ga', 'countries', 'weekly', 'monthly' ) ),
+					'section' => array( 'type' => 'string', 'enum' => array( 'striking', 'conversational', 'movers', 'pages', 'kw', 'audit', 'landing', 'dead_paths', 'sources', 'events_ga', 'countries', 'weekly', 'monthly' ) ),
 					'contains' => array( 'type' => 'string', 'description' => 'optional case-insensitive text filter on the row' ),
 					'offset' => array( 'type' => 'integer' ), 'limit' => array( 'type' => 'integer', 'description' => 'max 200, default 60' ),
 				), 'required' => array( 'section' ) ),
 			),
 		);
 		if ( 'report' === $mode ) {
+			// One reading per funnel step change, keyed by the step it leads INTO (shown as a card under the Funnels stage chart).
+			$funnel_step_schema = array(
+				'type'       => 'object',
+				'properties' => array(
+					'status' => array( 'type' => 'string', 'enum' => array( 'good', 'watch', 'fix', 'early' ), 'description' => 'Badge on the card. good = healthy for this site; watch = worth keeping an eye on or slipping; fix = a real blocker to act on first; early = too little data to judge (e.g. under ~20 search visits for the outcome step).' ),
+					'note'   => array( 'type' => 'string', 'description' => '1-2 plain sentences specific to THIS site: why this rate is what it is (cite the current and previous-28-day rate from digest funnel) and the single most useful action, naming the page, hub or dashboard tab when relevant. Do not define the metric; the chart already shows the numbers.' ),
+				),
+				'required'   => array( 'status', 'note' ),
+			);
 			$t[] = self::ask_user_tool_def();
 			$t[] = array(
 				'name' => 'publish_report',
 				'description' => 'Publish the plain-language read shown at the top of the Overview: headline, summary and verdict. All concrete actions go in publish_plan (not here). Call once, after research.',
 				'input_schema' => array( 'type' => 'object', 'properties' => array(
 					'headline' => array( 'type' => 'string', 'description' => 'One sentence a non-expert grasps: the single most important thing to do right now.' ),
-					'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences: where the site stands on turning search into outcomes (leads for services, purchases for shop) right now. No jargon, no KPI rehash, no tab_notes rehash.' ),
+					'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences: where the site stands on turning search into outcomes right now (services → leads; shop + catalog_mode=false → purchases; catalog_mode=true → leads/enquiries). No jargon, no KPI rehash, no tab_notes rehash.' ),
 					'verdict' => array( 'type' => 'array', 'description' => '4-6 short findings for the Overview: the current situation (problems, risks, wins), not a to-do list.', 'items' => array( 'type' => 'object', 'properties' => array(
 						'sev' => array( 'type' => 'string', 'enum' => array( 'crit', 'warn', 'good', 'info' ) ), 'msg' => array( 'type' => 'string' ) ), 'required' => array( 'sev', 'msg' ) ) ),
 					'tab_notes' => array( 'type' => 'object', 'description' => 'A fresh 1-2 sentence plain-language summary for each data tab: what this tab shows about the site right now and the single most useful takeaway. Simple and clear, no jargon. Fill every key.', 'properties' => array(
+						'funnels' => array( 'type' => 'string', 'description' => 'Funnels tab as a whole: path flow, likely abandon pages and closest-to-conversion takeaway (never invent hops). The stage chart reading goes in funnel_read, not here. Dead GA paths live on Tracking.' ),
 						'queries' => array( 'type' => 'string', 'description' => 'Striking-distance queries: what stands out and the best quick win.' ),
 						'hubs' => array( 'type' => 'string', 'description' => 'Money pages (service or product hubs): which hub is doing well or badly and why it matters.' ),
 						'keywords' => array( 'type' => 'string', 'description' => 'Keyword opportunities: the most promising theme to target next.' ),
 						'pages' => array( 'type' => 'string', 'description' => 'Content performance: where attention is and where it should go.' ),
-						'tracking' => array( 'type' => 'string', 'description' => 'Tracking health: whether outcomes (leads or purchases) and traffic are measured correctly.' ),
+						'geo' => array( 'type' => 'string', 'description' => 'Audience: where visitors come from (channels, top sources, countries, devices, monthly search trend) and visits referred from AI tools (ChatGPT, Perplexity, etc.; referrals, not citations).' ),
+						'tracking' => array( 'type' => 'string', 'description' => 'Tracking health: whether outcomes (leads, or purchases when shop + cart) and traffic are measured correctly; catalog_mode expects leads not purchases.' ),
 						'plan' => array( 'type' => 'string', 'description' => 'Action plan: the theme of this cycle and what to do first.' ),
 					) ),
+					'funnel_read' => array( 'type' => 'object', 'description' => 'Your reading of digest `funnel` (last 28 days vs the previous 28) for THIS site, shown inside the Funnels stage chart. Fill it whenever digest funnel has steps.', 'properties' => array(
+						'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences telling this site\'s funnel story with the real numbers from digest funnel (impressions → clicks → search visits → outcomes) and where the biggest real problem or win is. Outcomes = leads/enquiries (services, or catalog_mode=true) or purchases (shop with catalog_mode=false). Do not repeat tab_notes.funnels.' ),
+						'steps'   => array( 'type' => 'object', 'description' => 'Keyed by the step each change leads INTO: clicks = impressions→clicks (click-through), sessions = clicks→search visits recorded in GA4, outcomes = search visits→leads or purchases. Fill every key present in digest funnel.', 'properties' => array(
+							'clicks'   => $funnel_step_schema,
+							'sessions' => $funnel_step_schema,
+							'outcomes' => $funnel_step_schema,
+						) ),
+					), 'required' => array( 'summary', 'steps' ) ),
 				), 'required' => array( 'headline', 'summary', 'verdict' ) ),
 			);
 			$t[] = array(
@@ -735,7 +778,7 @@ class SHAMGRCO_Advisor {
 			if ( empty( $pub['report'] ) && $turn >= $max ) {
 				$conv['messages'][] = array(
 					'role'    => 'user',
-					'content' => 'Stop researching. Call publish_report now with the Overview report (headline, summary, findings, tab_notes). Do not call other tools this turn.',
+					'content' => 'Stop researching. Call publish_report now with the Overview report (headline, summary, findings, tab_notes, funnel_read). Do not call other tools this turn.',
 				);
 				$payload['messages'] = $conv['messages'];
 			} elseif ( ! empty( $pub['report'] ) && empty( $pub['plan'] ) && $turn >= $max + 1 ) {
@@ -1492,10 +1535,35 @@ class SHAMGRCO_Advisor {
 		}
 		$tab_notes = array();
 		if ( isset( $rep['tab_notes'] ) && is_array( $rep['tab_notes'] ) ) {
-			foreach ( array( 'queries', 'hubs', 'keywords', 'pages', 'tracking', 'plan' ) as $tk ) {
+			foreach ( array( 'funnels', 'queries', 'hubs', 'keywords', 'pages', 'geo', 'tracking', 'plan' ) as $tk ) {
 				if ( ! empty( $rep['tab_notes'][ $tk ] ) && is_scalar( $rep['tab_notes'][ $tk ] ) ) {
 					$tab_notes[ $tk ] = sanitize_textarea_field( (string) $rep['tab_notes'][ $tk ] );
 				}
+			}
+		}
+		// Funnels stage chart reading: summary + per-step badge/note (keys = step the change leads into).
+		$funnel_read = null;
+		if ( isset( $rep['funnel_read'] ) && is_array( $rep['funnel_read'] ) ) {
+			$fr        = $rep['funnel_read'];
+			$fr_steps  = array();
+			$fr_status = array( 'good', 'watch', 'fix', 'early' );
+			if ( isset( $fr['steps'] ) && is_array( $fr['steps'] ) ) {
+				foreach ( array( 'clicks', 'sessions', 'outcomes' ) as $sk ) {
+					if ( empty( $fr['steps'][ $sk ] ) || ! is_array( $fr['steps'][ $sk ] ) ) {
+						continue;
+					}
+					$st   = $fr['steps'][ $sk ];
+					$note = ( isset( $st['note'] ) && is_scalar( $st['note'] ) ) ? sanitize_textarea_field( (string) $st['note'] ) : '';
+					$stat = ( isset( $st['status'] ) && in_array( $st['status'], $fr_status, true ) ) ? $st['status'] : '';
+					if ( '' === $note && '' === $stat ) {
+						continue;
+					}
+					$fr_steps[ $sk ] = array( 'status' => $stat, 'note' => $note );
+				}
+			}
+			$fr_summary = ( isset( $fr['summary'] ) && is_scalar( $fr['summary'] ) ) ? sanitize_textarea_field( (string) $fr['summary'] ) : '';
+			if ( '' !== $fr_summary || $fr_steps ) {
+				$funnel_read = array( 'summary' => $fr_summary, 'steps' => (object) $fr_steps );
 			}
 		}
 		$incomplete = ! empty( $meta['incomplete'] );
@@ -1510,6 +1578,7 @@ class SHAMGRCO_Advisor {
 			'verdict'           => $verdict,
 			'sections'          => $sections,
 			'tab_notes'         => $tab_notes,
+			'funnel_read'       => $funnel_read,
 			'usage'             => $usage,
 			'incomplete'        => $incomplete,
 			'incomplete_parts'  => $parts,

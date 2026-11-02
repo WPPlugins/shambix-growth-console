@@ -590,9 +590,10 @@ class SHAMGRCO_Collector {
 			'events_l28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $L28, 100, 'eventCount', null ),
 			'events_p28'   => array( array( 'eventName' ), array( 'eventCount', 'keyEvents' ), $P28, 100, 'eventCount', null ),
 			'channels'     => array( array( 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 20, 'sessions', null ),
-			'sources'      => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $G90, 40, 'sessions', null ),
-			'sources_l28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $L28, 40, 'sessions', null ),
-			'sources_p28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration' ), $P28, 40, 'sessions', null ),
+			// Limit 100 + keyEvents appended (indexes [2]..[5]); Builder packs carefully.
+			'sources'      => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration', 'keyEvents' ), $G90, 100, 'sessions', null ),
+			'sources_l28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration', 'keyEvents' ), $L28, 100, 'sessions', null ),
+			'sources_p28'  => array( array( 'sessionSource', 'sessionMedium' ), array( 'sessions', 'engagedSessions', 'averageSessionDuration', 'keyEvents' ), $P28, 100, 'sessions', null ),
 			'landing'      => array( array( 'landingPagePlusQueryString', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $G90, 250, 'sessions', null ),
 			'countries'    => array( array( 'country' ), array( 'sessions', 'engagedSessions' ), $G90, 25, 'sessions', null ),
 			'monthly'      => array( array( 'yearMonth', 'sessionDefaultChannelGroup' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), array( self::d( 400 ), self::d( 1 ) ), 500, null, null ),
@@ -607,6 +608,8 @@ class SHAMGRCO_Collector {
 			'organic_events_p28'  => array( array( 'eventName' ), array( 'eventCount' ), $P28, 100, 'eventCount', $org_filter ),
 			'organic_landing_l28' => array( array( 'landingPagePlusQueryString' ), array( 'sessions', 'engagedSessions' ), $L28, 500, 'sessions', $org_filter ),
 			'organic_landing_p28' => array( array( 'landingPagePlusQueryString' ), array( 'sessions', 'engagedSessions' ), $P28, 500, 'sessions', $org_filter ),
+			// Append-only (integer cursor). Sitewide pageReferrer→pagePath for Funnels tab.
+			'path_edges_l28'      => array( array( 'pageReferrer', 'pagePath' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $L28, 500, 'sessions', null ),
 		);
 		$keys = array_keys( $jobs );
 		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
