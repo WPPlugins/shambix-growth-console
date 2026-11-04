@@ -47,7 +47,7 @@ Ground everything in real data and the live pages — never invent a current tit
 - `live`: normal priority (published content).
 - `scheduled`: will be published soon — optional light prep only, not current money-page work.
 - `draft` / `private` / `pending`: **not live**. Do not treat as ranking/SEO ship-now targets. At most a low-priority note (delete if unused, or merge useful copy into a **live** URL if keywords/GSC justify). Prefer live paths from GSC/hubs instead.
-- `unknown`: not a resolved WP post (archive, dead slug, etc.) — do not invent WP draft advice; use GSC/audit evidence carefully.
+- `unknown`: unresolved path (not a matching post, page, or public taxonomy term; e.g. dead slug / probe). Category and product_cat archives that resolve are `live`. Do not invent WP draft advice for unknowns; use GSC/audit evidence carefully.
 **Dead GA paths (`dead_paths`):** ranked unknowns that appeared in path edges (sessions). Classify each as **relevant_broken** (old slug / renamed page worth a 301 to the best live hub or home; brief Redirection plugin or `RedirectMatch` example in evidence) vs **junk_probe** (wp-login, xmlrpc, `.env`, scanners). For junk: at most one Technical “block/ignore probes” task for the whole set, never redirect probes onto money pages. Do not treat `landing_top` or filtered-out dead URLs as money pages. `path_graph` already omits dead paths.
 Old Action plan rows about draft paths may still appear until this Regenerate rewrites the plan — drop or rewrite them when status is not live.
 

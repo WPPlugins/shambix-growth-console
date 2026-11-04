@@ -393,7 +393,7 @@ class SHAMGRCO_Advisor {
 			'keyword_note' => 'your_gsc_position, gsc_impr_90d and gsc_clicks_90d are sitewide for that query string (not page×query). opportunity_0_100 is autocomplete proxy, not volume. is_brand=1 means brand regex matched.',
 			'keyword_meta' => $D['kw_meta'],
 			'path_status' => isset( $D['path_status'] ) && is_array( $D['path_status'] ) ? $D['path_status'] : array(),
-			'path_status_note' => 'Look up a page path in path_status: live = published; scheduled = will publish soon; draft/private/pending = not live (do not treat as money pages); unknown = not a WP post or unresolved. Ranked GA unknowns with sessions are also in dead_paths (Tracking); path_graph and landing_top already omit them.',
+			'path_status_note' => 'Look up a page path in path_status: live = published post/page or public taxonomy term (e.g. category / product_cat); scheduled = will publish soon; draft/private/pending = not live (do not treat as money pages); unknown = unresolved path (not a matching post or public term). Ranked GA unknowns with sessions are also in dead_paths (Tracking); path_graph and landing_top already omit them.',
 			'peer_sites' => $peer_digest,
 			'serp' => isset( $D['serp'] ) && is_array( $D['serp'] ) ? array_slice( $D['serp'], 0, 20 ) : array(),
 			'current_action_plan' => $plan,

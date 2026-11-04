@@ -1123,7 +1123,7 @@ class SHAMGRCO_Builder {
 		}
 		$path_status = SHAMGRCO_Collector::path_status_map( array_keys( $path_set ) );
 
-		/* Dead GA paths: unknown status, not home, not a hub URL, not a GSC page (archives/tax can be unknown via url_to_postid). */
+		/* Dead GA paths: unknown status, not home, not a hub URL, not a GSC page (resolved posts/terms are live via resolve_path_object). */
 		$dead_sess = array();
 		foreach ( $path_edges_raw as $er ) {
 			if ( ! is_array( $er ) ) {

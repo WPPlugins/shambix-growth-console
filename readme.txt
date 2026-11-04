@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.20
+Stable tag: 1.5.21
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,7 @@ Works on any WordPress site. When these are installed, profiling detects them au
 * **Languages:** WPML, Polylang
 * **Shop:** WooCommerce (including catalog-only setups)
 * **Forms:** WPForms, Contact Form 7, Gravity Forms
-* **SEO:** Yoast SEO, Rank Math
+* **SEO:** Yoast SEO, Rank Math, All in One SEO, SEOPress
 * **Builders / fields:** Elementor, Advanced Custom Fields (ACF)
 
 **Content types:** built-in Pages and Posts, plus other public custom post types on the site (for example news, blog, project, portfolio, product). Scheduled content items are included; drafts are not included in analysis.
@@ -149,6 +149,9 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.5.20 =
+* Action plan: View works for any internal site path; Edit also opens editable taxonomy terms (e.g. product categories), including WPML/Polylang URLs. With Yoast SEO, Rank Math, AIOSEO, or SEOPress active, content tasks show an SEO reminder chip for title and meta fields.
 
 = 1.5.19 =
 * Dashboard: Funnels tab (search→visit→outcome column chart with drop-off, multi-step path flow, abandon exit rate, closest to conversion) and Audience tab (channels, sources, countries, devices, monthly search chart, AI-tool referrals). Tracking health keeps checklist, events, spam, dead GA paths and sitemaps.

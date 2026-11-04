@@ -673,6 +673,7 @@ class SHAMGRCO_Wizard {
 
 	/** Plugin/stack flags via class_exists / defined / function_exists (same spirit as Woo). */
 	public static function plugin_flags() {
+		$seo = self::seo_flag_probes();
 		return array(
 			'woocommerce'   => class_exists( 'WooCommerce' ),
 			'wpml'          => defined( 'ICL_SITEPRESS_VERSION' ) || class_exists( 'SitePress' ),
@@ -682,9 +683,52 @@ class SHAMGRCO_Wizard {
 			'cf7'           => defined( 'WPCF7_VERSION' ) || class_exists( 'WPCF7' ),
 			'gravityforms'  => class_exists( 'GFForms' ) || class_exists( 'GFCommon' ),
 			'elementor'     => defined( 'ELEMENTOR_VERSION' ) || class_exists( '\Elementor\Plugin' ),
-			'yoast'         => defined( 'WPSEO_VERSION' ),
-			'rank_math'     => class_exists( 'RankMath' ) || defined( 'RANK_MATH_VERSION' ),
+			'yoast'         => ! empty( $seo['yoast'] ),
+			'rank_math'     => ! empty( $seo['rank_math'] ),
+			'aioseo'        => ! empty( $seo['aioseo'] ),
+			'seopress'      => ! empty( $seo['seopress'] ),
 		);
+	}
+
+	/**
+	 * SEO plugin probes (one writer for flags + seo_plugin).
+	 *
+	 * @return array<string,bool>
+	 */
+	private static function seo_flag_probes() {
+		return array(
+			'yoast'     => defined( 'WPSEO_VERSION' ),
+			'rank_math' => class_exists( 'RankMath' ) || defined( 'RANK_MATH_VERSION' ),
+			'aioseo'    => defined( 'AIOSEO_VERSION' ) || class_exists( 'AIOSEO\\Plugin' ),
+			'seopress'  => defined( 'SEOPRESS_VERSION' ) || function_exists( 'seopress_init' ),
+		);
+	}
+
+	/**
+	 * Primary active SEO plugin for UI copy, or null.
+	 * Priority: Yoast → Rank Math → AIOSEO → SEOPress.
+	 *
+	 * @return array{id:string,label:string}|null
+	 */
+	public static function seo_plugin() {
+		$flags = self::seo_flag_probes();
+		$order = array(
+			'yoast'     => 'Yoast SEO',
+			'rank_math' => 'Rank Math',
+			'aioseo'    => 'All in One SEO',
+			'seopress'  => 'SEOPress',
+		);
+		foreach ( $order as $id => $label ) {
+			if ( ! empty( $flags[ $id ] ) ) {
+				return array( 'id' => $id, 'label' => $label );
+			}
+		}
+		return null;
+	}
+
+	/** @return bool */
+	public static function has_seo() {
+		return null !== self::seo_plugin();
 	}
 
 	/**

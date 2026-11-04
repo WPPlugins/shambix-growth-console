@@ -350,6 +350,8 @@ class SHAMGRCO_Dashboard_I18n {
 			'ariaViewPage' => __( 'View page', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. page chip icon title + aria-label */
 			'ariaEditInWordpress' => __( 'Edit in WordPress', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {plugin}. SEO reminder on Action plan chips. */
+			'planSeoReminder' => __( 'Remember to update the title and meta description for this URL in the {plugin} fields too (posts, pages, and terms).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. help-i button title */
 			'helpBtnTitle' => __( 'How to read this', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. help-i aria-label */

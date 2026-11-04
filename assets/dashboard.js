@@ -794,23 +794,39 @@ function hubFallbackLabel(x){
   if (cls === "archive") return t("noteArchive");
   return t("noteBlog");
 }
-/** Front-end URL for a plan page path (opens in a new tab). Only when WP has a published page at that path. */
+/** True when the plan path is on this site (site-relative or matching host). */
+function isInternalPlanPath(page){
+  const raw = String(page == null ? "" : page).trim();
+  if (!raw) return false;
+  if (raw.charAt(0) === "/") return true;
+  try {
+    const u = new URL(raw, (SGC && SGC.siteBase) ? String(SGC.siteBase) : undefined);
+    const host = (SGC && SGC.host) ? String(SGC.host).toLowerCase() : "";
+    const baseHost = (SGC && SGC.siteBase) ? (new URL(String(SGC.siteBase)).host || "").toLowerCase() : "";
+    const h = (u.host || "").toLowerCase();
+    return !!(h && (h === host || h === baseHost));
+  } catch (e) {
+    return false;
+  }
+}
+/** Front-end URL for a plan page path (opens in a new tab). Internal site paths only. */
 function pageViewUrl(page){
+  if (!isInternalPlanPath(page)) return "";
   const pk = pathKey(page);
-  const st = (SGC && SGC.pathStatus && SGC.pathStatus[pk]) ? String(SGC.pathStatus[pk]) : "";
-  if (st !== "live") return "";
   const base = (SGC && SGC.siteBase) ? String(SGC.siteBase).replace(/\/$/, "") : ((SGC && SGC.host) ? ("https://" + SGC.host) : "");
   if (!base) return "";
   return pk === "/" ? base + "/" : base + pk;
 }
-/** WP admin edit URL when the path resolves to an editable post (from SGC.pathEdit). */
+/** WP admin edit URL when the path resolves to an editable post or term (from SGC.pathEdit). */
 function pageEditUrl(page){
   if (!(SGC && SGC.pathEdit)) return "";
   const u = SGC.pathEdit[pathKey(page)];
   return u ? String(u) : "";
 }
+const SEO_CHIP_KINDS = {title: 1, meta: 1, copy: 1, heading: 1, faq: 1};
 const ICO_VIEW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M6.2 9.8a2.6 2.6 0 0 1 0-3.7l1.5-1.5a2.6 2.6 0 1 1 3.7 3.7L10.5 9"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M9.8 6.2a2.6 2.6 0 0 1 0 3.7L8.3 11.4a2.6 2.6 0 1 1-3.7-3.7L5.5 7"/></svg>';
 const ICO_EDIT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M11.2 2.3a1.6 1.6 0 0 1 2.3 2.3L5.9 12.2 2.8 13l.8-3.1 7.6-7.6z"/></svg>';
+const ICO_SEO = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M10.2 10.2L13.5 13.5"/></svg>';
 /** Kind + page chips; page chip gets View / Edit icons (new tabs), not in the Done/Ignore column. */
 function planMetaHTML(task){
   let h = "";
@@ -821,6 +837,11 @@ function planMetaHTML(task){
     let icos = "";
     if (view) icos += `<a class="chip-ico" href="${esc(view)}" target="_blank" rel="noopener noreferrer" title="${t("ariaViewPage")}" aria-label="${t("ariaViewPage")}">${ICO_VIEW}</a>`;
     if (edit) icos += `<a class="chip-ico" href="${esc(edit)}" target="_blank" rel="noopener noreferrer" title="${t("ariaEditInWordpress")}" aria-label="${t("ariaEditInWordpress")}">${ICO_EDIT}</a>`;
+    const seo = SGC && SGC.seoPlugin && SGC.seoPlugin.label && task.kind && SEO_CHIP_KINDS[task.kind];
+    if (seo) {
+      const tip = t("planSeoReminder", {plugin: String(SGC.seoPlugin.label)});
+      icos += `<span class="chip-ico is-note" title="${esc(tip)}" aria-label="${esc(tip)}">${ICO_SEO}</span>`;
+    }
     h += `<span class="chip chip-page"><span class="chip-path">${esc(task.page)}</span>${icos ? `<span class="chip-icos">${icos}</span>` : ""}</span>`;
   }
   return h;

@@ -1417,6 +1417,7 @@ class SHAMGRCO_Admin {
 			'siteBase'     => untrailingslashit( SHAMGRCO_Settings::get( 'site_base' ) ),
 			'pathEdit'     => (object) SHAMGRCO_Collector::path_edit_map( $plan_paths ),
 			'pathStatus'   => (object) SHAMGRCO_Collector::path_status_map( $plan_paths ),
+			'seoPlugin'    => class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::seo_plugin() : null,
 			'profile_id'   => $pid ? $pid : '',
 			'profile_name' => $pname,
 			'prefs'        => SHAMGRCO_Settings::prefs(),

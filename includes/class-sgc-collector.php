@@ -41,8 +41,155 @@ class SHAMGRCO_Collector {
 	}
 
 	/**
+	 * Resolve a site path to a post or public taxonomy term (exact link match).
+	 * Home `/` → static front page when set. Terms: all slug candidates; WPML/Polylang language switch on absolute URL.
+	 *
+	 * @param string $path
+	 * @return array{type:string,id:int,taxonomy?:string}|null
+	 */
+	public static function resolve_path_object( $path ) {
+		$key = self::path_key( $path );
+		if ( '/' === $key ) {
+			if ( 'page' === get_option( 'show_on_front' ) ) {
+				$id = (int) get_option( 'page_on_front' );
+				if ( $id > 0 ) {
+					return array( 'type' => 'post', 'id' => $id );
+				}
+			}
+			return null;
+		}
+
+		$abs = home_url( $key );
+		$id  = (int) url_to_postid( $abs );
+		if ( ! $id ) {
+			$id = (int) url_to_postid( home_url( untrailingslashit( $key ) ) );
+		}
+		if ( $id > 0 ) {
+			return array( 'type' => 'post', 'id' => $id );
+		}
+
+		return self::resolve_path_term( $key, $abs );
+	}
+
+	/**
+	 * Third-party filter by variable tag (WPML/Polylang; avoids PrefixAllGlobals on literal hooks).
+	 *
+	 * @param string $tag Filter name.
+	 * @param mixed  $value Default.
+	 * @param mixed  ...$args Extra args.
+	 * @return mixed
+	 */
+	private static function third_party_filter( $tag, $value = null, ...$args ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- WPML/Polylang API hooks.
+		return apply_filters( $tag, $value, ...$args );
+	}
+
+	/**
+	 * Third-party action by variable tag (WPML/Polylang).
+	 *
+	 * @param string $tag Action name.
+	 * @param mixed  ...$args Args.
+	 */
+	private static function third_party_action( $tag, ...$args ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- WPML/Polylang API hooks.
+		do_action( $tag, ...$args );
+	}
+
+	/**
+	 * Match path to a public term via slug candidates + path_key( get_term_link ) equality.
+	 *
+	 * @param string $key     path_key() form.
+	 * @param string $abs_url Absolute URL for WPML/Polylang language detection.
+	 * @return array{type:string,id:int,taxonomy:string}|null
+	 */
+	private static function resolve_path_term( $key, $abs_url ) {
+		$slug = basename( untrailingslashit( $key ) );
+		if ( '' === $slug || '.' === $slug ) {
+			return null;
+		}
+
+		$lang_mode = null; // wpml|pll
+		$prev_lang = null;
+		$wpml_from_url = 'wpml_get_language_from_url';
+		$wpml_current  = 'wpml_current_language';
+		$wpml_switch   = 'wpml_switch_language';
+		$wpml_default  = 'wpml_default_language';
+		$pll_switch    = 'pll_switch_language';
+		if ( has_filter( $wpml_from_url ) && has_action( $wpml_switch ) ) {
+			$lang = self::third_party_filter( $wpml_from_url, null, $abs_url );
+			if ( is_string( $lang ) && '' !== $lang ) {
+				$prev_lang = self::third_party_filter( $wpml_current, null );
+				self::third_party_action( $wpml_switch, $lang );
+				$lang_mode = 'wpml';
+			}
+		} elseif ( function_exists( 'PLL' ) && function_exists( 'pll_current_language' ) ) {
+			$pll = PLL();
+			if ( is_object( $pll ) && isset( $pll->links_model ) && is_object( $pll->links_model ) && method_exists( $pll->links_model, 'get_language_from_url' ) ) {
+				$pll_lang = $pll->links_model->get_language_from_url( $abs_url );
+				$slug_lang = ( is_object( $pll_lang ) && isset( $pll_lang->slug ) ) ? (string) $pll_lang->slug : '';
+				if ( '' !== $slug_lang ) {
+					$prev_lang = pll_current_language( 'slug' );
+					if ( method_exists( $pll, 'set_current_language' ) ) {
+						$pll->set_current_language( $slug_lang );
+						$lang_mode = 'pll';
+					} elseif ( has_action( $pll_switch ) ) {
+						self::third_party_action( $pll_switch, $slug_lang );
+						$lang_mode = 'pll';
+					}
+				}
+			}
+		}
+
+		$found = null;
+		try {
+			$taxes = get_taxonomies( array( 'public' => true ), 'names' );
+			foreach ( (array) $taxes as $tax ) {
+				$terms = get_terms(
+					array(
+						'taxonomy'   => $tax,
+						'slug'       => $slug,
+						'hide_empty' => false,
+						'number'     => 50,
+					)
+				);
+				if ( is_wp_error( $terms ) || empty( $terms ) ) {
+					continue;
+				}
+				foreach ( $terms as $term ) {
+					$link = get_term_link( $term );
+					if ( is_wp_error( $link ) ) {
+						continue;
+					}
+					if ( self::path_key( $link ) === $key ) {
+						$found = array(
+							'type'     => 'term',
+							'id'       => (int) $term->term_id,
+							'taxonomy' => (string) $tax,
+						);
+						break 2;
+					}
+				}
+			}
+		} finally {
+			if ( 'wpml' === $lang_mode ) {
+				$restore = $prev_lang ? $prev_lang : self::third_party_filter( $wpml_default, null );
+				self::third_party_action( $wpml_switch, $restore );
+			} elseif ( 'pll' === $lang_mode && $prev_lang ) {
+				$pll = function_exists( 'PLL' ) ? PLL() : null;
+				if ( is_object( $pll ) && method_exists( $pll, 'set_current_language' ) ) {
+					$pll->set_current_language( $prev_lang );
+				} elseif ( has_action( $pll_switch ) ) {
+					self::third_party_action( $pll_switch, $prev_lang );
+				}
+			}
+		}
+
+		return $found;
+	}
+
+	/**
 	 * Map a URL path to WP live status for digest/AI: live|scheduled|draft|private|pending|unknown.
-	 * Home `/` is always live. Tries with and without trailing slash for url_to_postid.
+	 * Home `/` is always live. Posts via resolve; public taxonomy terms count as live.
 	 *
 	 * @param string $path
 	 * @return string
@@ -52,14 +199,14 @@ class SHAMGRCO_Collector {
 		if ( '/' === $key ) {
 			return 'live';
 		}
-		$id = url_to_postid( home_url( $key ) );
-		if ( ! $id ) {
-			$id = url_to_postid( home_url( untrailingslashit( $key ) ) );
-		}
-		if ( ! $id ) {
+		$obj = self::resolve_path_object( $key );
+		if ( ! $obj ) {
 			return 'unknown';
 		}
-		$st = get_post_status( $id );
+		if ( 'term' === $obj['type'] ) {
+			return 'live';
+		}
+		$st = get_post_status( (int) $obj['id'] );
 		if ( 'publish' === $st ) {
 			return 'live';
 		}
@@ -74,7 +221,7 @@ class SHAMGRCO_Collector {
 
 	/**
 	 * Resolve unique paths → WP admin edit URLs (keys via path_key).
-	 * Only includes paths the current user can edit. Home `/` uses the static front page when set.
+	 * Posts/pages and public taxonomy terms the current user can edit.
 	 *
 	 * @param string[] $paths
 	 * @return array<string,string>
@@ -86,17 +233,23 @@ class SHAMGRCO_Collector {
 			if ( isset( $out[ $key ] ) ) {
 				continue;
 			}
-			$id = 0;
-			if ( '/' === $key ) {
-				if ( 'page' === get_option( 'show_on_front' ) ) {
-					$id = (int) get_option( 'page_on_front' );
-				}
-			} else {
-				$id = url_to_postid( home_url( $key ) );
-				if ( ! $id ) {
-					$id = url_to_postid( home_url( untrailingslashit( $key ) ) );
-				}
+			$obj = self::resolve_path_object( $key );
+			if ( ! $obj ) {
+				continue;
 			}
+			if ( 'term' === $obj['type'] ) {
+				$tid = (int) $obj['id'];
+				$tax = isset( $obj['taxonomy'] ) ? (string) $obj['taxonomy'] : '';
+				if ( ! $tid || ! $tax || ! current_user_can( 'edit_term', $tid ) ) {
+					continue;
+				}
+				$link = get_edit_term_link( $tid, $tax );
+				if ( $link && ! is_wp_error( $link ) ) {
+					$out[ $key ] = $link;
+				}
+				continue;
+			}
+			$id = (int) $obj['id'];
 			if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
 				continue;
 			}

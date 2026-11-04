@@ -463,7 +463,7 @@ class SHAMGRCO_Help {
 					<dt><?php esc_html_e( 'Content', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Pages Google showed recently, with flags for hobbyist traffic that rarely converts.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Audience', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Where visitors come from: monthly search trend, channels, top sources, countries, devices, and visits referred from AI tools such as ChatGPT or Perplexity (referral attribution, not whether the tools cite your pages).', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), referral spam, dead GA paths (404s / probes) with CSV export, sitemaps, and a tracking checklist with plain-language checks (click vs session ratio, outcomes, spam, Direct share, and similar). Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list by priority. Mark Done (optional note) or Ignore; export or print when you want.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list by priority. View or Edit icons open the live page or WordPress editor (posts, pages, and categories when editable). With an SEO plugin active, content tasks also show a reminder chip. Mark Done (optional note) or Ignore; export or print when you want.', 'shambix-growth-console' ); ?></dd>
 				</dl>
 			</section>
 
@@ -645,7 +645,7 @@ class SHAMGRCO_Help {
 					<li><?php echo wp_kses_post( __( '<b>Languages:</b> WPML, Polylang', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>Shop:</b> WooCommerce', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>Forms:</b> WPForms, Contact Form 7, Gravity Forms', 'shambix-growth-console' ) ); ?></li>
-					<li><?php echo wp_kses_post( __( '<b>SEO:</b> Yoast SEO, Rank Math', 'shambix-growth-console' ) ); ?></li>
+					<li><?php echo wp_kses_post( __( '<b>SEO:</b> Yoast SEO, Rank Math, All in One SEO, SEOPress', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>Builders:</b> Elementor, Advanced Custom Fields', 'shambix-growth-console' ) ); ?></li>
 					<li><?php echo wp_kses_post( __( '<b>Google:</b> Search Console + GA4 (optional DataForSEO for Trends / SERP)', 'shambix-growth-console' ) ); ?></li>
 				</ul>

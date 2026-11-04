@@ -7229,7 +7229,7 @@ msgid ""
 " numbers only. Read Overview and pick tasks from the Action plan."
 msgstr ""
 
-msgid "<b>SEO:</b> Yoast SEO, Rank Math"
+msgid "<b>SEO:</b> Yoast SEO, Rank Math, All in One SEO, SEOPress"
 msgstr ""
 
 msgid ""
@@ -7510,8 +7510,10 @@ msgid ""
 msgstr ""
 
 msgid ""
-"The full task list by priority. Mark Done or Ignore; export or print when "
-"you want."
+"The full task list by priority. View or Edit icons open the live page or "
+"WordPress editor (posts, pages, and categories when editable). With an SEO "
+"plugin active, content tasks also show a reminder chip. Mark Done (optional "
+"note) or Ignore; export or print when you want."
 msgstr ""
 
 msgid ""
@@ -8520,6 +8522,11 @@ msgstr ""
 msgid ""
 "Confirm purchase event names in Settings and that checkout (or add_to_cart) "
 "fires those events in GA4."
+msgstr ""
+
+msgid ""
+"Remember to update the title and meta description for this URL in the "
+"{plugin} fields too (posts, pages, and terms)."
 msgstr ""
 
 #~ msgid "How people move from search toward contact or purchase on your site."
