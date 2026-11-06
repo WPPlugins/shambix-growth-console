@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Shambix Growth Console
  * Description:       SEO made understandable: AI reads your Google Search Console and Analytics data, then tells you what works and exactly what to change.
- * Version:           1.5.22
+ * Version:           1.5.23
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Shambix
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHAMGRCO_VERSION', '1.5.22' );
+define( 'SHAMGRCO_VERSION', '1.5.23' );
 define( 'SHAMGRCO_FILE', __FILE__ );
 define( 'SHAMGRCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SHAMGRCO_URL', plugin_dir_url( __FILE__ ) );
@@ -51,28 +51,67 @@ if ( ! defined( 'SHAMGRCO_GOOGLE_CLIENT_ID' ) ) {
 	define( 'SHAMGRCO_GOOGLE_CLIENT_ID', '250732628200-nbu2vt2gluagvooktdsc1bd3o23hi8p3.apps.' . 'googleusercontent.com' );
 }
 
-require_once SHAMGRCO_DIR . 'includes/defaults.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-crypto.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-store.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-log.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-plan-util.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-profiles.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-profiles-admin.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-logs-admin.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-wizard.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-cloud.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-settings.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-google.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-trends.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-collector.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-insights.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-builder.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-claude.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-advisor.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-jobs.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-admin.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-dashboard-i18n.php';
-require_once SHAMGRCO_DIR . 'includes/class-sgc-help.php';
+// Load order matters. A half-copied update (full disk / quota, no write permission) can leave files
+// missing: check first and pause the plugin with an admin notice instead of a fatal error on every page.
+$shamgrco_includes = array(
+	'defaults.php',
+	'class-sgc-crypto.php',
+	'class-sgc-store.php',
+	'class-sgc-log.php',
+	'class-sgc-plan-util.php',
+	'class-sgc-profiles.php',
+	'class-sgc-profiles-admin.php',
+	'class-sgc-logs-admin.php',
+	'class-sgc-wizard.php',
+	'class-sgc-cloud.php',
+	'class-sgc-settings.php',
+	'class-sgc-google.php',
+	'class-sgc-trends.php',
+	'class-sgc-collector.php',
+	'class-sgc-insights.php',
+	'class-sgc-builder.php',
+	'class-sgc-claude.php',
+	'class-sgc-advisor.php',
+	'class-sgc-jobs.php',
+	'class-sgc-admin.php',
+	'class-sgc-dashboard-i18n.php',
+	'class-sgc-help.php',
+);
+$shamgrco_missing = array();
+foreach ( $shamgrco_includes as $shamgrco_inc ) {
+	if ( ! is_readable( SHAMGRCO_DIR . 'includes/' . $shamgrco_inc ) ) {
+		$shamgrco_missing[] = 'includes/' . $shamgrco_inc;
+	}
+}
+if ( $shamgrco_missing ) {
+	add_action(
+		'admin_notices',
+		static function () use ( $shamgrco_missing ) {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Shambix Growth Console is paused: its files are incomplete.', 'shambix-growth-console' ) . '</strong> ' . esc_html(
+				sprintf(
+					/* translators: 1: number of missing files, 2: first missing file path */
+					_n(
+						'%1$d plugin file is missing (%2$s). This usually means an update did not finish copying files. Reinstall the plugin (upload the latest zip or run the update again). Your settings are kept.',
+						'%1$d plugin files are missing (first: %2$s). This usually means an update did not finish copying files. Reinstall the plugin (upload the latest zip or run the update again). Your settings are kept.',
+						count( $shamgrco_missing ),
+						'shambix-growth-console'
+					),
+					count( $shamgrco_missing ),
+					$shamgrco_missing[0]
+				)
+			) . '</p></div>';
+		}
+	);
+	unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc );
+	return;
+}
+foreach ( $shamgrco_includes as $shamgrco_inc ) {
+	require_once SHAMGRCO_DIR . 'includes/' . $shamgrco_inc;
+}
+unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc );
 
 // Translations: Text Domain + Domain Path in the header; WP 6.7+ loads /languages via JIT
 // (load_plugin_textdomain is discouraged by Plugin Check / WP.org).

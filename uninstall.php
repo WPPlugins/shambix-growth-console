@@ -1,7 +1,10 @@
 <?php
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
-require_once __DIR__ . '/includes/class-sgc-store.php';
-SHAMGRCO_Store::wipe();
+// A half-copied install may lack this file: still delete the options below instead of failing.
+if ( is_readable( __DIR__ . '/includes/class-sgc-store.php' ) ) {
+	require_once __DIR__ . '/includes/class-sgc-store.php';
+	SHAMGRCO_Store::wipe();
+}
 foreach ( array(
 	'shamgrco_settings', 'shamgrco_prefs', 'shamgrco_job', 'shamgrco_plan', 'shamgrco_plan_done', 'shamgrco_plan_ignored', 'shamgrco_ai_report', 'shamgrco_ai_history',
 	'shamgrco_store_token', 'shamgrco_last_built', 'shamgrco_last_refresh', 'shamgrco_last_cron_refresh', 'shamgrco_last_ai', 'shamgrco_last_rebuild', 'shamgrco_last_ask', 'shamgrco_last_profile', 'shamgrco_job_durations',

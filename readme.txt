@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.22
+Stable tag: 1.5.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,11 +150,16 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 
 == Changelog ==
 
+= 1.5.23 =
+* Settings: the Search Console and GA4 property lists are cached after the first load, so Settings opens instantly and can be saved right away. The list is fetched again only when you click Reload list, reconnect or disconnect Google, the connection test fails or Google rejects the token. Reloading is faster too (GA4 web streams are checked in parallel), and saving no longer re-checks an unchanged GA4 property.
+* Safer updates: if an update does not finish copying files, the plugin now pauses with an admin notice instead of causing a fatal error on every page.
+
 = 1.5.21 =
 * New site kind: Blog / editorial. Categories and tags become topics; the Topics tab shows weekly reach per topic with a reach summary (CSV or print) you can share with publishers or sponsors. KPIs become Discovery impressions, Topic page impressions and Signups & goals; having no goal events is a note, not an alarm. AI advice and wording follow the editorial scenario.
 * First install: the AI advice language starts as your site language (change it any time in Settings). Plugin text already follows your WordPress language when a translation exists.
 * Onboarding: Build your site profile now waits until the connected Growth Cloud site has at least 100 credits, with a Check again button.
 * Profiles: the WooCommerce catalog mode option only appears on sites where it applies.
+* Credits: with fewer than 100 credits you now get a one-time heads-up before an AI analysis or a profile build or recheck. If credits run out mid-run the run stops with a clear message and links to buy credits and to the credits guide; credits already used are not refunded.
 
 = 1.5.20 =
 * Action plan: View works for any internal site path; Edit also opens editable taxonomy terms (e.g. product categories), including WPML/Polylang URLs. With Yoast SEO, Rank Math, AIOSEO, or SEOPress active, content tasks show an SEO reminder chip for title and meta fields.

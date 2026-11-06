@@ -985,6 +985,8 @@ class SHAMGRCO_Settings {
 		}
 		SHAMGRCO_Google::clear_token_cache( $blob['email'] );
 		SHAMGRCO_Google::clear_reauth_flag();
+		// New connection (possibly another Google account): property lists must be fetched again.
+		self::invalidate_google_props();
 		// Round-trip check (catches object-cache / encrypt failures).
 		$check = self::google_oauth();
 		return (bool) ( $check && ! empty( $check['refresh_token'] ) );
@@ -1045,12 +1047,110 @@ class SHAMGRCO_Settings {
 	}
 
 	/**
-	 * Cached GSC/GA4 list match counts for this site host.
+	 * Cached GSC/GA4 property lists + match counts for this site host.
+	 * Kept until Google is disconnected / reconnected, the token is rejected, the connection test fails,
+	 * the site host changes, or the user clicks Reload list. Settings render from it without calling Google.
 	 * @return array|null
 	 */
 	public static function google_props_snapshot() {
 		$s = get_option( 'shamgrco_google_props' );
 		return is_array( $s ) ? $s : null;
+	}
+
+	/** Drop the cached Google property lists (next Settings load or Reload list fetches them again). */
+	public static function invalidate_google_props() {
+		delete_option( 'shamgrco_google_props' );
+	}
+
+	/**
+	 * Cached property lists usable for this site right now, or null when they must be fetched.
+	 * @return array{gsc:array,ga4:array,time:int,host:string}|null
+	 */
+	public static function google_props_cached_lists() {
+		$s = self::google_props_snapshot();
+		if ( ! $s || ! isset( $s['gsc_list'], $s['ga4_list'] ) || ! is_array( $s['gsc_list'] ) || ! is_array( $s['ga4_list'] ) ) {
+			return null;
+		}
+		if ( ! class_exists( 'SHAMGRCO_Google' ) || SHAMGRCO_Google::needs_reauth() ) {
+			return null;
+		}
+		if ( (string) ( isset( $s['host'] ) ? $s['host'] : '' ) !== (string) SHAMGRCO_Google::expected_host() ) {
+			return null;
+		}
+		return array(
+			'gsc'  => $s['gsc_list'],
+			'ga4'  => $s['ga4_list'],
+			'time' => isset( $s['time'] ) ? (int) $s['time'] : 0,
+			'host' => (string) $s['host'],
+		);
+	}
+
+	/** True when the cached GA4 list says this property has a web stream matching the site host. */
+	private static function ga4_cached_match( $property_id ) {
+		$lists = self::google_props_cached_lists();
+		if ( ! $lists ) {
+			return false;
+		}
+		foreach ( $lists['ga4'] as $row ) {
+			if ( isset( $row['id'] ) && (string) $row['id'] === (string) $property_id ) {
+				return ! empty( $row['match'] );
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * <option> markup for the Settings property selects (same layout the admin.js loader builds).
+	 *
+	 * @param string $kind    gsc|ga4
+	 * @param array  $rows    cached rows
+	 * @param string $current saved value
+	 * @param string $host    site host
+	 */
+	private static function google_props_options_html( $kind, array $rows, $current, $host ) {
+		$match  = array();
+		$others = array();
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			if ( ! empty( $row['match'] ) ) {
+				$match[] = $row;
+			} else {
+				$others[] = $row;
+			}
+		}
+		$cur  = (string) $current;
+		$html = '<option value="">' . esc_html(
+			$match
+				? __( 'Select a matching property…', 'shambix-growth-console' )
+				: ( 'gsc' === $kind ? __( 'No matching Search Console property', 'shambix-growth-console' ) : __( 'No matching GA4 property', 'shambix-growth-console' ) )
+		) . '</option>';
+		$seen = false;
+		foreach ( $match as $row ) {
+			$val   = 'gsc' === $kind ? (string) $row['site'] : (string) $row['id'];
+			$label = 'gsc' === $kind
+				/* translators: 1: Search Console property, 2: site host */
+				? sprintf( __( '%1$s · matches %2$s', 'shambix-growth-console' ), $val, $host )
+				: ( isset( $row['name'] ) ? (string) $row['name'] : $val ) . ' (' . $val . ')';
+			$sel   = ( '' !== $cur && $val === $cur );
+			$seen  = $seen || $sel;
+			$html .= '<option value="' . esc_attr( $val ) . '"' . ( 'ga4' === $kind ? ' data-match="1"' : '' ) . selected( $sel, true, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		// Saved value missing from the cached list: keep it selectable so Save never wipes it.
+		if ( '' !== $cur && ! $seen ) {
+			$html .= '<option value="' . esc_attr( $cur ) . '" selected="selected">' . esc_html( $cur ) . '</option>';
+		}
+		if ( $others ) {
+			$html .= '<optgroup label="' . esc_attr__( 'Other properties (cannot save)', 'shambix-growth-console' ) . '">';
+			foreach ( $others as $row ) {
+				$val   = 'gsc' === $kind ? (string) $row['site'] : (string) $row['id'];
+				$label = 'gsc' === $kind ? $val : ( isset( $row['name'] ) ? (string) $row['name'] : $val ) . ' (' . $val . ')';
+				$html .= '<option value="' . esc_attr( $val ) . '" disabled>' . esc_html( $label ) . '</option>';
+			}
+			$html .= '</optgroup>';
+		}
+		return $html;
 	}
 
 	/** True when we know the connected account has zero host-matching Search Console properties. */
@@ -1079,6 +1179,22 @@ class SHAMGRCO_Settings {
 				++$ga4_m;
 			}
 		}
+		$gsc_list = array();
+		foreach ( $gsc as $row ) {
+			if ( is_array( $row ) && isset( $row['site'] ) ) {
+				$gsc_list[] = array( 'site' => (string) $row['site'], 'match' => ! empty( $row['match'] ) );
+			}
+		}
+		$ga4_list = array();
+		foreach ( $ga4 as $row ) {
+			if ( is_array( $row ) && isset( $row['id'] ) ) {
+				$ga4_list[] = array(
+					'id'    => (string) $row['id'],
+					'name'  => isset( $row['name'] ) ? (string) $row['name'] : (string) $row['id'],
+					'match' => ! empty( $row['match'] ),
+				);
+			}
+		}
 		update_option(
 			'shamgrco_google_props',
 			array(
@@ -1088,6 +1204,8 @@ class SHAMGRCO_Settings {
 				'ga4_matches'  => $ga4_m,
 				'gsc_total'    => count( $gsc ),
 				'ga4_total'    => count( $ga4 ),
+				'gsc_list'     => $gsc_list,
+				'ga4_list'     => $ga4_list,
 			),
 			false
 		);
@@ -1475,7 +1593,8 @@ class SHAMGRCO_Settings {
 			} elseif ( $gsc ) {
 				$out['site_base'] = SHAMGRCO_Google::site_base_from_gsc( $gsc );
 			}
-			if ( ! empty( $out['ga4_property'] ) ) {
+			$ga4_same = (string) $out['ga4_property'] === preg_replace( '/\D/', '', (string) ( isset( $old['ga4_property'] ) ? $old['ga4_property'] : '' ) );
+			if ( ! empty( $out['ga4_property'] ) && ! $ga4_same && ! self::ga4_cached_match( $out['ga4_property'] ) ) {
 				$g    = new SHAMGRCO_Google();
 				$uris = $g->ga4_stream_uris( $out['ga4_property'] );
 				if ( is_wp_error( $uris ) ) {
@@ -2125,6 +2244,10 @@ class SHAMGRCO_Settings {
 			if ( is_wp_error( $out ) ) {
 				wp_send_json_error( $out->get_error_message() );
 			}
+			if ( empty( $out['gsc_ok'] ) ) {
+				// Connection failed: cached property lists may be stale; refetch on next load.
+				self::invalidate_google_props();
+			}
 			wp_send_json_success( $out );
 		} finally {
 			if ( class_exists( 'SHAMGRCO_Log' ) ) {
@@ -2495,6 +2618,8 @@ class SHAMGRCO_Settings {
 					$saved_ga4 = (string) $opt_raw['ga4_property'];
 				}
 				$host_lbl = class_exists( 'SHAMGRCO_Google' ) ? SHAMGRCO_Google::expected_host() : '';
+				// Cached property lists: render the selects without calling Google on every Settings load.
+				$props_cache = ( self::google_oauth_connected() || self::google_sa() ) ? self::google_props_cached_lists() : null;
 				$refresh_props_url = wp_nonce_url( admin_url( 'admin-post.php?action=shamgrco_google_refresh_props&return=shamgrco-settings' ), 'shamgrco_google_refresh_props' );
 				$needs_reauth = class_exists( 'SHAMGRCO_Google' ) && SHAMGRCO_Google::needs_reauth();
 				$no_match     = self::google_no_matching_gsc();
@@ -2587,10 +2712,30 @@ class SHAMGRCO_Settings {
 					<?php if ( $oauth_on || $hatch_on ) : ?>
 					<tr><th scope="row"><label for="sgc-gsc-site"><?php echo esc_html__( 'Search Console property', 'shambix-growth-console' ); ?></label></th><td>
 						<?php if ( $oauth_on ) : ?>
-							<select id="sgc-gsc-site" name="<?php echo esc_attr( $field( 'gsc_site' ) ); ?>" class="regular-text" data-current="<?php echo esc_attr( $saved_gsc ); ?>">
-								<option value=""><?php echo esc_html( $saved_gsc ? $saved_gsc : __( 'Loading properties…', 'shambix-growth-console' ) ); ?></option>
+							<select id="sgc-gsc-site" name="<?php echo esc_attr( $field( 'gsc_site' ) ); ?>" class="regular-text" data-current="<?php echo esc_attr( $saved_gsc ); ?>"<?php echo $props_cache ? ' data-loaded="1"' : ''; ?>>
+								<?php
+								if ( $props_cache ) {
+									echo self::google_props_options_html( 'gsc', $props_cache['gsc'], $saved_gsc, $props_cache['host'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder
+								} elseif ( $saved_gsc ) {
+									// No cached list yet: the saved value stays a real, selected option so Save keeps it while the list loads.
+									echo '<option value="' . esc_attr( $saved_gsc ) . '" selected="selected">' . esc_html( $saved_gsc ) . '</option>';
+								} else {
+									echo '<option value="">' . esc_html__( 'Loading properties…', 'shambix-growth-console' ) . '</option>';
+								}
+								?>
 							</select>
 							<button type="button" class="button" id="sgc-google-refresh-props"><?php echo esc_html__( 'Reload list', 'shambix-growth-console' ); ?></button>
+							<span class="description" id="sgc-props-cached"><?php
+							if ( $props_cache && $props_cache['time'] ) {
+								echo esc_html(
+									sprintf(
+										/* translators: %s: how long ago, e.g. "3 days" */
+										__( 'List cached %s ago. Use Reload list after adding a property in Google.', 'shambix-growth-console' ),
+										human_time_diff( $props_cache['time'], time() )
+									)
+								);
+							}
+							?></span>
 							<p class="description" id="sgc-gsc-desc"><?php
 							echo wp_kses(
 								sprintf(
@@ -2609,8 +2754,16 @@ class SHAMGRCO_Settings {
 					</td></tr>
 					<tr><th scope="row"><label for="sgc-ga4-prop"><?php echo esc_html__( 'GA4 property', 'shambix-growth-console' ); ?></label></th><td>
 						<?php if ( $oauth_on ) : ?>
-							<select id="sgc-ga4-prop" name="<?php echo esc_attr( $field( 'ga4_property' ) ); ?>" class="regular-text" data-current="<?php echo esc_attr( $saved_ga4 ); ?>">
-								<option value=""><?php echo esc_html( $saved_ga4 ? $saved_ga4 : __( 'Loading properties…', 'shambix-growth-console' ) ); ?></option>
+							<select id="sgc-ga4-prop" name="<?php echo esc_attr( $field( 'ga4_property' ) ); ?>" class="regular-text" data-current="<?php echo esc_attr( $saved_ga4 ); ?>"<?php echo $props_cache ? ' data-loaded="1"' : ''; ?>>
+								<?php
+								if ( $props_cache ) {
+									echo self::google_props_options_html( 'ga4', $props_cache['ga4'], $saved_ga4, $props_cache['host'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder
+								} elseif ( $saved_ga4 ) {
+									echo '<option value="' . esc_attr( $saved_ga4 ) . '" selected="selected">' . esc_html( $saved_ga4 ) . '</option>';
+								} else {
+									echo '<option value="">' . esc_html__( 'Loading properties…', 'shambix-growth-console' ) . '</option>';
+								}
+								?>
 							</select>
 							<p class="description" id="sgc-ga4-desc"><?php echo esc_html__( 'Must have a web stream URL matching this site host. Numeric property ID only.', 'shambix-growth-console' ); ?></p>
 						<?php else : ?>

@@ -2,21 +2,20 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Shambix Growth Console 1.5.21\n"
+"Project-Id-Version: Shambix Growth Console 1.5.22\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/shambix-growth-console\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-06T01:11:24+00:00\n"
+"POT-Creation-Date: 2026-11-06T01:19:30+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: shambix-growth-console\n"
 
 #. Plugin Name of the plugin
-#: shambix-growth-console.php
-#: includes/class-sgc-admin.php:698
+#: includes/class-sgc-admin.php:746
 msgid "Shambix Growth Console"
 msgstr ""
 
@@ -37,9 +36,9 @@ msgstr ""
 
 #: includes/class-sgc-admin.php:29
 #: includes/class-sgc-admin.php:39
-#: includes/class-sgc-admin.php:387
-#: includes/class-sgc-admin.php:661
-#: includes/class-sgc-admin.php:800
+#: includes/class-sgc-admin.php:435
+#: includes/class-sgc-admin.php:709
+#: includes/class-sgc-admin.php:848
 #: includes/class-sgc-help.php:427
 #: includes/class-sgc-logs-admin.php:82
 #: includes/class-sgc-wizard.php:1936
@@ -54,14 +53,14 @@ msgstr ""
 
 #: includes/class-sgc-admin.php:37
 #: includes/class-sgc-admin.php:38
-#: includes/class-sgc-admin.php:245
-#: includes/class-sgc-admin.php:850
-#: includes/class-sgc-admin.php:1065
+#: includes/class-sgc-admin.php:293
+#: includes/class-sgc-admin.php:898
+#: includes/class-sgc-admin.php:1113
 msgid "Growth Console"
 msgstr ""
 
 #: includes/class-sgc-admin.php:38
-#: includes/class-sgc-admin.php:659
+#: includes/class-sgc-admin.php:707
 #: includes/class-sgc-help.php:434
 #: includes/class-sgc-help.php:435
 msgid "Dashboard"
@@ -76,15 +75,15 @@ msgid "Growth Console Help"
 msgstr ""
 
 #: includes/class-sgc-admin.php:40
-#: includes/class-sgc-admin.php:388
-#: includes/class-sgc-admin.php:662
-#: includes/class-sgc-admin.php:1000
+#: includes/class-sgc-admin.php:436
+#: includes/class-sgc-admin.php:710
+#: includes/class-sgc-admin.php:1048
 msgid "Help"
 msgstr ""
 
 #: includes/class-sgc-admin.php:100
-#: includes/class-sgc-admin.php:1335
-#: includes/class-sgc-admin.php:1598
+#: includes/class-sgc-admin.php:1383
+#: includes/class-sgc-admin.php:1646
 #: includes/class-sgc-logs-admin.php:29
 #: includes/class-sgc-logs-admin.php:37
 #: includes/class-sgc-wizard.php:66
@@ -100,7 +99,7 @@ msgstr ""
 #. translators: Dashboard UI. Sitewide funnel step
 #. translators: Dashboard UI. table header / help / hub stat
 #: includes/class-sgc-admin.php:131
-#: includes/class-sgc-admin.php:322
+#: includes/class-sgc-admin.php:370
 #: includes/class-sgc-dashboard-i18n.php:184
 #: includes/class-sgc-dashboard-i18n.php:558
 msgid "Clicks"
@@ -109,8 +108,8 @@ msgstr ""
 #. translators: Dashboard UI. Sitewide funnel step
 #. translators: Dashboard UI. HELP.kpi_impr title
 #: includes/class-sgc-admin.php:132
-#: includes/class-sgc-admin.php:322
-#: includes/class-sgc-admin.php:430
+#: includes/class-sgc-admin.php:370
+#: includes/class-sgc-admin.php:478
 #: includes/class-sgc-dashboard-i18n.php:182
 #: includes/class-sgc-dashboard-i18n.php:1155
 msgid "Impressions"
@@ -173,20 +172,20 @@ msgstr ""
 
 #. translators: %s: credit balance
 #: includes/class-sgc-admin.php:186
-#: includes/class-sgc-settings.php:2367
+#: includes/class-sgc-settings.php:2490
 msgid "Credits: …"
 msgstr ""
 
 #. translators: 1: profile name, 2: credit balance
 #: includes/class-sgc-admin.php:187
-#: includes/class-sgc-admin.php:743
+#: includes/class-sgc-admin.php:791
 #, php-format
 msgid "%1$s · Credits: %2$s"
 msgstr ""
 
 #. translators: 1: profile name, 2: credit balance
 #: includes/class-sgc-admin.php:188
-#: includes/class-sgc-settings.php:2271
+#: includes/class-sgc-settings.php:2394
 msgid "Buy credits"
 msgstr ""
 
@@ -198,168 +197,168 @@ msgstr ""
 msgid "How many credits do I need?"
 msgstr ""
 
-#: includes/class-sgc-admin.php:191
+#: includes/class-sgc-admin.php:239
 #: includes/class-sgc-profiles-admin.php:53
-#: includes/class-sgc-settings.php:2369
-#: includes/class-sgc-settings.php:2551
+#: includes/class-sgc-settings.php:2492
+#: includes/class-sgc-settings.php:2676
 msgid "Ready"
 msgstr ""
 
-#: includes/class-sgc-admin.php:192
+#: includes/class-sgc-admin.php:240
 msgid "Test failed"
 msgstr ""
 
-#: includes/class-sgc-admin.php:193
-#: includes/class-sgc-settings.php:2357
+#: includes/class-sgc-admin.php:241
+#: includes/class-sgc-settings.php:2480
 msgid "Connected, no credits"
 msgstr ""
 
-#: includes/class-sgc-admin.php:194
-#: includes/class-sgc-settings.php:2357
+#: includes/class-sgc-admin.php:242
+#: includes/class-sgc-settings.php:2480
 msgid "Buy credits in the portal before AI profiling or analysis."
 msgstr ""
 
-#: includes/class-sgc-admin.php:195
-#: includes/class-sgc-settings.php:2372
+#: includes/class-sgc-admin.php:243
+#: includes/class-sgc-settings.php:2495
 msgid "Connection problem"
 msgstr ""
 
-#: includes/class-sgc-admin.php:196
-#: includes/class-sgc-settings.php:2374
+#: includes/class-sgc-admin.php:244
+#: includes/class-sgc-settings.php:2497
 msgid "Key saved, not verified"
 msgstr ""
 
-#: includes/class-sgc-admin.php:197
-#: includes/class-sgc-settings.php:2374
+#: includes/class-sgc-admin.php:245
+#: includes/class-sgc-settings.php:2497
 msgid "Click Test Cloud connection below."
 msgstr ""
 
-#: includes/class-sgc-admin.php:198
-#: includes/class-sgc-settings.php:2341
+#: includes/class-sgc-admin.php:246
+#: includes/class-sgc-settings.php:2464
 msgid "Not set up"
 msgstr ""
 
-#: includes/class-sgc-admin.php:199
-#: includes/class-sgc-settings.php:2341
+#: includes/class-sgc-admin.php:247
+#: includes/class-sgc-settings.php:2464
 msgid "Add a portal API key (sgc_…), Save Changes, then Test."
 msgstr ""
 
-#: includes/class-sgc-admin.php:200
-#: includes/class-sgc-admin.php:734
+#: includes/class-sgc-admin.php:248
+#: includes/class-sgc-admin.php:782
 msgid "No profile set"
 msgstr ""
 
-#: includes/class-sgc-admin.php:201
-#: includes/class-sgc-admin.php:736
+#: includes/class-sgc-admin.php:249
+#: includes/class-sgc-admin.php:784
 msgid "Google not connected"
 msgstr ""
 
-#: includes/class-sgc-admin.php:202
-#: includes/class-sgc-admin.php:738
+#: includes/class-sgc-admin.php:250
+#: includes/class-sgc-admin.php:786
 msgid "No API key set"
 msgstr ""
 
-#: includes/class-sgc-admin.php:203
+#: includes/class-sgc-admin.php:251
 #: includes/class-sgc-profiles-admin.php:612
 msgid "Money hubs now:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:204
+#: includes/class-sgc-admin.php:252
 #: includes/class-sgc-profiles-admin.php:613
 msgid "(none)"
 msgstr ""
 
-#: includes/class-sgc-admin.php:205
+#: includes/class-sgc-admin.php:253
 #: includes/class-sgc-profiles-admin.php:616
 msgid "Removed hubs:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:206
+#: includes/class-sgc-admin.php:254
 #: includes/class-sgc-profiles-admin.php:619
 msgid "Added hubs:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:207
+#: includes/class-sgc-admin.php:255
 #: includes/class-sgc-profiles-admin.php:559
 #: includes/class-sgc-wizard.php:1574
 msgid "Dismiss this notice."
 msgstr ""
 
-#: includes/class-sgc-admin.php:208
+#: includes/class-sgc-admin.php:256
 #: includes/class-sgc-profiles-admin.php:597
 msgid "Profile saved."
 msgstr ""
 
-#: includes/class-sgc-admin.php:209
+#: includes/class-sgc-admin.php:257
 #: includes/class-sgc-profiles-admin.php:593
 msgid "AI Recheck saved the profile."
 msgstr ""
 
-#: includes/class-sgc-admin.php:210
+#: includes/class-sgc-admin.php:258
 #: includes/class-sgc-profiles-admin.php:595
 msgid "AI Build saved the profile."
 msgstr ""
 
-#: includes/class-sgc-admin.php:211
+#: includes/class-sgc-admin.php:259
 #: includes/class-sgc-profiles-admin.php:562
 msgid "Something went wrong."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-admin.php:213
+#: includes/class-sgc-admin.php:261
 #: includes/class-sgc-profiles-admin.php:567
 #, php-format
 msgid "AI Recheck failed: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-admin.php:215
+#: includes/class-sgc-admin.php:263
 #: includes/class-sgc-profiles-admin.php:575
 #, php-format
 msgid "AI Build failed: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-admin.php:217
+#: includes/class-sgc-admin.php:265
 #: includes/class-sgc-profiles-admin.php:583
 #, php-format
 msgid "Save failed: %s"
 msgstr ""
 
-#: includes/class-sgc-admin.php:218
+#: includes/class-sgc-admin.php:266
 #: includes/class-sgc-profiles-admin.php:623
 msgid "Updated sections:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:219
+#: includes/class-sgc-admin.php:267
 #: includes/class-sgc-profiles-admin.php:629
 msgid "No field changes (model already matched)."
 msgstr ""
 
-#: includes/class-sgc-admin.php:220
+#: includes/class-sgc-admin.php:268
 #: includes/class-sgc-profiles-admin.php:633
 msgid "Hub paths or audit pages changed: run Refresh data to update the URL map."
 msgstr ""
 
-#: includes/class-sgc-admin.php:221
+#: includes/class-sgc-admin.php:269
 msgid "Unknown error"
 msgstr ""
 
-#: includes/class-sgc-admin.php:222
+#: includes/class-sgc-admin.php:270
 msgid "Job step failed. Check Logs for details."
 msgstr ""
 
-#: includes/class-sgc-admin.php:223
+#: includes/class-sgc-admin.php:271
 #: includes/class-sgc-jobs.php:1236
 msgid "No active job. Start again from the dashboard."
 msgstr ""
 
-#: includes/class-sgc-admin.php:224
+#: includes/class-sgc-admin.php:272
 msgid "Could not start job."
 msgstr ""
 
 #. translators: Dashboard UI. KPI exclusion kind option
-#: includes/class-sgc-admin.php:225
+#: includes/class-sgc-admin.php:273
 #: includes/class-sgc-dashboard-i18n.php:76
 #: includes/class-sgc-profiles-admin.php:493
 msgid "Leads"
@@ -368,8 +367,8 @@ msgstr ""
 #. translators: Dashboard UI. KPI exclusion kind option
 #. translators: Dashboard UI. Sitewide funnel outcomes (shop)
 #. translators: Dashboard UI. HELP.kpi_leads_shop title
-#: includes/class-sgc-admin.php:226
-#: includes/class-sgc-admin.php:416
+#: includes/class-sgc-admin.php:274
+#: includes/class-sgc-admin.php:464
 #: includes/class-sgc-dashboard-i18n.php:78
 #: includes/class-sgc-dashboard-i18n.php:188
 #: includes/class-sgc-dashboard-i18n.php:1205
@@ -377,749 +376,752 @@ msgstr ""
 msgid "Purchases"
 msgstr ""
 
-#: includes/class-sgc-admin.php:227
+#: includes/class-sgc-admin.php:275
 msgid "Remove"
 msgstr ""
 
-#: includes/class-sgc-admin.php:228
-#: includes/class-sgc-admin.php:762
+#: includes/class-sgc-admin.php:276
+#: includes/class-sgc-admin.php:810
 #: includes/class-sgc-profiles-admin.php:160
 msgid "Edit"
 msgstr ""
 
-#: includes/class-sgc-admin.php:229
+#: includes/class-sgc-admin.php:277
 #: includes/class-sgc-profiles-admin.php:522
 msgid "Add"
 msgstr ""
 
-#: includes/class-sgc-admin.php:230
+#: includes/class-sgc-admin.php:278
 msgid "Update"
 msgstr ""
 
 #. translators: Dashboard UI. ignore-task modal
-#: includes/class-sgc-admin.php:231
+#: includes/class-sgc-admin.php:279
 #: includes/class-sgc-dashboard-i18n.php:310
 #: includes/class-sgc-profiles-admin.php:523
 msgid "Cancel"
 msgstr ""
 
-#: includes/class-sgc-admin.php:232
+#: includes/class-sgc-admin.php:280
 msgid "Choose a from and to date."
 msgstr ""
 
-#: includes/class-sgc-admin.php:233
+#: includes/class-sgc-admin.php:281
 msgid "Count must be at least 1."
 msgstr ""
 
-#: includes/class-sgc-admin.php:234
+#: includes/class-sgc-admin.php:282
 msgid "Saving…"
 msgstr ""
 
-#: includes/class-sgc-admin.php:235
+#: includes/class-sgc-admin.php:208
+#: includes/class-sgc-admin.php:283
 msgid "Saved."
 msgstr ""
 
-#: includes/class-sgc-admin.php:236
+#: includes/class-sgc-admin.php:284
 msgid "Save failed."
 msgstr ""
 
 #. translators: %s: Settings admin URL
-#: includes/class-sgc-admin.php:268
+#: includes/class-sgc-admin.php:316
 #, php-format
 msgid "Connect Google in <a href=\"%s\">Settings</a> first."
 msgstr ""
 
 #. translators: %s: Growth Console dashboard URL
-#: includes/class-sgc-admin.php:277
+#: includes/class-sgc-admin.php:325
 #, php-format
 msgid "No dashboard data yet. Open <a href=\"%s\">Growth Console</a> and run Refresh."
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-admin.php:286
-#: includes/class-sgc-admin.php:373
+#: includes/class-sgc-admin.php:334
+#: includes/class-sgc-admin.php:421
 #, php-format
 msgid "Finish AI profiling on <a href=\"%s\">Profiles</a> before Refresh."
 msgstr ""
 
-#: includes/class-sgc-admin.php:301
+#: includes/class-sgc-admin.php:349
 msgid "Last <strong>28 days</strong> vs the 28 before"
 msgstr ""
 
 #. translators: %s: date (Y-m-d)
-#: includes/class-sgc-admin.php:308
+#: includes/class-sgc-admin.php:356
 #, php-format
 msgid "data through %s"
 msgstr ""
 
-#: includes/class-sgc-admin.php:314
+#: includes/class-sgc-admin.php:362
 msgid "Open console"
 msgstr ""
 
-#: includes/class-sgc-admin.php:319
+#: includes/class-sgc-admin.php:367
 msgid "Weekly organic clicks and impressions trend"
 msgstr ""
 
 #. translators: %d: number of owner test events excluded from the KPI
-#: includes/class-sgc-admin.php:354
+#: includes/class-sgc-admin.php:402
 #, php-format
 msgid "%d test excluded"
 msgid_plural "%d tests excluded"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-sgc-admin.php:380
+#: includes/class-sgc-admin.php:428
 msgid "Connect Growth Cloud in Settings for AI advice."
 msgstr ""
 
-#: includes/class-sgc-admin.php:385
+#: includes/class-sgc-admin.php:433
 msgid "Console"
 msgstr ""
 
-#: includes/class-sgc-admin.php:386
-#: includes/class-sgc-admin.php:660
+#: includes/class-sgc-admin.php:434
+#: includes/class-sgc-admin.php:708
 #: includes/class-sgc-profiles-admin.php:17
 msgid "Profiles"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_svc_shop title
-#: includes/class-sgc-admin.php:413
+#: includes/class-sgc-admin.php:461
 #: includes/class-sgc-dashboard-i18n.php:1187
 msgid "Product page impressions"
 msgstr ""
 
 #. translators: Dashboard UI. KPI title, blog / editorial
-#: includes/class-sgc-admin.php:420
+#: includes/class-sgc-admin.php:468
 #: includes/class-sgc-dashboard-i18n.php:1349
 msgid "Discovery impressions"
 msgstr ""
 
 #. translators: Dashboard UI. KPI title, blog / editorial
-#: includes/class-sgc-admin.php:421
+#: includes/class-sgc-admin.php:469
 #: includes/class-sgc-dashboard-i18n.php:1357
 msgid "Topic page impressions"
 msgstr ""
 
 #. translators: Dashboard UI. KPI title, blog / editorial
-#: includes/class-sgc-admin.php:422
+#: includes/class-sgc-admin.php:470
 #: includes/class-sgc-dashboard-i18n.php:1365
 msgid "Signups & goals"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_clicks title
-#: includes/class-sgc-admin.php:429
+#: includes/class-sgc-admin.php:477
 #: includes/class-sgc-dashboard-i18n.php:1147
 msgid "Organic clicks"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_sessions title
 #. translators: Dashboard UI. hub funnel step
-#: includes/class-sgc-admin.php:431
+#: includes/class-sgc-admin.php:479
 #: includes/class-sgc-dashboard-i18n.php:1213
 #: includes/class-sgc-dashboard-i18n.php:1223
 msgid "Search visits"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_buyer + kpi_buyer_shop title
-#: includes/class-sgc-admin.php:432
+#: includes/class-sgc-admin.php:480
 #: includes/class-sgc-dashboard-i18n.php:1163
 msgid "Buyer-intent impressions"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_svc title
-#: includes/class-sgc-admin.php:433
+#: includes/class-sgc-admin.php:481
 #: includes/class-sgc-dashboard-i18n.php:1179
 msgid "Service page impressions"
 msgstr ""
 
 #. translators: Dashboard UI. HELP.kpi_leads title
-#: includes/class-sgc-admin.php:434
+#: includes/class-sgc-admin.php:482
 #: includes/class-sgc-dashboard-i18n.php:1197
 msgid "Tracked leads"
 msgstr ""
 
 #. translators: Dashboard UI. delta when no comparable prior
-#: includes/class-sgc-admin.php:467
-#: includes/class-sgc-admin.php:474
-#: includes/class-sgc-admin.php:477
+#: includes/class-sgc-admin.php:515
+#: includes/class-sgc-admin.php:522
+#: includes/class-sgc-admin.php:525
 #: includes/class-sgc-dashboard-i18n.php:40
 msgid "no prior"
 msgstr ""
 
 #. translators: Dashboard UI. delta when prior is 0 and current > 0
-#: includes/class-sgc-admin.php:472
+#: includes/class-sgc-admin.php:520
 #: includes/class-sgc-dashboard-i18n.php:38
 msgid "new"
 msgstr ""
 
-#: includes/class-sgc-admin.php:481
+#: includes/class-sgc-admin.php:529
 msgid "0% vs prior"
 msgstr ""
 
 #. translators: %s: signed percentage change, e.g. +12 or -5
-#: includes/class-sgc-admin.php:485
+#: includes/class-sgc-admin.php:533
 #, php-format
 msgid "%s%% vs prior"
 msgstr ""
 
 #. translators: 1: week start date, 2: clicks, 3: impressions
-#: includes/class-sgc-admin.php:597
+#: includes/class-sgc-admin.php:645
 #, php-format
 msgid "Week of %1$s: %2$s clicks, %3$s impressions"
 msgstr ""
 
-#: includes/class-sgc-admin.php:617
+#: includes/class-sgc-admin.php:665
 msgid "never"
 msgstr ""
 
 #. translators: %s: human-readable time difference (e.g. "2 hours")
-#: includes/class-sgc-admin.php:621
+#: includes/class-sgc-admin.php:669
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: includes/class-sgc-admin.php:646
+#: includes/class-sgc-admin.php:694
 msgid "Suggested answers"
 msgstr ""
 
-#: includes/class-sgc-admin.php:647
+#: includes/class-sgc-admin.php:695
 msgid "Your answer"
 msgstr ""
 
-#: includes/class-sgc-admin.php:648
+#: includes/class-sgc-admin.php:696
 msgid "Or type your own answer…"
 msgstr ""
 
-#: includes/class-sgc-admin.php:649
+#: includes/class-sgc-admin.php:697
 msgid "Pick a suggested answer or type your own, then send."
 msgstr ""
 
-#: includes/class-sgc-admin.php:650
+#: includes/class-sgc-admin.php:698
 msgid "Send answer"
 msgstr ""
 
-#: includes/class-sgc-admin.php:699
+#: includes/class-sgc-admin.php:747
 msgid "Turn Search Console & GA4 data into things to actually do"
 msgstr ""
 
-#: includes/class-sgc-admin.php:708
+#: includes/class-sgc-admin.php:756
 msgid "Tips & Issues"
 msgstr ""
 
-#: includes/class-sgc-admin.php:712
+#: includes/class-sgc-admin.php:760
 msgid "You are all set"
 msgstr ""
 
-#: includes/class-sgc-admin.php:712
+#: includes/class-sgc-admin.php:760
 msgid "What to do next"
 msgstr ""
 
-#: includes/class-sgc-admin.php:713
+#: includes/class-sgc-admin.php:761
 msgid "full guide"
 msgstr ""
 
 #. translators: %s: profile name
-#: includes/class-sgc-admin.php:752
+#: includes/class-sgc-admin.php:800
 #, php-format
 msgid "%s · Credits: …"
 msgstr ""
 
-#: includes/class-sgc-admin.php:761
-#: includes/class-sgc-admin.php:1067
+#: includes/class-sgc-admin.php:809
+#: includes/class-sgc-admin.php:1115
 #: includes/class-sgc-logs-admin.php:145
 msgid "Profile"
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-admin.php:769
+#: includes/class-sgc-admin.php:817
 #, php-format
 msgid "No profile set · <a href=\"%s\">Open Profiles</a>"
 msgstr ""
 
 #. translators: %s: Settings admin URL
-#: includes/class-sgc-admin.php:781
+#: includes/class-sgc-admin.php:829
 #, php-format
 msgid "Google not connected · <a href=\"%s\">Settings → Connect with Google</a>"
 msgstr ""
 
-#: includes/class-sgc-admin.php:792
+#: includes/class-sgc-admin.php:840
 msgid "Google"
 msgstr ""
 
-#: includes/class-sgc-admin.php:796
+#: includes/class-sgc-admin.php:844
 msgid "connected"
 msgstr ""
 
-#: includes/class-sgc-admin.php:798
+#: includes/class-sgc-admin.php:846
 #: includes/class-sgc-logs-admin.php:121
 msgid "GSC"
 msgstr ""
 
-#: includes/class-sgc-admin.php:799
+#: includes/class-sgc-admin.php:847
 #: includes/class-sgc-logs-admin.php:122
 msgid "GA4"
 msgstr ""
 
 #. translators: %s: Settings admin URL
-#: includes/class-sgc-admin.php:808
+#: includes/class-sgc-admin.php:856
 #, php-format
 msgid "No API key set · <a href=\"%s\">Open Settings</a>"
 msgstr ""
 
-#: includes/class-sgc-admin.php:816
-#: includes/class-sgc-admin.php:993
+#: includes/class-sgc-admin.php:864
+#: includes/class-sgc-admin.php:1041
 #: includes/class-sgc-help.php:524
 msgid "Credits"
 msgstr ""
 
-#: includes/class-sgc-admin.php:831
+#: includes/class-sgc-admin.php:879
 msgid "Manage in portal"
 msgstr ""
 
 #. translators: %s: Settings admin URL
-#: includes/class-sgc-admin.php:838
+#: includes/class-sgc-admin.php:886
 #, php-format
 msgid "Cloud not verified · <a href=\"%s\">Settings → Test Cloud</a>"
 msgstr ""
 
-#: includes/class-sgc-admin.php:846
-#: includes/class-sgc-admin.php:867
+#: includes/class-sgc-admin.php:894
+#: includes/class-sgc-admin.php:915
 #: includes/class-sgc-help.php:324
 msgid "Credits & prices"
 msgstr ""
 
 #. translators: Dashboard UI. themeBtn title when dark
-#: includes/class-sgc-admin.php:854
+#: includes/class-sgc-admin.php:231
+#: includes/class-sgc-admin.php:902
 #: includes/class-sgc-dashboard-i18n.php:18
 msgid "Switch to light theme"
 msgstr ""
 
 #. translators: Dashboard UI. themeBtn title when light
-#: includes/class-sgc-admin.php:854
+#: includes/class-sgc-admin.php:232
+#: includes/class-sgc-admin.php:902
 #: includes/class-sgc-dashboard-i18n.php:20
 msgid "Switch to dark theme"
 msgstr ""
 
-#: includes/class-sgc-admin.php:854
+#: includes/class-sgc-admin.php:902
 msgid "Switch dashboard theme"
 msgstr ""
 
-#: includes/class-sgc-admin.php:868
 #: includes/class-sgc-admin.php:916
+#: includes/class-sgc-admin.php:964
 #: includes/class-sgc-logs-admin.php:181
 msgid "Close"
 msgstr ""
 
-#: includes/class-sgc-admin.php:871
+#: includes/class-sgc-admin.php:919
 msgid "Credits power AI only: first-time site profile, weekly advice, and Ask. Refresh without + AI does not use them. DataForSEO (Trends / SERP) is billed separately if you use it."
 msgstr ""
 
-#: includes/class-sgc-admin.php:874
+#: includes/class-sgc-admin.php:922
 msgid "<strong>What is a credit?</strong> Roughly <strong>1 credit ≈ 1,000 tokens</strong> (pieces of text the AI reads and writes). You are not charged \"1 credit per analysis.\" A full run uses many credits because the AI may open several of your pages and write a detailed plan."
 msgstr ""
 
-#: includes/class-sgc-admin.php:880
+#: includes/class-sgc-admin.php:928
 msgid "<strong>What changes the cost?</strong> How big the site is, how many money pages you have, whether you have multiple languages, and how much the AI chooses to look up to improve the advice. You do not pick that step by step."
 msgstr ""
 
-#: includes/class-sgc-admin.php:886
+#: includes/class-sgc-admin.php:934
 msgid "<strong>Example (medium site):</strong> one language (or two if multilingual), several money pages, a blog, and a contact page. On a site like that:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:891
+#: includes/class-sgc-admin.php:939
 msgid "<strong>First profile:</strong> about <strong>40–120 credits</strong> (once)."
 msgstr ""
 
-#: includes/class-sgc-admin.php:892
+#: includes/class-sgc-admin.php:940
 msgid "<strong>One full advice run:</strong> about <strong>50–90 credits</strong> (a half-finished research-heavy run can already use ~40)."
 msgstr ""
 
-#: includes/class-sgc-admin.php:893
+#: includes/class-sgc-admin.php:941
 msgid "<strong>Ask a question:</strong> usually a few to a few dozen credits."
 msgstr ""
 
-#: includes/class-sgc-admin.php:895
+#: includes/class-sgc-admin.php:943
 msgid "Simple starting packs:"
 msgstr ""
 
-#: includes/class-sgc-admin.php:897
+#: includes/class-sgc-admin.php:945
 msgid "<strong>100 credits:</strong> profile and, on a smaller site, a try of the advice."
 msgstr ""
 
-#: includes/class-sgc-admin.php:898
+#: includes/class-sgc-admin.php:946
 msgid "<strong>500 credits:</strong> profile plus roughly 4 to 9 advice runs."
 msgstr ""
 
-#: includes/class-sgc-admin.php:899
+#: includes/class-sgc-admin.php:947
 msgid "<strong>1000 credits:</strong> profile plus roughly 10 to 19 advice runs."
 msgstr ""
 
 #. translators: %s: Help credits section URL
-#: includes/class-sgc-admin.php:905
+#: includes/class-sgc-admin.php:953
 #, php-format
 msgid "Credits are prepaid and non-refundable. You can move them between your sites. Full guide and prices: <a href=\"%s\">Help → Credits &amp; prices</a>."
 msgstr ""
 
-#: includes/class-sgc-admin.php:942
+#: includes/class-sgc-admin.php:990
 msgid "WordPress & WooCommerce"
 msgstr ""
 
-#: includes/class-sgc-admin.php:943
+#: includes/class-sgc-admin.php:991
 msgid "Custom web & mobile apps"
 msgstr ""
 
-#: includes/class-sgc-admin.php:944
+#: includes/class-sgc-admin.php:992
 msgid "AI agents & automation"
 msgstr ""
 
-#: includes/class-sgc-admin.php:945
+#: includes/class-sgc-admin.php:993
 msgid "Cloud & private AI"
 msgstr ""
 
 #. translators: %s: Shambix homepage URL
-#: includes/class-sgc-admin.php:960
+#: includes/class-sgc-admin.php:1008
 #, php-format
 msgid "Built by <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Shambix</a>"
 msgstr ""
 
-#: includes/class-sgc-admin.php:970
+#: includes/class-sgc-admin.php:1018
 msgid "Need it built, not just measured?"
 msgstr ""
 
 #. translators: %s: Shambix homepage URL
-#: includes/class-sgc-admin.php:973
+#: includes/class-sgc-admin.php:1021
 #, php-format
 msgid "<a href=\"%s\" target=\"_blank\" rel=\"noopener\">Shambix</a> ships production WordPress, WooCommerce, custom apps and AI for SMEs and agencies without an in-house tech team."
 msgstr ""
 
-#: includes/class-sgc-admin.php:987
+#: includes/class-sgc-admin.php:1035
 msgid "Get a quote →"
 msgstr ""
 
-#: includes/class-sgc-admin.php:989
+#: includes/class-sgc-admin.php:1037
 msgid "From the makers of this plugin"
 msgstr ""
 
-#: includes/class-sgc-admin.php:989
+#: includes/class-sgc-admin.php:1037
 msgid "Patcherly: catch & fix site errors 24/7"
 msgstr ""
 
-#: includes/class-sgc-admin.php:989
+#: includes/class-sgc-admin.php:1037
 msgid "Patcherly watches WordPress & WooCommerce around the clock, writes a fix for your exact site, and lets you review, apply and roll back in seconds."
 msgstr ""
 
-#: includes/class-sgc-admin.php:989
+#: includes/class-sgc-admin.php:1037
 msgid "Try Patcherly →"
 msgstr ""
 
-#: includes/class-sgc-admin.php:992
+#: includes/class-sgc-admin.php:1040
 msgid "Portal"
 msgstr ""
 
-#: includes/class-sgc-admin.php:998
+#: includes/class-sgc-admin.php:1046
 msgid "Terms"
 msgstr ""
 
-#: includes/class-sgc-admin.php:999
+#: includes/class-sgc-admin.php:1047
 msgid "Privacy"
 msgstr ""
 
 #. translators: %s: plugin version
-#: includes/class-sgc-admin.php:1004
+#: includes/class-sgc-admin.php:1052
 #, php-format
 msgid "Growth Console v%s"
 msgstr ""
 
 #. translators: %s: Shambix homepage URL
-#: includes/class-sgc-admin.php:1011
+#: includes/class-sgc-admin.php:1059
 #, php-format
 msgid "made by <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Shambix</a>"
 msgstr ""
 
 #. translators: 1: relative time for KPI data, 2: relative time for AI analysis, 3: relative time for keywords
-#: includes/class-sgc-admin.php:1081
+#: includes/class-sgc-admin.php:1129
 #, php-format
 msgid "Data: %1$s · Analysis: %2$s · Keywords: %3$s"
 msgstr ""
 
 #. translators: %s: relative time or date for Trends data
-#: includes/class-sgc-admin.php:1090
+#: includes/class-sgc-admin.php:1138
 #, php-format
 msgid "Trends: %s"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1099
+#: includes/class-sgc-admin.php:1147
 msgid "After Refresh, also run AI analysis (uses Growth Cloud credits). For a normal \"what to do this week\" pass, leave this ticked. Untick for the cheaper/faster numbers-only path."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1100
+#: includes/class-sgc-admin.php:1148
 msgid "Also run full keyword research now (Google + Bing autocomplete), even if it is still within the Settings refresh interval. Use after changing hubs or seeds. Leave unticked for a normal Refresh (GSC positions rematch only)."
 msgstr ""
 
 #. translators: %d: keyword refresh interval in days
-#: includes/class-sgc-admin.php:1106
+#: includes/class-sgc-admin.php:1154
 #, php-format
 msgid "Pulls Search Console + GA4, audits pages, rematches keyword positions, and runs full keyword research only when older than %d days (Settings) or when + keywords is ticked, then rebuilds the dashboard. Alone (without + AI) is useful when you only want fresh numbers: after a ship, to confirm crawl/index, weekly pulls, or when you are out of credits / do not need a new plan yet. Existing AI advice stays until you regenerate."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1109
+#: includes/class-sgc-admin.php:1157
 msgid "Pulls Search Console + GA4, audits pages, rematches GSC positions onto cached keywords (Keyword research is off in Settings), then rebuilds the dashboard. Alone (without + AI) is useful when you only want fresh numbers. Existing AI advice stays until you regenerate."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1110
+#: includes/class-sgc-admin.php:1158
 msgid "Rewrites Overview and the Action plan from the current data (uses Growth Cloud credits). Does not pull new numbers: Refresh first if the data is old."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1111
+#: includes/class-sgc-admin.php:1159
 msgid "Chat about your data (Search Console, GA4, pages). Uses Growth Cloud credits. Continues until you start a new conversation."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1113
+#: includes/class-sgc-admin.php:1161
 #: includes/class-sgc-help.php:447
 #: includes/class-sgc-wizard.php:2030
 msgid "+ AI"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1115
+#: includes/class-sgc-admin.php:1163
 #: includes/class-sgc-help.php:448
 msgid "+ keywords"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1117
+#: includes/class-sgc-admin.php:1165
 #: includes/class-sgc-help.php:446
 #: includes/class-sgc-wizard.php:2031
 msgid "Refresh data"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1118
+#: includes/class-sgc-admin.php:1166
 #: includes/class-sgc-help.php:449
 msgid "Regenerate AI advice"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1119
+#: includes/class-sgc-admin.php:1167
 #: includes/class-sgc-help.php:450
 msgid "Ask AI"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1126
+#: includes/class-sgc-admin.php:1174
 msgid "Growth Cloud is required for AI profiling and analysis."
 msgstr ""
 
 #. translators: %s: Settings admin URL
-#: includes/class-sgc-admin.php:1131
+#: includes/class-sgc-admin.php:1179
 #, php-format
 msgid "Connect a site API key in <a href=\"%s\">Settings</a>"
 msgstr ""
 
 #. translators: %s: Growth Cloud portal URL
-#: includes/class-sgc-admin.php:1142
+#: includes/class-sgc-admin.php:1190
 #, php-format
 msgid "(or <a href=\"%s\" target=\"_blank\" rel=\"noopener\">open the portal</a> to create one)"
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-admin.php:1159
+#: includes/class-sgc-admin.php:1207
 #, php-format
 msgid "Then go to <a href=\"%s\">Profiles</a> → Build with AI / Recheck, before generating your dashboard."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1168
+#: includes/class-sgc-admin.php:1216
 msgid "No Growth Cloud credits left."
 msgstr ""
 
 #. translators: %s: Growth Cloud portal URL
-#: includes/class-sgc-admin.php:1173
+#: includes/class-sgc-admin.php:1221
 #, php-format
 msgid "<a href=\"%s\" target=\"_blank\" rel=\"noopener\">Buy credits in the portal</a> before running AI profiling or analysis."
 msgstr ""
 
 #. translators: 1: profile id, 2: Profiles edit URL
-#: includes/class-sgc-admin.php:1194
+#: includes/class-sgc-admin.php:1242
 #, php-format
 msgid "Profile <code>%1$s</code> is not ready. <a href=\"%2$s\">Open Profiles</a> and run <strong>Build with AI</strong> (or Recheck) before Refresh / Ask."
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-admin.php:1208
+#: includes/class-sgc-admin.php:1256
 #, php-format
 msgid "Create a profile and run AI Build until it is <em>ready</em> before Refresh / Ask. <a href=\"%s\">Open Profiles</a>."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1226
+#: includes/class-sgc-admin.php:1274
 msgid "AI updated the site model. Run <strong>Refresh data</strong> so the hub URL map and audits pick up the new paths."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1240
+#: includes/class-sgc-admin.php:1288
 #: includes/class-sgc-profiles-admin.php:676
 msgid "Working…"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1241
+#: includes/class-sgc-admin.php:1289
 #: includes/class-sgc-profiles-admin.php:677
 msgid "log"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1241
+#: includes/class-sgc-admin.php:1289
 #: includes/class-sgc-profiles-admin.php:677
 msgid "cancel"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1241
+#: includes/class-sgc-admin.php:1289
 #: includes/class-sgc-profiles-admin.php:677
 msgid "close"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1246
+#: includes/class-sgc-admin.php:1294
 msgid "Keep this tab open while it runs (scheduled refreshes run on their own)."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1252
+#: includes/class-sgc-admin.php:1300
 msgid "search & purchases"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1252
+#: includes/class-sgc-admin.php:1300
 msgid "search & readers"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1252
+#: includes/class-sgc-admin.php:1300
 msgid "search & leads"
 msgstr ""
 
 #. translators: %s: topic phrase, e.g. "search & leads"
-#: includes/class-sgc-admin.php:1258
+#: includes/class-sgc-admin.php:1306
 #, php-format
 msgid "Ask AI about your %s"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1262
+#: includes/class-sgc-admin.php:1310
 msgid "AI can query Search Console, GA4, URL Inspection and read your pages."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1262
+#: includes/class-sgc-admin.php:1310
 msgid "new conversation"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1268
+#: includes/class-sgc-admin.php:1316
 msgid "e.g. Which WooCommerce queries are closest to page 1, and what should I change on the page?"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1268
+#: includes/class-sgc-admin.php:1316
 #: includes/class-sgc-logs-admin.php:80
 msgid "Ask"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1270
+#: includes/class-sgc-admin.php:1318
 msgid "Watch this page"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1271
+#: includes/class-sgc-admin.php:1319
 msgid "/product/example/ or full URL"
 msgstr ""
 
 #. translators: Dashboard UI. SEVL pill for warn
 #. translators: Dashboard UI. Funnels stage chart
-#: includes/class-sgc-admin.php:1272
+#: includes/class-sgc-admin.php:1320
 #: includes/class-sgc-dashboard-i18n.php:118
 #: includes/class-sgc-dashboard-i18n.php:268
 msgid "Watch"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1274
+#: includes/class-sgc-admin.php:1322
 msgid "Adds the path to Pages to audit for the next Refresh / AI advice. Does not create a money hub. Ask AI never changes your profile by itself."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1279
+#: includes/class-sgc-admin.php:1327
 msgid "Growth Console dashboard"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1282
+#: includes/class-sgc-admin.php:1330
 msgid "No dashboard yet"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1285
+#: includes/class-sgc-admin.php:1333
 msgid "Click <strong>Refresh data</strong> above for the first pull. It takes a few minutes; keep this tab open."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1294
+#: includes/class-sgc-admin.php:1342
 msgid "Import data (author / local dash)"
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-admin.php:1300
+#: includes/class-sgc-admin.php:1348
 #, php-format
 msgid "Import & rebuild needs a <em>ready</em> profile. Finish AI Build / Recheck on <a href=\"%s\">Profiles</a> first."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1316
+#: includes/class-sgc-admin.php:1364
 msgid "Import & rebuild"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1319
+#: includes/class-sgc-admin.php:1367
 msgid "Operator only (<code>SHAMGRCO_ALLOW_LOCAL_IMPORT</code>). Customers use Refresh + optional DataForSEO Trends/SERP in Settings."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1340
+#: includes/class-sgc-admin.php:1388
 msgid "No dashboard data yet."
 msgstr ""
 
 #. translators: 1: AI model name, 2: generated timestamp
-#: includes/class-sgc-admin.php:1382
+#: includes/class-sgc-admin.php:1430
 #, php-format
 msgid "AI (%1$s) · %2$s"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1533
+#: includes/class-sgc-admin.php:1581
 msgid "Profiles unavailable."
 msgstr ""
 
 #. translators: %s: URL path
-#: includes/class-sgc-admin.php:1544
+#: includes/class-sgc-admin.php:1592
 #, php-format
 msgid "Watching %s. Run Refresh data so audits include it."
 msgstr ""
 
 #. translators: %s: URL path
-#: includes/class-sgc-admin.php:1549
+#: includes/class-sgc-admin.php:1597
 #, php-format
 msgid "%s is already on Pages to audit."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1601
+#: includes/class-sgc-admin.php:1649
 msgid "Local import is disabled."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1608
+#: includes/class-sgc-admin.php:1656
 msgid "Import needs a profile first (Growth Console → Profiles)."
 msgstr ""
 
-#: includes/class-sgc-admin.php:1613
+#: includes/class-sgc-admin.php:1661
 msgid "Import & rebuild needs a ready profile. Finish AI Build / Recheck first."
 msgstr ""
 
 #. translators: %s: store key name (kpi_data, kw_research, site_audit)
-#: includes/class-sgc-admin.php:1634
+#: includes/class-sgc-admin.php:1682
 #, php-format
 msgid "%s: not a valid file"
 msgstr ""
 
 #. translators: %s: store key name (kpi_data, kw_research, site_audit)
-#: includes/class-sgc-admin.php:1664
+#: includes/class-sgc-admin.php:1712
 #, php-format
 msgid "%s: imported"
 msgstr ""
 
-#: includes/class-sgc-admin.php:1671
+#: includes/class-sgc-admin.php:1719
 msgid "dashboard rebuilt"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-admin.php:1675
+#: includes/class-sgc-admin.php:1723
 #, php-format
 msgid "rebuild failed: %s"
 msgstr ""
 
 #. translators: %s: notice message body
-#: includes/class-sgc-admin.php:1697
+#: includes/class-sgc-admin.php:1745
 #, php-format
 msgid "Growth Console: %s"
 msgstr ""
@@ -1729,27 +1731,27 @@ msgstr ""
 msgid "Visits that became purchases"
 msgstr ""
 
-#. translators: Dashboard UI. Funnels stage chart — placeholders: {pct}
+#. translators: Dashboard UI. Placeholders: {pct}. Funnels stage chart
 #: includes/class-sgc-dashboard-i18n.php:256
 msgid "was {pct} in the previous 28 days"
 msgstr ""
 
-#. translators: Dashboard UI. Funnels stage chart — placeholders: {n}
+#. translators: Dashboard UI. Placeholders: {n}. Funnels stage chart
 #: includes/class-sgc-dashboard-i18n.php:258
 msgid "{n} impressions without a click"
 msgstr ""
 
-#. translators: Dashboard UI. Funnels stage chart — placeholders: {n}
+#. translators: Dashboard UI. Placeholders: {n}. Funnels stage chart
 #: includes/class-sgc-dashboard-i18n.php:260
 msgid "{n} clicks not seen in GA4"
 msgstr ""
 
-#. translators: Dashboard UI. Funnels stage chart — placeholders: {n}
+#. translators: Dashboard UI. Placeholders: {n}. Funnels stage chart
 #: includes/class-sgc-dashboard-i18n.php:262
 msgid "{n} visits without a contact"
 msgstr ""
 
-#. translators: Dashboard UI. Funnels stage chart — placeholders: {n}
+#. translators: Dashboard UI. Placeholders: {n}. Funnels stage chart
 #: includes/class-sgc-dashboard-i18n.php:264
 msgid "{n} visits without a purchase"
 msgstr ""
@@ -1855,6 +1857,7 @@ msgid "Ignore"
 msgstr ""
 
 #. translators: Dashboard UI. plan / recommended; also Done filter & done pill
+#: includes/class-sgc-admin.php:200
 #: includes/class-sgc-dashboard-i18n.php:314
 msgid "Done"
 msgstr ""
@@ -2197,8 +2200,8 @@ msgstr ""
 
 #. translators: Dashboard UI. cloud gate portal link
 #: includes/class-sgc-dashboard-i18n.php:450
-#: includes/class-sgc-settings.php:2346
-#: includes/class-sgc-settings.php:2433
+#: includes/class-sgc-settings.php:2469
+#: includes/class-sgc-settings.php:2556
 #: includes/class-sgc-wizard.php:1950
 msgid "Open portal"
 msgstr ""
@@ -4853,7 +4856,7 @@ msgstr ""
 
 #: includes/class-sgc-help.php:326
 #: includes/class-sgc-help.php:423
-#: includes/class-sgc-settings.php:2678
+#: includes/class-sgc-settings.php:2831
 msgid "Automatic refresh"
 msgstr ""
 
@@ -4910,7 +4913,7 @@ msgid "Settings → Connect with Google"
 msgstr ""
 
 #: includes/class-sgc-help.php:372
-#: includes/class-sgc-settings.php:2588
+#: includes/class-sgc-settings.php:2713
 msgid "Search Console property"
 msgstr ""
 
@@ -4919,7 +4922,7 @@ msgid "Settings → Search Console property"
 msgstr ""
 
 #: includes/class-sgc-help.php:373
-#: includes/class-sgc-settings.php:2610
+#: includes/class-sgc-settings.php:2755
 msgid "GA4 property"
 msgstr ""
 
@@ -5011,7 +5014,7 @@ msgstr ""
 
 #: includes/class-sgc-help.php:409
 #: includes/class-sgc-jobs.php:34
-#: includes/class-sgc-settings.php:2749
+#: includes/class-sgc-settings.php:2902
 msgid "Keyword research"
 msgstr ""
 
@@ -6037,7 +6040,7 @@ msgid "All API logs deleted."
 msgstr ""
 
 #: includes/class-sgc-logs-admin.php:77
-#: includes/class-sgc-settings.php:2676
+#: includes/class-sgc-settings.php:2829
 msgid "Refresh"
 msgstr ""
 
@@ -6146,10 +6149,12 @@ msgstr ""
 msgid "No API calls logged yet. Run Refresh, Test Google, Test Cloud, or Ask AI."
 msgstr ""
 
+#: includes/class-sgc-admin.php:236
 #: includes/class-sgc-logs-admin.php:158
 msgid "success"
 msgstr ""
 
+#: includes/class-sgc-admin.php:237
 #: includes/class-sgc-logs-admin.php:159
 msgid "failed"
 msgstr ""
@@ -6162,6 +6167,7 @@ msgstr ""
 msgid "Log detail"
 msgstr ""
 
+#: includes/class-sgc-admin.php:191
 #: includes/class-sgc-logs-admin.php:183
 msgid "Loading…"
 msgstr ""
@@ -6660,14 +6666,14 @@ msgid "Paste a Growth Cloud API key (starts with sgc_)."
 msgstr ""
 
 #: includes/class-sgc-settings.php:566
-#: includes/class-sgc-settings.php:1567
-#: includes/class-sgc-settings.php:1585
+#: includes/class-sgc-settings.php:1686
+#: includes/class-sgc-settings.php:1704
 msgid "Growth Cloud key not saved: it must start with sgc_."
 msgstr ""
 
 #: includes/class-sgc-settings.php:574
-#: includes/class-sgc-settings.php:1571
-#: includes/class-sgc-settings.php:1589
+#: includes/class-sgc-settings.php:1690
+#: includes/class-sgc-settings.php:1708
 msgid "PHP OpenSSL is required to store API keys securely."
 msgstr ""
 
@@ -6705,669 +6711,672 @@ msgstr ""
 msgid "Overrides the default Growth Cloud Worker URL."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1129
+#: includes/class-sgc-settings.php:1247
 msgid "Google is not connected."
 msgstr ""
 
 #. translators: %s: site host
-#: includes/class-sgc-settings.php:1155
+#: includes/class-sgc-settings.php:1273
 #, php-format
 msgid "No Search Console property matches this site host (%s). Connect with a Google account that has access to this website in Search Console and Google Analytics, or add the property then Refresh properties."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1207
+#: includes/class-sgc-settings.php:1325
 msgid "Google is not connected. Use Connect with Google, then Test."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1210
+#: includes/class-sgc-settings.php:1328
 msgid "Pick a Search Console property and Save Changes first."
 msgstr ""
 
 #. translators: %d: number of days with data
-#: includes/class-sgc-settings.php:1219
+#: includes/class-sgc-settings.php:1337
 #, php-format
 msgid "OK (%d days of data)"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-settings.php:1224
-#: includes/class-sgc-settings.php:1238
-#: includes/class-sgc-settings.php:1279
-#: includes/class-sgc-settings.php:1302
+#: includes/class-sgc-settings.php:1342
+#: includes/class-sgc-settings.php:1356
+#: includes/class-sgc-settings.php:1397
+#: includes/class-sgc-settings.php:1420
 #, php-format
 msgid "ERROR: %s"
 msgstr ""
 
 #. translators: %d: number of rows
-#: includes/class-sgc-settings.php:1233
+#: includes/class-sgc-settings.php:1351
 #, php-format
 msgid "OK (%d rows)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:1242
+#: includes/class-sgc-settings.php:1360
 msgid "skipped: no GA4 property ID"
 msgstr ""
 
-#: includes/class-sgc-settings.php:1317
+#: includes/class-sgc-settings.php:1435
 msgid "Google connected and tested."
 msgstr ""
 
 #. translators: 1: GSC test result, 2: GA4 test result
-#: includes/class-sgc-settings.php:1321
+#: includes/class-sgc-settings.php:1439
 #, php-format
 msgid "Google test failed. GSC: %1$s · GA4: %2$s"
 msgstr ""
 
 #. translators: %s: GSC test result
-#: includes/class-sgc-settings.php:1328
+#: includes/class-sgc-settings.php:1446
 #, php-format
 msgid "Google test failed. GSC: %s"
 msgstr ""
 
-#: includes/class-sgc-settings.php:1440
+#: includes/class-sgc-settings.php:1558
 msgid "Google service-account paste was removed. Use Connect with Google."
 msgstr ""
 
 #. translators: %s: site host
-#: includes/class-sgc-settings.php:1470
+#: includes/class-sgc-settings.php:1588
 #, php-format
 msgid "Search Console property must match this site host (%s). Pick a matching property from the list."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-sgc-settings.php:1487
+#: includes/class-sgc-settings.php:1606
 #, php-format
 msgid "Could not verify GA4 web streams for host match (%s). Fix the connection or pick another property."
 msgstr ""
 
 #. translators: %s: site host
-#: includes/class-sgc-settings.php:1498
+#: includes/class-sgc-settings.php:1617
 #, php-format
 msgid "GA4 property must have a web stream whose URL matches this site host (%s)."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1615
+#: includes/class-sgc-settings.php:1734
 msgid "PHP OpenSSL is required to store the DataForSEO password securely."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1734
+#: includes/class-sgc-settings.php:1853
 msgid "Google connection expired or was revoked. Open Settings and Connect with Google again."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1746
+#: includes/class-sgc-settings.php:1865
 msgid "Google connected and tested. Continue setup below."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1748
+#: includes/class-sgc-settings.php:1867
 msgid "Google signed in, but the connection test failed. Try Connect again, or choose properties in Settings."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1751
+#: includes/class-sgc-settings.php:1870
 msgid "Google connected. Pick matching Search Console and GA4 properties, then Save Changes."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1755
+#: includes/class-sgc-settings.php:1874
 msgid "Google Connect finished but the connection was not saved. Try Connect again, or open Logs → Google auth for details."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1758
+#: includes/class-sgc-settings.php:1877
 msgid "Google disconnected."
 msgstr ""
 
 #. translators: %s: site host
-#: includes/class-sgc-settings.php:1788
+#: includes/class-sgc-settings.php:1907
 #, php-format
 msgid "No Search Console property matches this site (%s). Connect with a Google account that has access to this website in Search Console and Google Analytics, or create the property then use Refresh properties."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1791
+#: includes/class-sgc-settings.php:1910
 msgid "No Search Console property matches this site. Connect with a Google account that has access to this website in Search Console and Google Analytics, or create the property then use Refresh properties."
 msgstr ""
 
-#: includes/class-sgc-settings.php:1797
+#: includes/class-sgc-settings.php:1916
 msgid "Google connection test failed. Confirm the Search Console and GA4 properties in Settings, or Connect with another account."
 msgstr ""
 
 #. translators: %s: error detail code
-#: includes/class-sgc-settings.php:1805
+#: includes/class-sgc-settings.php:1924
 #, php-format
 msgid "Google Connect failed: %s"
 msgstr ""
 
-#: includes/class-sgc-settings.php:1815
-#: includes/class-sgc-settings.php:1902
-#: includes/class-sgc-settings.php:2067
-#: includes/class-sgc-settings.php:2090
+#: includes/class-sgc-settings.php:1934
+#: includes/class-sgc-settings.php:2021
+#: includes/class-sgc-settings.php:2186
+#: includes/class-sgc-settings.php:2209
 msgid "Forbidden"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2143
+#: includes/class-sgc-settings.php:2266
 msgid "Connect Google first."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2206
+#: includes/class-sgc-settings.php:2329
 msgid "Save a Growth Cloud API key (sgc_…) first."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2238
+#: includes/class-sgc-settings.php:2361
 msgid "Cloud unavailable"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2305
+#: includes/class-sgc-settings.php:2428
 msgid "Growth Console · Settings"
 msgstr ""
 
 #. translators: %s: URL to the Profiles admin page
-#: includes/class-sgc-settings.php:2312
+#: includes/class-sgc-settings.php:2435
 #, php-format
 msgid "No profile yet. Open <a href=\"%s\">Profiles</a> to create one and run AI profiling before Refresh."
 msgstr ""
 
 #. translators: %s: URL to edit the default profile
-#: includes/class-sgc-settings.php:2321
+#: includes/class-sgc-settings.php:2444
 #, php-format
 msgid "Default profile is not ready. Open <a href=\"%s\">Profiles</a> and run AI Build or Recheck before Refresh."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2336
+#: includes/class-sgc-settings.php:2459
 msgid "Growth Cloud (AI)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2344
+#: includes/class-sgc-settings.php:2467
 msgid "Connect Growth Cloud to enable AI profiling and analysis."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2345
+#: includes/class-sgc-settings.php:2468
 msgid "Without a site API key, Profiles → Build / Recheck and Dashboard AI advice / Ask will not run."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2349
+#: includes/class-sgc-settings.php:2472
 msgid "Create an account → add this site → copy the <code>sgc_…</code> key → paste below → Save → Test."
 msgstr ""
 
 #. translators: %d: credit balance
-#: includes/class-sgc-settings.php:2364
+#: includes/class-sgc-settings.php:2487
 #, php-format
 msgid "Credits: %d"
 msgstr ""
 
 #. translators: %s: URL to Growth Cloud portal Terms
-#: includes/class-sgc-settings.php:2381
+#: includes/class-sgc-settings.php:2504
 #, php-format
 msgid "AI runs through Growth Cloud (<a href=\"%s\" target=\"_blank\" rel=\"noopener\">see portal Terms</a>). Credits pay for profile / advice / Ask."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2394
+#: includes/class-sgc-settings.php:2517
 msgid "Growth Cloud API key"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2395
-#: includes/class-sgc-settings.php:2670
+#: includes/class-sgc-settings.php:2518
+#: includes/class-sgc-settings.php:2823
 msgid "Saved, leave blank to keep"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2396
-#: includes/class-sgc-settings.php:2671
+#: includes/class-sgc-settings.php:2519
+#: includes/class-sgc-settings.php:2824
 msgid "remove"
 msgstr ""
 
 #. translators: %s: URL to the Growth Cloud portal
-#: includes/class-sgc-settings.php:2401
+#: includes/class-sgc-settings.php:2524
 #, php-format
 msgid "Get your key from the <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Portal</a>. Paste the key here, <strong>Save Changes</strong>, then test it."
 msgstr ""
 
 #. translators: 1: portal URL, 2: mailto link
-#: includes/class-sgc-settings.php:2418
+#: includes/class-sgc-settings.php:2541
 #, php-format
 msgid "Always check that you are on the official Growth Cloud portal at <a href=\"%1$s\" target=\"_blank\" rel=\"noopener\">https://growthcloud.shambix.com/</a>. Credits or keys from anywhere else will not be honored; report fraudulent sellers to <a href=\"mailto:%2$s\">%2$s</a>."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2432
+#: includes/class-sgc-settings.php:2555
 msgid "Test Cloud connection"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2437
+#: includes/class-sgc-settings.php:2560
 msgid "Advice language"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2451
+#: includes/class-sgc-settings.php:2574
 msgid "Search languages"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2452
+#: includes/class-sgc-settings.php:2575
 msgid "Search languages…"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2455
+#: includes/class-sgc-settings.php:2578
 msgid "Strongest (Anthropic eval)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2461
+#: includes/class-sgc-settings.php:2584
 msgid "More languages"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2466
+#: includes/class-sgc-settings.php:2589
 msgid "No languages match."
 msgstr ""
 
 #. translators: %s: Profiles admin URL
-#: includes/class-sgc-settings.php:2474
+#: includes/class-sgc-settings.php:2597
 #, php-format
 msgid "Language for AI summaries, the Action plan, and Ask. Admin screens follow your WordPress locale. Site model: <a href=\"%s\">Profiles</a>."
 msgstr ""
 
 #. translators: %s: detected site language name
-#: includes/class-sgc-settings.php:2482
+#: includes/class-sgc-settings.php:2605
 #, php-format
 msgid "Detected site language: %s."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2503
+#: includes/class-sgc-settings.php:2628
 msgid "Google (Search Console + GA4)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2507
+#: includes/class-sgc-settings.php:2632
 msgid "Not available"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2507
+#: includes/class-sgc-settings.php:2632
 msgid "OAuth client is not configured on this install yet."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2509
+#: includes/class-sgc-settings.php:2634
 msgid "Not connected"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2509
+#: includes/class-sgc-settings.php:2634
 msgid "Connect with Google using an account that can access this site in Search Console and GA4."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2512
+#: includes/class-sgc-settings.php:2637
 msgid "Reconnect required"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2512
+#: includes/class-sgc-settings.php:2637
 msgid "The stored Google token expired or was revoked. Connect with Google again."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2516
+#: includes/class-sgc-admin.php:215
+#: includes/class-sgc-settings.php:2641
 msgid "No matching properties"
 msgstr ""
 
 #. translators: %s: site host or "this site"
-#: includes/class-sgc-settings.php:2519
+#: includes/class-sgc-settings.php:2644
 #, php-format
 msgid "This Google account has no Search Console property for %s. Disconnect and use another account, or Refresh properties after creating one."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2520
+#: includes/class-sgc-settings.php:2645
 msgid "this site"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2527
+#: includes/class-sgc-admin.php:213
+#: includes/class-sgc-settings.php:2652
 msgid "Incomplete"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2529
+#: includes/class-sgc-settings.php:2654
 msgid "Pick a matching Search Console property (and GA4 if you use it), then Save and Test."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2530
+#: includes/class-sgc-admin.php:219
+#: includes/class-sgc-settings.php:2655
 msgid "Pick a matching Search Console property, then Save and Test."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2537
+#: includes/class-sgc-settings.php:2662
 msgid "Click Test Google connection to confirm access."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2538
+#: includes/class-sgc-settings.php:2663
 msgid "Not tested yet"
 msgstr ""
 
 #. translators: %s: GA4 property ID
-#: includes/class-sgc-settings.php:2546
+#: includes/class-sgc-settings.php:2671
 #, php-format
 msgid "GA4 %s"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2555
-#: includes/class-sgc-settings.php:2559
+#: includes/class-sgc-settings.php:2680
+#: includes/class-sgc-settings.php:2684
 msgid "Google account"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2558
+#: includes/class-sgc-settings.php:2683
 msgid "Connected"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2560
+#: includes/class-sgc-settings.php:2685
 #: includes/class-sgc-wizard.php:1850
 #: includes/class-sgc-wizard.php:1881
 #: includes/class-sgc-wizard.php:1915
 msgid "Disconnect"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2561
+#: includes/class-sgc-settings.php:2686
 #: includes/class-sgc-wizard.php:1846
 #: includes/class-sgc-wizard.php:1877
 #: includes/class-sgc-wizard.php:1913
 msgid "Refresh properties"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2563
+#: includes/class-sgc-settings.php:2688
 msgid "Site-wide connection: every admin uses this Google login for Search Console and GA4. Refresh and cron keep working with the stored refresh token."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2565
+#: includes/class-sgc-settings.php:2690
 msgid "Operator hatch"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2566
+#: includes/class-sgc-settings.php:2691
 msgid "Quiet service-account hatch. Prefer Connect with Google for normal sites."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2570
-#: includes/class-sgc-settings.php:2572
+#: includes/class-sgc-settings.php:2695
+#: includes/class-sgc-settings.php:2697
 #: includes/class-sgc-wizard.php:1889
 msgid "Connect with Google"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2575
+#: includes/class-sgc-settings.php:2700
 msgid "OAuth client is not configured on this install yet (plugin <code>SHAMGRCO_GOOGLE_CLIENT_ID</code> + Growth Cloud Worker secrets)."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2581
+#: includes/class-sgc-settings.php:2706
 msgid "Sign in with a Google account that can read this site in Search Console and GA4. No service-account JSON paste."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2584
+#: includes/class-sgc-settings.php:2709
 msgid "Reconnect required: the stored Google token was rejected. Connect with Google again."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2591
-#: includes/class-sgc-settings.php:2613
+#: includes/class-sgc-settings.php:2723
+#: includes/class-sgc-settings.php:2764
 msgid "Loading properties…"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2593
+#: includes/class-sgc-settings.php:2727
 msgid "Reload list"
 msgstr ""
 
 #. translators: %s: site host
-#: includes/class-sgc-settings.php:2598
+#: includes/class-sgc-settings.php:2743
 #, php-format
 msgid "Only properties matching this site host (<code>%s</code>) can be saved. Domain properties use <code>sc-domain:</code>."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2607
+#: includes/class-sgc-settings.php:2752
 msgid "Hatch mode: enter the property string manually."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2615
+#: includes/class-sgc-settings.php:2768
 msgid "Must have a web stream URL matching this site host. Numeric property ID only."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2618
+#: includes/class-sgc-settings.php:2771
 msgid "Hatch mode: numeric GA4 property ID."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2627
+#: includes/class-sgc-settings.php:2780
 msgid "GA4 goal events"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2627
+#: includes/class-sgc-settings.php:2780
 msgid "GA4 lead events"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2629
+#: includes/class-sgc-settings.php:2782
 msgid "Exact event names counted as goals (newsletter signups, leads) in the Overview and Tracking. GA4 standard events such as sign_up are only counted if you add them here. Discovered on Refresh; remove a name to stop counting it."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2629
+#: includes/class-sgc-settings.php:2782
 msgid "Exact event names used for Overview lead KPIs and Tracking − on services/catalog sites. Discovered on Refresh; remove a name to stop counting it."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2631
+#: includes/class-sgc-settings.php:2784
 msgid "GA4 purchase events"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2633
+#: includes/class-sgc-settings.php:2786
 msgid "Exact event names for Overview purchase KPIs and Tracking − on shop sites. Same Refresh discovery and remove-to-suppress behavior."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2635
+#: includes/class-sgc-settings.php:2788
 msgid "Canonical site URL"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2637
+#: includes/class-sgc-settings.php:2790
 msgid "Filled from the Search Console property on Save."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2637
+#: includes/class-sgc-settings.php:2790
 msgid "As Google indexes it (with or without www). Used to turn GSC URLs into paths."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2638
+#: includes/class-sgc-settings.php:2791
 msgid "Test Google connection"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2641
+#: includes/class-sgc-settings.php:2794
 msgid "Properties"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2642
+#: includes/class-sgc-settings.php:2795
 msgid "Connect with Google first, then choose Search Console and GA4 properties here."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2647
+#: includes/class-sgc-settings.php:2800
 msgid "Google Trends & SERP (optional)"
 msgstr ""
 
 #. translators: %s: DataForSEO signup URL
-#: includes/class-sgc-settings.php:2652
+#: includes/class-sgc-settings.php:2805
 #, php-format
 msgid "Not required. Opportunity scores already use autocomplete + Search Console. Add <a href=\"%s\" target=\"_blank\" rel=\"noopener\">DataForSEO</a> credentials only if you want a <em>Trend idx</em> column and/or a weekly SERP panel (who Google showed for a few of your searches), billed on your DataForSEO account, not Growth Cloud credits."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2666
+#: includes/class-sgc-settings.php:2819
 msgid "DataForSEO login"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2669
+#: includes/class-sgc-settings.php:2822
 msgid "DataForSEO password"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2670
+#: includes/class-sgc-settings.php:2823
 msgid "API password"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2672
+#: includes/class-sgc-settings.php:2825
 msgid "From the DataForSEO dashboard (API access). Stored encrypted. On Refresh: up to 60 keywords missing Trends, plus a weekly SERP snapshot (up to 10 queries) when both fields are set."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2688
+#: includes/class-sgc-settings.php:2841
 msgid "Off (manual only)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2689
+#: includes/class-sgc-settings.php:2842
 msgid "Weekly (Monday 06:00)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2690
+#: includes/class-sgc-settings.php:2843
 msgid "Daily (06:00)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2696
+#: includes/class-sgc-settings.php:2849
 msgid "include AI advice"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2699
+#: includes/class-sgc-settings.php:2852
 msgid "WP-Cron disabled"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2700
+#: includes/class-sgc-settings.php:2853
 msgid "wp-config sets DISABLE_WP_CRON. Growth Console still catches up when an admin opens wp-admin."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2702
+#: includes/class-sgc-settings.php:2855
 msgid "WP-Cron enabled"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2703
+#: includes/class-sgc-settings.php:2856
 msgid "WordPress runs due events when someone visits the site or opens wp-admin."
 msgstr ""
 
 #. translators: %s: next run datetime
-#: includes/class-sgc-settings.php:2713
+#: includes/class-sgc-settings.php:2866
 #, php-format
 msgid "Next scheduled run: %s"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2718
+#: includes/class-sgc-settings.php:2871
 msgid "Next run: not registered yet (Save Changes, or open any admin page to register it)."
 msgstr ""
 
 #. translators: %s: relative time e.g. "3 hours"
-#: includes/class-sgc-settings.php:2724
+#: includes/class-sgc-settings.php:2877
 #, php-format
 msgid "Last scheduled start: %s ago"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2733
+#: includes/class-sgc-settings.php:2886
 msgid "If nobody visited around the scheduled time, the next admin visit starts a catch-up refresh. AI advice needs a Growth Cloud API key and a ready default profile."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2736
+#: includes/class-sgc-settings.php:2889
 msgid "Advanced: real server cron (optional)"
 msgstr ""
 
 #. translators: %s: wp-cron.php URL
-#: includes/class-sgc-settings.php:2741
+#: includes/class-sgc-settings.php:2894
 #, php-format
 msgid "Only needed for fully unattended sites (no admin visits) or when WP-Cron is disabled and you still want runs without opening wp-admin. Have the host hit <code>wp-cron.php</code> every 15 minutes, for example: <code>wget -q -O /dev/null \"%s\"</code>"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2750
+#: includes/class-sgc-settings.php:2903
 msgid "enabled"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2750
+#: includes/class-sgc-settings.php:2903
 msgid "refresh every"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2751
+#: includes/class-sgc-settings.php:2904
 msgid "days"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2754
+#: includes/class-sgc-settings.php:2907
 msgid "On by default. Caches Google + Bing autocomplete (~1,500 requests). GSC positions rematch on every Refresh. Full autocomplete re-runs when older than the interval above, or when you tick <b>+ keywords</b> on the dashboard (e.g. after changing hubs or seeds). Untick Keyword research to skip autocomplete (rematch only)."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2759
+#: includes/class-sgc-settings.php:2912
 msgid "Step time budget"
 msgstr ""
 
 #. translators: %d: seconds
-#: includes/class-sgc-settings.php:2767
+#: includes/class-sgc-settings.php:2920
 #, php-format
 msgid "%ds"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2770
+#: includes/class-sgc-settings.php:2923
 msgid "unlimited / unavailable"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2772
+#: includes/class-sgc-settings.php:2925
 msgid "seconds per request"
 msgstr ""
 
 #. translators: %s: host PHP max execution time label
-#: includes/class-sgc-settings.php:2777
+#: includes/class-sgc-settings.php:2930
 #, php-format
 msgid "Host PHP: <strong>%s</strong>"
 msgstr ""
 
 #. translators: 1: max budget seconds, 2: host PHP max execution seconds
-#: includes/class-sgc-settings.php:2788
+#: includes/class-sgc-settings.php:2941
 #, php-format
 msgid "Allowed range 8–%1$ds (host PHP %2$ds − 2s headroom). Values above that are lowered on save and at runtime."
 msgstr ""
 
 #. translators: 1: max budget seconds, 2: host PHP max execution seconds, 3: max budget seconds again
-#: includes/class-sgc-settings.php:2797
+#: includes/class-sgc-settings.php:2950
 #, php-format
 msgid "Allowed range 8–%1$ds (plugin hard max; host PHP reports %2$ds, which is ignored above 120, proxies often time out sooner). Values above %3$ds are lowered on save and at runtime."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2804
+#: includes/class-sgc-settings.php:2957
 msgid "Host PHP limit could not be read (or is unlimited), allowed range 8–120s."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2806
+#: includes/class-sgc-settings.php:2959
 msgid "AI calls get their own longer timeout."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2811
+#: includes/class-sgc-settings.php:2964
 msgid "Dashboard display"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2812
+#: includes/class-sgc-settings.php:2965
 msgid "How the in-admin dashboard looks and exports. These apply to everyone who opens the dashboard on this site."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2814
+#: includes/class-sgc-settings.php:2967
 msgid "Theme"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2816
+#: includes/class-sgc-settings.php:2969
 msgid "Light (default)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2817
+#: includes/class-sgc-settings.php:2970
 msgid "Dark"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2819
+#: includes/class-sgc-settings.php:2972
 msgid "Starting theme for the dashboard. You can still flip it any time with the ☾ / ☀ button in the plugin header (after the version)."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2821
+#: includes/class-sgc-settings.php:2974
 msgid "CSV separator"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2823
+#: includes/class-sgc-settings.php:2976
 msgid "Semicolon ( ; ), Excel in most of Europe"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2824
+#: includes/class-sgc-settings.php:2977
 msgid "Comma ( , ), US Excel / Google Sheets"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2828
+#: includes/class-sgc-settings.php:2981
 msgid "Separator used by <strong>Export CSV</strong> on the Keywords and Action plan tabs (and Activity log export). Files are UTF-8 with a BOM so Excel opens accented text correctly."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2833
+#: includes/class-sgc-settings.php:2986
 msgid "Number format"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2835
+#: includes/class-sgc-settings.php:2988
 msgid "1.234,5 (dot thousands, comma decimals)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2836
+#: includes/class-sgc-settings.php:2989
 msgid "1,234.5 (comma thousands, dot decimals)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2838
+#: includes/class-sgc-settings.php:2991
 msgid "How KPI cards, tables, charts, and the WP admin dashboard widget show numbers. Default uses a comma for decimals."
 msgstr ""
 
-#: includes/class-sgc-settings.php:2846
+#: includes/class-sgc-settings.php:2999
 msgid "Operator overrides (wp-config)"
 msgstr ""
 
-#: includes/class-sgc-settings.php:2849
+#: includes/class-sgc-settings.php:3002
 msgid "These are set in <code>wp-config.php</code> and cannot be changed here. Remove or edit the <code>define()</code> and reload to update."
 msgstr ""
 
@@ -7712,4 +7721,162 @@ msgstr ""
 
 #: includes/defaults.php:118
 msgid "After changes, mark matching Action plan tasks Done (Overview → Shipped updates automatically) and compare Overview before/after."
+msgstr ""
+
+#: includes/class-sgc-admin.php:192
+msgid "Loading properties from Google…"
+msgstr ""
+
+#: includes/class-sgc-admin.php:193
+msgid "List updated just now."
+msgstr ""
+
+#: includes/class-sgc-admin.php:225
+#: includes/class-sgc-settings.php:1126
+msgid "Select a matching property…"
+msgstr ""
+
+#: includes/class-sgc-admin.php:226
+#: includes/class-sgc-settings.php:1127
+msgid "No matching Search Console property"
+msgstr ""
+
+#: includes/class-sgc-admin.php:227
+#: includes/class-sgc-settings.php:1127
+msgid "No matching GA4 property"
+msgstr ""
+
+#. translators: 1: Search Console property, 2: site host
+#: includes/class-sgc-admin.php:229
+#: includes/class-sgc-settings.php:1134
+msgid "%1$s · matches %2$s"
+msgstr ""
+
+#: includes/class-sgc-admin.php:230
+#: includes/class-sgc-settings.php:1145
+msgid "Other properties (cannot save)"
+msgstr ""
+
+#. translators: %s: how long ago, e.g. "3 days"
+#: includes/class-sgc-settings.php:2733
+msgid "List cached %s ago. Use Reload list after adding a property in Google."
+msgstr ""
+
+#: shambix-growth-console.php:93
+msgid "Shambix Growth Console is paused: its files are incomplete."
+msgstr ""
+
+#. translators: 1: number of missing files, 2: first missing file path
+#: shambix-growth-console.php:96
+msgid "%1$d plugin file is missing (%2$s). This usually means an update did not finish copying files. Reinstall the plugin (upload the latest zip or run the update again). Your settings are kept."
+msgid_plural "%1$d plugin files are missing (first: %2$s). This usually means an update did not finish copying files. Reinstall the plugin (upload the latest zip or run the update again). Your settings are kept."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: HTTP status code, 2: server message
+#: includes/class-sgc-admin.php:195
+#, php-format
+msgid "Server said (HTTP %1$s): %2$s. Temporary host/proxy overload; retry shortly."
+msgstr ""
+
+#. translators: 1: HTTP status code, 2: server message
+#: includes/class-sgc-admin.php:197
+#, php-format
+msgid "Server said (HTTP %1$s): %2$s"
+msgstr ""
+
+#: includes/class-sgc-admin.php:198
+msgid "unreadable response"
+msgstr ""
+
+#: includes/class-sgc-admin.php:199
+msgid "Starting"
+msgstr ""
+
+#. translators: %s: reason the job stopped
+#: includes/class-sgc-admin.php:202
+#, php-format
+msgid "Stopped: %s"
+msgstr ""
+
+#: includes/class-sgc-admin.php:203
+msgid "Working"
+msgstr ""
+
+#: includes/class-sgc-admin.php:204
+msgid "AI needs an answer."
+msgstr ""
+
+#: includes/class-sgc-admin.php:205
+msgid "Start anyway (the other job is abandoned)?"
+msgstr ""
+
+#: includes/class-sgc-admin.php:206
+msgid "Enter a path or URL."
+msgstr ""
+
+#: includes/class-sgc-admin.php:207
+msgid "Could not watch that page."
+msgstr ""
+
+#: includes/class-sgc-admin.php:209
+msgid "Testing… (save property choices first if you just changed them)"
+msgstr ""
+
+#: includes/class-sgc-admin.php:210
+msgid "Testing… (save first if you just pasted a key)"
+msgstr ""
+
+#. translators: 1: Google account, 2: Search Console status, 3: GA4 status
+#: includes/class-sgc-admin.php:212
+#, php-format
+msgid "Account <code>%1$s</code> · GSC: %2$s · GA4: %3$s"
+msgstr ""
+
+#: includes/class-sgc-admin.php:214
+msgid "Could not load properties"
+msgstr ""
+
+#. translators: %s: site host
+#: includes/class-sgc-admin.php:217
+#, php-format
+msgid "No Search Console property for %s."
+msgstr ""
+
+#: includes/class-sgc-admin.php:218
+msgid "No Search Console property matches this site."
+msgstr ""
+
+#: includes/class-sgc-admin.php:220
+msgid "Search Console is available; no matching GA4 property (optional but needed for Tracking)."
+msgstr ""
+
+#: includes/class-sgc-admin.php:221
+msgid "Could not load Google properties"
+msgstr ""
+
+#: includes/class-sgc-admin.php:222
+msgid "No Search Console property matches this site"
+msgstr ""
+
+#: includes/class-sgc-admin.php:223
+msgid "No Search Console or GA4 property matches this site"
+msgstr ""
+
+#: includes/class-sgc-admin.php:224
+msgid "Connect using the account that has access to this website on Google Analytics and Google Search Console. If you just added the property, click <b>Refresh properties</b> or <b>Reload list</b>."
+msgstr ""
+
+#. translators: %s: log entry id
+#: includes/class-sgc-admin.php:234
+#, php-format
+msgid "Log %s"
+msgstr ""
+
+#: includes/class-sgc-admin.php:235
+msgid "Failed to load"
+msgstr ""
+
+#: includes/class-sgc-admin.php:238
+msgid "payload truncated"
 msgstr ""

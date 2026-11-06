@@ -153,6 +153,8 @@ class SHAMGRCO_Google {
 
 	/** Flag Settings/Help that Google must be reconnected. */
 	public static function mark_needs_reauth( $reason = '' ) {
+		// Token rejected: cached property lists may no longer be accessible.
+		delete_option( 'shamgrco_google_props' );
 		update_option(
 			'shamgrco_google_reauth',
 			array(
@@ -501,8 +503,8 @@ class SHAMGRCO_Google {
 		if ( is_wp_error( $r ) ) {
 			return $r;
 		}
-		$host = self::expected_host();
-		$out  = array();
+		$host  = self::expected_host();
+		$props = array();
 		foreach ( isset( $r['accountSummaries'] ) ? $r['accountSummaries'] : array() as $acct ) {
 			foreach ( isset( $acct['propertySummaries'] ) ? $acct['propertySummaries'] : array() as $ps ) {
 				$res = isset( $ps['property'] ) ? (string) $ps['property'] : '';
@@ -510,16 +512,105 @@ class SHAMGRCO_Google {
 				if ( ! $id ) {
 					continue;
 				}
-				$uris = $this->ga4_property_stream_uris( $id );
-				if ( is_wp_error( $uris ) ) {
-					$uris = array();
+				$props[ $id ] = isset( $ps['displayName'] ) ? (string) $ps['displayName'] : $id;
+			}
+		}
+		// Web stream URIs decide the host match: fetch them in parallel (was one sequential call per property).
+		$streams = $this->ga4_stream_uris_many( array_keys( $props ) );
+		$out     = array();
+		foreach ( $props as $id => $name ) {
+			$id    = (string) $id;
+			$uris  = isset( $streams[ $id ] ) ? $streams[ $id ] : array();
+			$out[] = array(
+				'id'    => $id,
+				'name'  => $name,
+				'uris'  => $uris,
+				'match' => self::ga4_streams_match_host( $uris, $host ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Web stream defaultUri lists for many GA4 properties, fetched in parallel batches.
+	 * Any request that fails in the batch is retried through request() (token refresh, 429/5xx backoff).
+	 *
+	 * @param array $ids numeric property IDs
+	 * @return array property id (string) => defaultUri strings; ids that still fail are omitted
+	 */
+	public function ga4_stream_uris_many( array $ids ) {
+		$ids = array_values( array_unique( array_filter( array_map( function ( $i ) {
+			return preg_replace( '/\D/', '', (string) $i );
+		}, $ids ) ) ) );
+		$out = array();
+		if ( ! $ids ) {
+			return $out;
+		}
+		$tok = $this->token();
+		if ( is_wp_error( $tok ) ) {
+			return $out;
+		}
+		$parse = function ( $body ) {
+			$j    = json_decode( (string) $body, true );
+			$uris = array();
+			foreach ( ( is_array( $j ) && isset( $j['dataStreams'] ) ) ? $j['dataStreams'] : array() as $ds ) {
+				if ( ! empty( $ds['webStreamData']['defaultUri'] ) ) {
+					$uris[] = (string) $ds['webStreamData']['defaultUri'];
 				}
-				$out[] = array(
-					'id'    => $id,
-					'name'  => isset( $ps['displayName'] ) ? (string) $ps['displayName'] : $id,
-					'uris'  => $uris,
-					'match' => self::ga4_streams_match_host( $uris, $host ),
-				);
+			}
+			return $uris;
+		};
+		$retry = array();
+		if ( count( $ids ) > 1 && class_exists( '\WpOrg\Requests\Requests' ) ) {
+			$t0      = microtime( true );
+			$options = array(
+				'timeout'         => 20,
+				'connect_timeout' => 10,
+				'useragent'       => 'WordPress/' . get_bloginfo( 'version' ) . '; ' . home_url( '/' ),
+			);
+			$ca = ABSPATH . WPINC . '/certificates/ca-bundle.crt';
+			if ( is_readable( $ca ) ) {
+				$options['verify'] = $ca;
+			}
+			foreach ( array_chunk( $ids, 10 ) as $chunk ) {
+				$reqs = array();
+				foreach ( $chunk as $id ) {
+					$reqs[ 'p' . $id ] = array(
+						'url'     => 'https://analyticsadmin.googleapis.com/v1beta/properties/' . rawurlencode( $id ) . '/dataStreams',
+						'headers' => array( 'Authorization' => 'Bearer ' . $tok ),
+						'type'    => 'GET',
+					);
+				}
+				try {
+					$resps = \WpOrg\Requests\Requests::request_multiple( $reqs, $options );
+				} catch ( \Exception $e ) {
+					$resps = array();
+				}
+				foreach ( $chunk as $id ) {
+					$resp = isset( $resps[ 'p' . $id ] ) ? $resps[ 'p' . $id ] : null;
+					if ( $resp instanceof \WpOrg\Requests\Response && 200 === (int) $resp->status_code ) {
+						$out[ $id ] = $parse( $resp->body );
+					} else {
+						$retry[] = $id;
+					}
+				}
+			}
+			if ( class_exists( 'SHAMGRCO_Log' ) ) {
+				SHAMGRCO_Log::add( 'ga4', true, 'streams_batch', 'GA4 web streams (parallel)', null, null, array(
+					'ms'      => (int) round( ( microtime( true ) - $t0 ) * 1000 ),
+					'method'  => 'GET',
+					'url'     => 'https://analyticsadmin.googleapis.com/v1beta/properties/*/dataStreams',
+					'count'   => count( $ids ),
+					'retried' => count( $retry ),
+				) );
+			}
+		} else {
+			$retry = $ids;
+		}
+		foreach ( $retry as $id ) {
+			$uris = $this->ga4_stream_uris( $id );
+			if ( ! is_wp_error( $uris ) ) {
+				$out[ $id ] = $uris;
 			}
 		}
 		return $out;
@@ -538,11 +629,6 @@ class SHAMGRCO_Google {
 			}
 		}
 		return $uris;
-	}
-
-	/** @return array|WP_Error defaultUri strings */
-	private function ga4_property_stream_uris( $property_id ) {
-		return $this->ga4_stream_uris( $property_id );
 	}
 
 	/**

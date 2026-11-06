@@ -252,15 +252,15 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelsRateConvLeads' => __( 'Visits that became contacts', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Funnels stage chart */
 			'funnelsRateConvPurchases' => __( 'Visits that became purchases', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels stage chart — placeholders: {pct} */
+			/* translators: Dashboard UI. Placeholders: {pct}. Funnels stage chart */
 			'funnelsWasPrior' => __( 'was {pct} in the previous 28 days', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart */
 			'funnelsLostCtr' => __( '{n} impressions without a click', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart */
 			'funnelsLostLanding' => __( '{n} clicks not seen in GA4', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart */
 			'funnelsLostConvLeads' => __( '{n} visits without a contact', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels stage chart — placeholders: {n} */
+			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart */
 			'funnelsLostConvPurchases' => __( '{n} visits without a purchase', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Funnels stage chart */
 			'funnelsStatusGood' => __( 'OK', 'shambix-growth-console' ),
@@ -919,7 +919,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpKeywordsAutocompleteBody' => __( 'How strongly Google/Bing suggested the phrase (demand proxy, not volume).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Trend idx when trends_configured */
 			'helpKeywordsTrendIdxBodyLive' => __( 'Google Trends interest via DataForSEO (▲ rising / ▼ falling). Rising + high intent = prioritise.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Placeholders: {settingsLink}, {helpLink}. Trend idx when show_trends but not configured; {settingsLink}/{helpLink} may be  */
+			/* translators: Dashboard UI. Placeholders: {settingsLink}, {helpLink}. Trend idx when show_trends but not configured; {settingsLink}/{helpLink} may be */
 			'helpKeywordsTrendIdxBodyStatic' => __( 'Trend interest when present in the keyword data (▲ rising / ▼ falling). Setup: {settingsLink} · {helpLink}.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Dashboard help link label */
 			'linkSettingsGoogleTrends' => __( 'Settings → Google Trends & SERP', 'shambix-growth-console' ),

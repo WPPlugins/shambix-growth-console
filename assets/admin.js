@@ -5,6 +5,7 @@
   const I18N = A.i18n || {};
   const t = (k, fallback) => (I18N[k] != null && I18N[k] !== "" ? String(I18N[k]) : fallback);
   const $ = (s, r = document) => r.querySelector(s);
+  const tf = (k, fallback, ...a) => { let i = 0; return t(k, fallback).replace(/%(?:(\d+)\$)?s/g, (m, n) => String(a[n ? n - 1 : i++] ?? "")); };
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const scrubHttpBody = (status, text) => {
     let s = String(text || "");
@@ -12,10 +13,10 @@
     s = s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     const known = s.match(/\b(503 Service Unavailable|502 Bad Gateway|504 Gateway Time-?out|500 Internal Server Error)\b/i);
     if (known) {
-      return "Server said (HTTP " + status + "): " + known[1] + ". Temporary host/proxy overload; retry shortly.";
+      return tf("serverSaidOverload", "Server said (HTTP %1$s): %2$s. Temporary host/proxy overload; retry shortly.", status, known[1]);
     }
     if (s.length > 180) s = s.slice(0, 180) + "…";
-    return "Server said (HTTP " + status + "): " + (s || "unreadable response");
+    return tf("serverSaid", "Server said (HTTP %1$s): %2$s", status, s || t("unreadableResponse", "unreadable response"));
   };
   const post = (action, data = {}) => {
     const payload = Object.assign({action, nonce: A.nonce}, data);
@@ -102,10 +103,10 @@
     paint({
       type,
       status: "running",
-      step: "Starting",
-      progress: "Loading",
+      step: t("jobStarting", "Starting"),
+      progress: t("propsLoading", "Loading…"),
       pct: 0,
-      log: ["Loading…"],
+      log: [t("propsLoading", "Loading…")],
       mode: mode || undefined,
       _pending: true,
     });
@@ -135,7 +136,7 @@
       askBox.hidden = false;
       const ask = pendingAsk(j);
       const q = $("#sgc-job-question");
-      if (q) q.textContent = ask.question || "AI needs an answer.";
+      if (q) q.textContent = ask.question || t("jobAiNeedsAnswer", "AI needs an answer.");
       const note = $("#sgc-job-ask-note");
       if (note) {
         if (ask.note) { note.hidden = false; note.textContent = ask.note; }
@@ -187,10 +188,10 @@
     if (!box || !j) return;
     box.hidden = false;
     const errTxt = jobMsg(j.error, t("jobUnknownError", "Unknown error"));
-    const title = j.status === "done" ? "Done"
-      : j.status === "error" ? "Stopped: " + errTxt
+    const title = j.status === "done" ? t("jobDone", "Done")
+      : j.status === "error" ? tf("jobStopped", "Stopped: %s", errTxt)
       : j.status === "waiting_user" ? t("waitingAnswer", "Waiting for your answer")
-      : (TITLES[j.type] || "Working") + (j.mode ? " (" + j.mode + ")" : "") + "…";
+      : (TITLES[j.type] || t("jobWorking", "Working")) + (j.mode ? " (" + j.mode + ")" : "") + "…";
     $("#sgc-job-title").textContent = title;
     $("#sgc-job-step").textContent = j.status === "running" ? `${j.step}${j.progress ? " · " + j.progress : ""} · ${j.pct}%`
       : j.status === "waiting_user" ? (j.progress || t("answerBelow", "Answer below to continue"))
@@ -212,7 +213,7 @@
     const logLines = logArr.map(x => jobMsg(x, "")).filter(Boolean)
       .concat(warnArr.map(w => "! " + jobMsg(w, "")));
     if (j.status === "error" && !logLines.length) logLines.push(errTxt);
-    $("#sgc-job-log").textContent = logLines.length ? logLines.join("\n") : (j._pending ? "Loading…" : "");
+    $("#sgc-job-log").textContent = logLines.length ? logLines.join("\n") : (j._pending ? t("propsLoading", "Loading…") : "");
     paintWaiting(j);
     if (j.type === "ask") paintAsk(j, "#sgc-ask-log");
     if (j.type === "profile") paintAsk(j, "#sgc-profile-log");
@@ -329,7 +330,7 @@
       }
       if (msg.includes("waiting for your answer")) { box.hidden = true; alert(msg); return; }
       if (msg.includes("Another job is running")) {
-        if (confirm(msg + "\n\nStart anyway (the other job is abandoned)?")) {
+        if (confirm(msg + "\n\n" + t("jobStartAnyway", "Start anyway (the other job is abandoned)?"))) {
           return start(type, Object.assign(extra, {override: 1}));
         }
         box.hidden = true;
@@ -374,9 +375,9 @@
       type: lastType || (A.job && A.job.type) || "profile",
       status: "running",
       step: t("sendingAnswer", "Sending answer"),
-      progress: "Loading",
+      progress: t("propsLoading", "Loading…"),
       pct: 0,
-      log: ["Loading…"],
+      log: [t("propsLoading", "Loading…")],
       _pending: true,
     });
     scrollToJob();
@@ -427,11 +428,11 @@
   if ($("#sgc-ask-reset")) $("#sgc-ask-reset").onclick = async () => { await post("shamgrco_ask_reset"); $("#sgc-ask-log").innerHTML = ""; };
   if ($("#sgc-watch-btn")) $("#sgc-watch-btn").onclick = async () => {
     const inp = $("#sgc-watch-path"); const msg = $("#sgc-watch-msg");
-    const path = (inp && inp.value || "").trim(); if (!path) { if (msg) msg.textContent = "Enter a path or URL."; return; }
+    const path = (inp && inp.value || "").trim(); if (!path) { if (msg) msg.textContent = t("watchEnterPath", "Enter a path or URL."); return; }
     if (msg) msg.textContent = "…";
     const r = await post("shamgrco_watch_path", {path});
-    if (!r || !r.success) { if (msg) msg.textContent = (r && r.data) ? String(r.data) : "Could not watch that page."; return; }
-    if (msg) msg.textContent = (r.data && r.data.message) ? r.data.message : "Saved.";
+    if (!r || !r.success) { if (msg) msg.textContent = (r && r.data) ? String(r.data) : t("watchFailed", "Could not watch that page."); return; }
+    if (msg) msg.textContent = (r.data && r.data.message) ? r.data.message : t("watchSaved", "Saved.");
     if (inp && r.data && r.data.added) inp.value = "";
   };
   if ($("#sgc-watch-path")) $("#sgc-watch-path").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#sgc-watch-btn") && $("#sgc-watch-btn").click(); } });
@@ -523,14 +524,14 @@
 
   const tg = $("#sgc-test-google");
   if (tg) tg.onclick = async () => {
-    const out = $("#sgc-google-out"); out.textContent = "Testing… (save property choices first if you just changed them)";
+    const out = $("#sgc-google-out"); out.textContent = t("testingGoogle", "Testing… (save property choices first if you just changed them)");
     const r = await post("shamgrco_test_google");
     if (!r.success) {
-      out.textContent = typeof r.data === "string" ? r.data : "Test failed";
-      paintSectionStatus("#sgc-google-section-status", "fail", "Test failed", out.textContent);
+      out.textContent = typeof r.data === "string" ? r.data : t("statusTestFailed", "Test failed");
+      paintSectionStatus("#sgc-google-section-status", "fail", t("statusTestFailed", "Test failed"), out.textContent);
       return;
     }
-    out.innerHTML = `Account <code>${esc(r.data.account)}</code> · GSC: ${esc(r.data.gsc)} · GA4: ${esc(r.data.ga4)}`;
+    out.innerHTML = tf("googleTestSummary", "Account <code>%1$s</code> · GSC: %2$s · GA4: %3$s", esc(r.data.account), esc(r.data.gsc), esc(r.data.ga4));
     const gscOk = String(r.data.gsc || "").indexOf("OK") === 0;
     const ga4 = String(r.data.ga4 || "");
     const ga4Ok = ga4.indexOf("OK") === 0 || ga4.indexOf("skipped") === 0;
@@ -551,23 +552,24 @@
     if (ga4Sel) ga4Sel.classList.toggle("sgc-select-error", badGa4 || !!loadErr);
     if (loadErr) {
       if (note) { note.hidden = false; note.innerHTML = esc(loadErr); }
-      paintSectionStatus("#sgc-google-section-status", "fail", "Could not load properties", loadErr);
+      paintSectionStatus("#sgc-google-section-status", "fail", t("propsLoadFailed", "Could not load properties"), loadErr);
       return;
     }
     if (badGsc) {
       if (note) {
         note.hidden = false;
-        note.innerHTML = `No Search Console${badGa4 ? " or GA4" : ""} property matches this site${host ? ` (<code>${esc(host)}</code>)` : ""}. Connect using the account that has access to this website on Google Analytics and Google Search Console. If you just added the property, click <b>Refresh properties</b> or <b>Reload list</b>.`;
+        note.innerHTML = (badGa4 ? t("nomatchGscGa4", "No Search Console or GA4 property matches this site") : t("nomatchGsc", "No Search Console property matches this site"))
+          + (host ? ` (<code>${esc(host)}</code>)` : "") + ". " + t("nomatchTail", "Connect using the account that has access to this website on Google Analytics and Google Search Console. If you just added the property, click <b>Refresh properties</b> or <b>Reload list</b>.");
       }
-      paintSectionStatus("#sgc-google-section-status", "fail", "No matching properties", host ? `No Search Console property for ${host}.` : "No Search Console property matches this site.");
+      paintSectionStatus("#sgc-google-section-status", "fail", t("propsNoMatchTitle", "No matching properties"), host ? tf("noGscForHost", "No Search Console property for %s.", host) : t("noGscThisSite", "No Search Console property matches this site."));
       return;
     }
     if (note) { note.hidden = true; note.textContent = ""; }
     const cur = (gscSel && gscSel.getAttribute("data-current")) || "";
     if (!cur) {
-      paintSectionStatus("#sgc-google-section-status", "warn", "Incomplete", "Pick a matching Search Console property, then Save and Test.");
+      paintSectionStatus("#sgc-google-section-status", "warn", t("statusIncomplete", "Incomplete"), t("pickGscProperty", "Pick a matching Search Console property, then Save and Test."));
     } else if (badGa4) {
-      paintSectionStatus("#sgc-google-section-status", "warn", "Incomplete", "Search Console is available; no matching GA4 property (optional but needed for Tracking).");
+      paintSectionStatus("#sgc-google-section-status", "warn", t("statusIncomplete", "Incomplete"), t("gscNoGa4", "Search Console is available; no matching GA4 property (optional but needed for Tracking)."));
     }
     /* Ready / tested state stays from PHP until Test runs when GSC matches exist. */
   }
@@ -576,33 +578,38 @@
     const gscSel = $("#sgc-gsc-site");
     const ga4Sel = $("#sgc-ga4-prop");
     if (!gscSel || gscSel.tagName !== "SELECT") return;
+    /* Server renders the cached list (data-loaded="1"): no Google call on page load. */
     if (!force && gscSel.dataset.loaded === "1") return;
-    const curGsc = gscSel.getAttribute("data-current") || "";
-    const curGa4 = ga4Sel ? (ga4Sel.getAttribute("data-current") || "") : "";
-    gscSel.innerHTML = `<option value="">Loading…</option>`;
-    if (ga4Sel) ga4Sel.innerHTML = `<option value="">Loading…</option>`;
-    paintGoogleNomatch("", 1, 1, "");
+    /* Keep the current choice (in-progress pick, else saved value) across a reload. */
+    const curGsc = gscSel.value || gscSel.getAttribute("data-current") || "";
+    const curGa4 = ga4Sel ? (ga4Sel.value || ga4Sel.getAttribute("data-current") || "") : "";
+    const btn = $("#sgc-google-refresh-props");
+    const cachedNote = $("#sgc-props-cached");
+    /* Never wipe the options while loading: the saved values stay selected, so Save keeps working. */
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = t("propsLoading", "Loading…"); }
+    if (cachedNote) cachedNote.textContent = t("propsLoadingNote", "Loading properties from Google…");
     const r = await post("shamgrco_list_google_properties");
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || btn.textContent; }
     if (!r.success) {
-      const err = typeof r.data === "string" ? r.data : "Could not load Google properties";
-      gscSel.innerHTML = `<option value="">Could not load</option>`;
-      if (ga4Sel) ga4Sel.innerHTML = `<option value="">Could not load</option>`;
+      const err = typeof r.data === "string" ? r.data : t("googlePropsLoadFailed", "Could not load Google properties");
+      if (cachedNote) cachedNote.textContent = "";
       paintGoogleNomatch("", 0, 0, err);
       const out = $("#sgc-google-out");
       if (out) out.textContent = err;
       return;
     }
+    if (cachedNote) cachedNote.textContent = t("propsUpdatedNow", "List updated just now.");
     const host = r.data.host || "";
     const matches = (r.data.gsc || []).filter((x) => x.match);
     const others = (r.data.gsc || []).filter((x) => !x.match);
     let html = matches.length
-      ? `<option value="">Select a matching property…</option>`
-      : `<option value="">No matching Search Console property</option>`;
+      ? `<option value="">${esc(t("propsSelectMatch", "Select a matching property…"))}</option>`
+      : `<option value="">${esc(t("propsNoGsc", "No matching Search Console property"))}</option>`;
     matches.forEach((x) => {
-      html += `<option value="${esc(x.site)}" ${x.site === curGsc ? "selected" : ""}>${esc(x.site)} · matches ${esc(host)}</option>`;
+      html += `<option value="${esc(x.site)}" ${x.site === curGsc ? "selected" : ""}>${esc(tf("propMatches", "%1$s · matches %2$s", x.site, host))}</option>`;
     });
     if (others.length) {
-      html += `<optgroup label="Other properties (cannot save)">`;
+      html += `<optgroup label="${esc(t("propsOtherGroup", "Other properties (cannot save)"))}">`;
       others.forEach((x) => {
         html += `<option value="${esc(x.site)}" disabled>${esc(x.site)}</option>`;
       });
@@ -620,13 +627,13 @@
       gaMatches = (r.data.ga4 || []).filter((x) => x.match);
       const gaOthers = (r.data.ga4 || []).filter((x) => !x.match);
       let ghtml = gaMatches.length
-        ? `<option value="">Select a matching property…</option>`
-        : `<option value="">No matching GA4 property</option>`;
+        ? `<option value="">${esc(t("propsSelectMatch", "Select a matching property…"))}</option>`
+        : `<option value="">${esc(t("propsNoGa4", "No matching GA4 property"))}</option>`;
       gaMatches.forEach((x) => {
         ghtml += `<option value="${esc(x.id)}" data-match="1" ${String(x.id) === String(curGa4) ? "selected" : ""}>${esc(x.name)} (${esc(x.id)})</option>`;
       });
       if (gaOthers.length) {
-        ghtml += `<optgroup label="Other properties (cannot save)">`;
+        ghtml += `<optgroup label="${esc(t("propsOtherGroup", "Other properties (cannot save)"))}">`;
         gaOthers.forEach((x) => {
           ghtml += `<option value="${esc(x.id)}" disabled>${esc(x.name)} (${esc(x.id)})</option>`;
         });
@@ -748,7 +755,7 @@
 
   const tcloud = $("#sgc-test-cloud");
   if (tcloud) tcloud.onclick = async () => {
-    const out = $("#sgc-cloud-out"); out.textContent = "Testing… (save first if you just pasted a key)";
+    const out = $("#sgc-cloud-out"); out.textContent = t("testingCloud", "Testing… (save first if you just pasted a key)");
     const r = await post("shamgrco_test_cloud");
     if (!r.success) {
       out.textContent = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
@@ -1098,10 +1105,10 @@
   if (themeBtn) {
     const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
     const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-    const paintThemeBtn = (t) => {
-      themeBtn.dataset.theme = t;
-      themeBtn.innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
-      themeBtn.title = t === "dark" ? "Switch to light theme" : "Switch to dark theme";
+    const paintThemeBtn = (th) => {
+      themeBtn.dataset.theme = th;
+      themeBtn.innerHTML = th === "dark" ? ICON_SUN : ICON_MOON;
+      themeBtn.title = th === "dark" ? t("themeToLight", "Switch to light theme") : t("themeToDark", "Switch to dark theme");
     };
     themeBtn.addEventListener("click", async () => {
       const next = themeBtn.dataset.theme === "dark" ? "light" : "dark";
@@ -1126,11 +1133,11 @@
       btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-id");
         logModal.hidden = false;
-        if (title) title.textContent = "Log " + id;
-        if (body) body.innerHTML = "<p class='sgc-meta'>Loading…</p>";
+        if (title) title.textContent = tf("logTitle", "Log %s", id);
+        if (body) body.innerHTML = "<p class='sgc-meta'>" + esc(t("propsLoading", "Loading…")) + "</p>";
         const r = await post("shamgrco_log_get", { id });
         if (!r.success || !r.data) {
-          if (body) body.innerHTML = "<p class='sgc-badge sgc-badge-fail'>" + esc(r.data || "Failed to load") + "</p>";
+          if (body) body.innerHTML = "<p class='sgc-badge sgc-badge-fail'>" + esc(r.data || t("logLoadFailed", "Failed to load")) + "</p>";
           return;
         }
         const e = r.data;
@@ -1139,10 +1146,10 @@
         const trunc = (e.request && e.request.truncated) || (e.response && e.response.truncated);
         if (body) {
           body.innerHTML =
-            "<p><span class='sgc-badge " + (e.ok ? "sgc-badge-ok" : "sgc-badge-fail") + "'>" + (e.ok ? "success" : "failed") + "</span> " +
+            "<p><span class='sgc-badge " + (e.ok ? "sgc-badge-ok" : "sgc-badge-fail") + "'>" + (e.ok ? t("logSuccess", "success") : t("logFailed", "failed")) + "</span> " +
             "<code>" + esc(e.channel) + "</code> · code <code>" + esc(e.code) + "</code> · " + esc(e.ms || 0) + " ms" +
             (e.profile ? " · profile <code>" + esc(e.profile) + "</code>" : "") +
-            (trunc ? " · <em>payload truncated</em>" : "") + "</p>" +
+            (trunc ? " · <em>" + esc(t("logTruncated", "payload truncated")) + "</em>" : "") + "</p>" +
             "<p><strong>" + esc(e.summary || "") + "</strong></p>" +
             (e.url ? "<p class='sgc-meta'>" + esc(e.method || "") + " " + esc(e.url) + "</p>" : "") +
             "<h3>Request</h3><pre class='sgc-log-pre'>" + esc(typeof req === "string" ? req : JSON.stringify(req, null, 2)) + "</pre>" +
