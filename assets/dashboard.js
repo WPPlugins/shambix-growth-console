@@ -135,11 +135,14 @@ function kpiLabel(k){
     kpi_impr: "helpKpiImprTitle",
     kpi_buyer: "helpKpiBuyerTitle",
     kpi_buyer_shop: "helpKpiBuyerTitle",
+    kpi_buyer_content: "helpKpiBuyerContentTitle",
     kpi_svc: "helpKpiSvcTitle",
     kpi_svc_shop: "helpKpiSvcShopTitle",
+    kpi_svc_content: "helpKpiSvcContentTitle",
     kpi_sessions: "helpKpiSessionsTitle",
     kpi_leads: "helpKpiLeadsTitle",
     kpi_leads_shop: "helpKpiLeadsShopTitle",
+    kpi_leads_content: "helpKpiLeadsContentTitle",
   };
   const byId = {
     clicks: "helpKpiClicksTitle",
@@ -325,33 +328,33 @@ const HELP = {
   striking: {title: t("helpStrikingTitle"), sub: t("helpStrikingSub"), rows: [
     [t("helpKeyWhatThisTableIs"), t("helpStrikingWhatTableBody")],
     [t("helpKeyWhyItMatters"), t("helpStrikingWhyBody")],
-    [t("colQuery"), t("helpStrikingQueryService")],
+    [t("colQuery"), tk("helpStrikingQueryService")],
     [t("colImpr"), t("helpStrikingImprBody")],
     [t("colClicks"), t("helpStrikingClicksBody")],
     [t("colPos"), t("helpStrikingPosBody")],
-    [t("helpKeyRankingPageHub"), t("helpStrikingPageHubService")],
+    [t("helpKeyRankingPageHub"), tk("helpStrikingPageHubService")],
     [t("helpKeyFilters"), t("helpStrikingFiltersBody")],
     [t("planWhatToDoSummary"), t("helpStrikingWhatToDoBody")],
   ]},
   pages: {title: t("helpPagesTitle"), sub: t("helpPagesSub"), rows: [
     [t("colPage"), t("helpPagesPageBody")],
-    [t("colType"), t("helpPagesTypeService", {service: t("filterService"), blog: t("filterBlog")})],
-    [t("helpKeyImprPrev90d"), t("helpPagesImprPrevService")],
+    [t("colType"), tk("helpPagesTypeService", {service: tk("filterService"), blog: tk("filterBlog")})],
+    [t("helpKeyImprPrev90d"), tk("helpPagesImprPrevService")],
     [t("helpKeyClicksPos"), t("helpPagesClicksPosBody")],
     [t("colTopNonBrandQuery"), t("helpPagesTopQueryBody")],
-    [t("planWhatToDoSummary"), t("helpPagesWhatToDoService")],
+    [t("planWhatToDoSummary"), tk("helpPagesWhatToDoService")],
   ]},
   pages_table: {title: t("helpPagesTableTitle"), sub: t("helpPagesTableSub"), rows: [
-    [t("helpKeyFilters"), t("helpPagesTableFiltersBody", {filters: [t("filterAll"), t("filterService"), t("filterBlog"), t("filterHobbyist")].join(" / ")})],
+    [t("helpKeyFilters"), t("helpPagesTableFiltersBody", {filters: [t("filterAll"), tk("filterService"), tk("filterBlog"), tk("filterHobbyist")].join(" / ")})],
     [t("helpKeySorting"), t("helpPagesTableSortingBody")],
-    [t("helpKeyHobbyTag"), t("helpPagesHobbyTagService")],
+    [t("helpKeyHobbyTag"), tk("helpPagesHobbyTagService")],
   ]},
   hubs: {title: t("helpHubsTitleService"), sub: t("helpHubsSubService"), rows: [
     [t("hubsStatImpr90d"), t("helpHubsImpr90dBody")],
     [t("hubsStatNonBrand"), t("helpHubsNonBrandBody")],
     [t("helpKeyIndexPill"), t("helpHubsIndexPillBody")],
     [t("helpKeyTopNonBrandQueries"), t("helpHubsTopQueriesBody")],
-    [t("planWhatToDoSummary"), t("helpHubsWhatToDoService")],
+    [t("planWhatToDoSummary"), tk("helpHubsWhatToDoService")],
   ]},
   hubs_chart: {title: t("hubsWeeklyTitle"), sub: t("helpHubsChartSubInitial"), rows: [
     [t("helpKeyWhatItShows"), t("helpHubsChartWhatShowsInitial")],
@@ -370,13 +373,13 @@ const HELP = {
     [t("helpKeyImprPos"), t("helpHubQueriesImprPosBody")],
     [t("helpKeyEmptyList"), t("helpHubQueriesEmptyBody")],
   ]},
-  tracking: {title: t("helpTrackingTitle"), sub: t("helpTrackingSubService"), rows: [
+  tracking: {title: t("helpTrackingTitle"), sub: tk("helpTrackingSubService"), rows: [
     [t("helpKeyLeadEvents"), t("helpTrackingLeadEventsBody")],
     [t("trackingReferralSpamTitle"), t("helpTrackingSpamBody")],
     [t("trackingDeadPathsTitle"), t("helpTrackingDeadPathsBody")],
     [t("helpKeyChannelsSources"), t("helpTrackingChannelsBody")],
     [t("helpKeyWhereSearchersAre"), t("helpTrackingWhereBody")],
-    [t("planWhatToDoSummary"), t("helpTrackingWhatToDoService")],
+    [t("planWhatToDoSummary"), tk("helpTrackingWhatToDoService")],
   ]},
   kpi_clicks: {title: t("helpKpiClicksTitle"), sub: t("helpKpiClicksSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiClicksShows")],
@@ -421,6 +424,18 @@ const HELP = {
   kpi_leads_shop: {title: t("helpKpiLeadsShopTitle"), sub: t("helpKpiLeadsShopSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiLeadsShopShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiLeadsShopWhy")],
+  ]},
+  kpi_buyer_content: {title: t("helpKpiBuyerContentTitle"), sub: t("helpKpiBuyerSubContent"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiBuyerContentShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiBuyerWhyContent")],
+  ]},
+  kpi_svc_content: {title: t("helpKpiSvcContentTitle"), sub: t("helpKpiSvcContentSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiSvcContentShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiSvcContentWhy")],
+  ]},
+  kpi_leads_content: {title: t("helpKpiLeadsContentTitle"), sub: t("helpKpiLeadsContentSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiLeadsContentShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiLeadsContentWhy")],
   ]},
 };
 
@@ -521,6 +536,14 @@ function isCatalogMode(){ return !!DATA.catalog_mode; }
 function isPurchaseSite(){ return DATA.site_kind === "shop" && !isCatalogMode(); }
 /** Product-category money chrome (shop or catalog). */
 function isProductSite(){ return DATA.site_kind === "shop" || isCatalogMode(); }
+/** Blog / editorial: topics are the hubs; goals are reach, engagement and signups. */
+function isContentSite(){ return DATA.site_kind === "content"; }
+/** Wording override: `${key}Content` when this is a content site and that string exists, else the existing key. */
+function tk(key, vars){
+  const ck = key + "Content";
+  const bag = (SGC && SGC.i18n) || {};
+  return t(isContentSite() && Object.prototype.hasOwnProperty.call(bag, ck) ? ck : key, vars);
+}
 /** Buyer/intent gloss: buy (checkout shop) | inquire (catalog) | hire (services). */
 function intentGlossMode(){ return isPurchaseSite() ? "buy" : (isCatalogMode() ? "inquire" : "hire"); }
 /** Sitewide or hub funnel steps. Hub cards pass onlyKeys sessions+outcomes. */
@@ -643,7 +666,7 @@ function funnelChartHTML(funnel, opts){
   }).join("");
   const aiSummary = fr && fr.summary ? `<div class="tabnote fz-ai"><span class="tn-l">${t("labelAi")}</span><p>${esc(fr.summary)}</p></div>` : "";
   const hasAi = anyAi || !!(fr && fr.summary);
-  const noOut = opts.noOutcomesNote || (shop ? t("funnelNoPurchasesSite") : t("funnelNoContactsSite"));
+  const noOut = opts.noOutcomesNote || (shop ? t("funnelNoPurchasesSite") : tk("funnelNoContactsSite"));
   const notes = [];
   if (broken) notes.push(t("funnelsScaleBreak", {x: fmt(Math.round(first / Math.max(1, steps[1].v)))}));
   if (f.note === "no_outcomes") notes.push(noOut);
@@ -789,7 +812,7 @@ function isMoneyCls(x){
 /** Empty-hub / type cell: never call unmapped product cats "blog" on shop/catalog profiles. */
 function hubFallbackLabel(x){
   const shop = isProductSite();
-  if (isMoneyCls(x)) return shop ? t("typeProduct") : t("typeService");
+  if (isMoneyCls(x)) return shop ? t("typeProduct") : tk("typeService");
   const cls = x && (x.pcls || x.cls);
   if (cls === "archive") return t("noteArchive");
   return t("noteBlog");
@@ -1115,7 +1138,7 @@ const TABS = [
   {id: "overview", label: t("tabOverview")},
   {id: "funnels", label: t("tabFunnels")},
   {id: "queries", label: t("tabSearchQueries"), cnt: DATA.striking.length},
-  {id: "hubs", label: isProductSite() ? t("tabProductPages") : t("tabServicePages"), cnt: DATA.hubs.length - 1},
+  {id: "hubs", label: isContentSite() ? t("tabTopics") : (isProductSite() ? t("tabProductPages") : t("tabServicePages")), cnt: DATA.hubs.length - 1},
   {id: "keywords", label: t("tabKeywordOpportunities"), cnt: DATA.kw.length},
   {id: "pages", label: t("tabContent"), cnt: DATA.pages.length},
   {id: "geo", label: t("tabAudience")},
@@ -1594,7 +1617,9 @@ R.overview = el => {
   const weekTips = w.map(weekTipForRow);
   const ms = (DATA.events || []).slice().sort((p, q) => String(p.d).localeCompare(String(q.d))).map(e => { let i = w.findIndex(x => x.start > e.d); if (i < 0 && w.length && e.d >= w[0].start) i = w.length; const at = i > 0 ? labels[i - 1] : null; return at ? {at, label: e.label, d: e.d} : null; }).filter(Boolean).map((m, k) => Object.assign(m, {n: k + 1}));
   const mix = DATA.mix90, mt = Object.values(mix).reduce((a, b) => a + b.i, 0) || 1;
-  const MIX = [["buyer", t("mixBuyerIntent"), "--good"], ["other", t("mixOtherUnclassified"), "--ink-3"], ["hobby", t("mixHobbyistTutorials"), "--warn"], ["brand", t("mixBrand"), "--info"]];
+  const MIX = isContentSite()
+    ? [["buyer", t("mixDiscoveryContent"), "--good"], ["hobby", t("mixOffTopicContent"), "--warn"], ["brand", t("mixBrand"), "--info"]]
+    : [["buyer", t("mixBuyerIntent"), "--good"], ["other", t("mixOtherUnclassified"), "--ink-3"], ["hobby", t("mixHobbyistTutorials"), "--warn"], ["brand", t("mixBrand"), "--info"]];
   const ch = DATA.change;
   const a = DATA.ai;
   const sitSrc = a
@@ -1628,7 +1653,7 @@ R.overview = el => {
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
   <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
-  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${intentGlossMode() === "buy" ? t("overviewQueryMixNoteShop") : (intentGlossMode() === "inquire" ? t("overviewQueryMixNoteCatalog") : t("overviewQueryMixNoteService"))}</p>
+  <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${isContentSite() ? t("overviewQueryMixNoteContent") : (intentGlossMode() === "buy" ? t("overviewQueryMixNoteShop") : (intentGlossMode() === "inquire" ? t("overviewQueryMixNoteCatalog") : t("overviewQueryMixNoteService")))}</p>
     <div class="split" style="margin:12px 0" role="img" aria-label="${t("ariaQueryMix")}">${MIX.map(([k, l, c]) => `<span title="${l}: ${fmt(mix[k]?.i || 0)}" style="width:${(mix[k]?.i || 0) / mt * 100}%;background:var(${c})"></span>`).join("")}</div>
     <div class="legend">${MIX.map(([k, l, c]) => `<span><i style="background:var(${c})"></i>${l} <b>${fmt((mix[k]?.i || 0) / mt * 100, 1)}%</b> <span class="note">(${fmt(mix[k]?.c || 0)} ${t("legendClicks")})</span></span>`).join("")}</div></div>
   ${peersHTML(DATA.peer_sites)}
@@ -1645,7 +1670,7 @@ R.overview = el => {
     <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyClicks")}</h3><p class="note">${t("overviewWeeklyClicksNote")}</p></div></div><div class="chart"><canvas id="cClk" role="img" aria-label="${t("ariaWeeklyClicksChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   </div>
   ${ms.length ? `<details class="panel ms-panel"><summary><h3>${t("overviewChartMarkersTitle", {n: ms.length})}</h3></summary>${milestoneLegendHTML(ms)}</details>` : ""}
-  <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : t("overviewChangeNoteService", {date: ch.change})}</p>
+  <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : tk("overviewChangeNoteService", {date: ch.change})}</p>
     <div class="stat-inline" style="margin-top:12px"><div><b>${ch.pre}</b><span>${t("overviewPerDayBefore")}</span></div><div><b>${ch.post}</b><span>${t("overviewPerDayAfter")}</span></div><div><b>${ch.post_days}</b><span>${t("overviewDaysOfData")}</span></div></div>
     <p class="note" style="margin-top:10px"><b>${t("overviewShipped")}</b> <span class="note">${t("overviewShippedFrom")}</span>:</p>
     ${(() => {
@@ -1665,7 +1690,7 @@ R.overview = el => {
     const rest = items.slice(SHOW);
     return `<ul class="shipped-list">${items.slice(0, SHOW).join("")}</ul>${rest.length ? `<details class="shipped-more"><summary>${esc(t("overviewShippedMore", {n: rest.length}))}</summary><ul class="shipped-list">${rest.join("")}</ul></details>` : ""}`;
     })()}
-    <p class="note" style="margin-top:10px">${isProductSite() ? t("overviewCrawlHintShop", {day: DATA.last_day}) : t("overviewCrawlHintService", {day: DATA.last_day})}</p></div>
+    <p class="note" style="margin-top:10px">${isProductSite() ? t("overviewCrawlHintShop", {day: DATA.last_day}) : tk("overviewCrawlHintService", {day: DATA.last_day})}</p></div>
   `;
   wireRecommendedPlan(el);
   DATA.kpis.forEach((k, i) => {
@@ -1691,13 +1716,13 @@ R.queries = el => {
       [t("helpKeyWhyItMatters"), t("helpStrikingWhyBody")],
       [t("colQuery"), purchase
         ? t("helpStrikingQueryShop")
-        : (isCatalogMode() ? t("helpStrikingQueryCatalog") : t("helpStrikingQueryService"))],
+        : (isCatalogMode() ? t("helpStrikingQueryCatalog") : tk("helpStrikingQueryService"))],
       [t("colImpr"), t("helpStrikingImprBody")],
       [t("colClicks"), t("helpStrikingClicksBody")],
       [t("colPos"), t("helpStrikingPosBody")],
       [t("helpKeyRankingPageHub"), product
         ? t("helpStrikingPageHubShop")
-        : t("helpStrikingPageHubService")],
+        : tk("helpStrikingPageHubService")],
       [t("helpKeyFilters"), t("helpStrikingFiltersBody")],
       [t("planWhatToDoSummary"), t("helpStrikingWhatToDoBody")],
     ],
@@ -1707,7 +1732,7 @@ R.queries = el => {
   el.innerHTML = `<div><h2>${t("queriesTitle")} ${helpBtn("queries")}</h2><p class="lede">${t("queriesLede", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div>
   ${tabNoteHTML("queries")}
   ${recommendedPlanHTML("queries", "queries")}
-  <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3><div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : t("filterService")}</button><button aria-pressed="false" data-v="blog">${t("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
+  <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3><div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : tk("filterService")}</button><button aria-pressed="false" data-v="blog">${tk("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
   ${serpHTML(DATA.serp)}
   <div class="panel"><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p><div id="qC" style="margin-top:10px"></div></div>
   <div>
@@ -1778,16 +1803,54 @@ R.queries = el => {
 };
 
 /* ---------- HUBS (Service pages / Product pages) ---------- */
+/** Blog / editorial: one row per topic. Impressions and clicks are the 90-day hub totals; visits and goals are 28 days vs the prior 28 (hub mini-funnel). */
+function reachRows(hubs){
+  const val = (h, key) => {
+    const st = ((h.funnel || {}).steps || []).find(x => x && x.key === key);
+    return st ? {v: st.value, p: st.prior} : {v: null, p: null};
+  };
+  return hubs.map(h => ({label: h.label, imp: (h.i || 0) + (h.legacy_i || 0), clk: h.c || 0, ses: val(h, "sessions"), out: val(h, "outcomes")}));
+}
+/** Blog / editorial: reach summary panel for sharing with publishers or sponsors (built from DATA.kpis + hub funnels). */
+function reachSummaryHTML(){
+  const ids = ["clicks", "impr", "sessions", "leads"];
+  const totals = (DATA.kpis || []).filter(k => ids.indexOf(k.id) >= 0).map(k => `<div><b>${fmt(k.v)}</b><span>${esc(kpiLabel(k))}</span></div>`).join("");
+  return `<div class="panel"><div class="panel-h tools"><div><h3>${t("reachSummaryTitle")}</h3><p class="note">${t("reachSummaryNote")}${DATA.topics_truncated ? " " + t("reachTruncatedNote") : ""}</p></div><div class="exp-row"><button type="button" class="btn" id="reachCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button> <button type="button" class="btn" id="reachPrint" title="${t("btnTitlePrintPdf")}">${t("btnPrintPdf")}</button></div></div>
+    <div class="stat-inline">${totals}</div><div id="reachT"></div></div>`;
+}
+function wireReachSummary(hubs){
+  const rows = reachRows(hubs);
+  const cell = o => x => (x[o].v == null ? "–" : fmt(x[o].v) + cipArrow(x[o].v, x[o].p, true));
+  const delta28 = (k, h) => ({k, h, n: 1, f: cell(k), v: x => x[k].v});
+  const box = $("#reachT");
+  if (box) table(box, [
+    {k: "label", h: t("colTopic"), cls: "q"},
+    {k: "imp", h: t("reachColImpr"), n: 1},
+    {k: "clk", h: t("reachColClicks"), n: 1},
+    delta28("ses", t("reachColSessions")),
+    delta28("out", t("reachColGoals")),
+  ], rows, {sort: "imp", nofooter: true});
+  const csv = $("#reachCsv");
+  if (csv) csv.onclick = () => {
+    const out = rows.map(x => [x.label, x.imp, x.clk, x.ses.v, x.ses.p, x.out.v, x.out.p]);
+    downloadCSV(exportFileName("topics", "csv"), ["topic", "impressions_90d", "clicks_90d", "sessions_28d", "sessions_prev_28d", "goals_28d", "goals_prev_28d"], out, PREFS.csv_delim);
+    const o = csv.textContent; csv.textContent = t("btnExportedN", {n: out.length}); setTimeout(() => { csv.textContent = o; }, 2000);
+  };
+  const pr = $("#reachPrint");
+  if (pr) pr.onclick = () => window.print();
+}
 R.hubs = el => {
   const hubs = DATA.hubs.filter(h => h.key !== "home");
   const shop = isProductSite();
-  const tabLabel = shop ? t("tabProductPages") : t("tabServicePages");
-  const money = shop ? t("typeProduct") : t("typeService");
+  const tabLabel = isContentSite() ? t("tabTopics") : (shop ? t("tabProductPages") : t("tabServicePages"));
+  const money = shop ? t("typeProduct") : tk("typeService");
   HELP.hubs = {
-    title: shop ? t("helpHubsTitleShop") : t("helpHubsTitleService"),
-    sub: shop
-      ? t("helpHubsSubShop")
-      : t("helpHubsSubService"),
+    title: isContentSite() ? t("helpHubsTitleContent") : (shop ? t("helpHubsTitleShop") : t("helpHubsTitleService")),
+    sub: isContentSite()
+      ? t("helpHubsSubContent")
+      : (shop
+        ? t("helpHubsSubShop")
+        : t("helpHubsSubService")),
     rows: [
       [t("hubsStatImpr90d"), t("helpHubsImpr90dBody")],
       [t("hubsStatNonBrand"), t("helpHubsNonBrandBody")],
@@ -1795,14 +1858,14 @@ R.hubs = el => {
       [t("helpKeyTopNonBrandQueries"), t("helpHubsTopQueriesBody")],
       [t("planWhatToDoSummary"), shop
         ? t("helpHubsWhatToDoShop")
-        : t("helpHubsWhatToDoService")],
+        : tk("helpHubsWhatToDoService")],
     ],
   };
   HELP.hubs_chart = {
     title: t("hubsWeeklyTitle"),
     sub: shop
       ? t("helpHubsChartSubShop")
-      : t("helpHubsChartSubService"),
+      : tk("helpHubsChartSubService"),
     rows: [
       [t("helpKeyWhatItShows"), t("helpHubsChartWhatShowsRuntime")],
       [t("helpKeyBrandIncluded"), t("helpHubsChartBrandBody")],
@@ -1810,7 +1873,7 @@ R.hubs = el => {
     ],
   };
   HELP.hub_card = {
-    title: shop ? t("helpHubCardTitleShop") : t("helpHubCardTitleService"),
+    title: shop ? t("helpHubCardTitleShop") : tk("helpHubCardTitleService"),
     sub: t("helpHubCardSubRuntime"),
     rows: [
       [t("hubsStatImpr90d"), t("helpHubCardImprBody")],
@@ -1824,11 +1887,11 @@ R.hubs = el => {
     title: t("helpKeyTopNonBrandQueries"),
     sub: t("helpHubQueriesSub"),
     rows: [
-      [t("colQuery"), shop ? t("helpHubQueriesQueryProductPage") : t("helpHubQueriesQueryServicePage")],
+      [t("colQuery"), isContentSite() ? t("helpHubQueriesQueryContent") : (shop ? t("helpHubQueriesQueryProductPage") : t("helpHubQueriesQueryServicePage"))],
       [t("helpKeyImprPos"), t("helpHubQueriesImprPosBody")],
-      [t("helpKeyEmptyList"), isPurchaseSite()
+      [t("helpKeyEmptyList"), isContentSite() ? t("helpHubQueriesEmptyContent") : (isPurchaseSite()
         ? t("helpHubQueriesEmptyShop")
-        : (isCatalogMode() ? t("helpHubQueriesEmptyCatalog") : t("helpHubQueriesEmptyService"))],
+        : (isCatalogMode() ? t("helpHubQueriesEmptyCatalog") : t("helpHubQueriesEmptyService")))],
     ],
   };
   const weekAxis = DATA.weeks_axis || [];
@@ -1857,15 +1920,15 @@ R.hubs = el => {
     if (order.length < 2) return list.map(u => hubUrlRow(u, true)).join("");
     return order.map(k => `<div class="url-lang">${langBadgeInner(k)}</div>` + buckets[k].map(u => hubUrlRow(u, false)).join("")).join("");
   };
-  el.innerHTML = `<div><h2>${esc(tabLabel)} ${helpBtn("hubs")}</h2><p class="lede">${t("hubsLede")}</p></div>
-  ${tabNoteHTML("hubs")}
+  el.innerHTML = `<div><h2>${esc(tabLabel)} ${helpBtn("hubs")}</h2><p class="lede">${tk("hubsLede")}</p></div>
+  ${tabNoteHTML("hubs")}${isContentSite() ? reachSummaryHTML() : ""}
   <div class="panel"><div class="panel-h"><div><h3>${t("hubsWeeklyTitle")} ${helpBtn("hubs_chart")}</h3><p class="note">${t("hubsWeeklyNote")}</p></div><button type="button" class="btn" id="hubJpg" title="${t("btnTitleExportJpgChart")}">${t("btnExportJpg")}</button></div><div class="legend" style="margin:-4px 0 12px">${hubs.map(h => `<span><i style="background:var(${HUBC[h.key]})"></i>${esc(h.label)}</span>`).join("")}</div><div class="chart"><canvas id="hubC" role="img" aria-label="${t("ariaHubsChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   <div class="grid g2">${hubs.map(h => { const nbShare = h.i + h.legacy_i ? Math.round(h.nonbrand_i / (h.brand_i + h.nonbrand_i || 1) * 100) : 0;
     return `<div class="panel hubcard"><div class="hubhead"><h3 style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:2px;background:var(${HUBC[h.key]});display:inline-block"></i>${esc(h.label)}${helpBtn("hub_card")}</h3>
       <div class="stat-inline"><div><b>${fmt(h.i + h.legacy_i)}</b><span>${t("hubsStatImpr90d")}</span></div><div><b>${fmt(h.c)}</b><span>${t("legendClicks")}</span></div><div><b class="${nbShare < 30 ? "down" : "up"}">${fmt(nbShare)}%</b><span>${t("hubsStatNonBrand")}</span></div></div></div>
       ${funnelHTML(h.funnel, {
         onlyKeys: ["sessions", "outcomes"],
-        outcomeLabel: isPurchaseSite() ? t("funnelStepPurchasesOnPage") : t("funnelStepContactsOnPage"),
+        outcomeLabel: isContentSite() ? t("funnelStepGoalsOnPage") : (isPurchaseSite() ? t("funnelStepPurchasesOnPage") : t("funnelStepContactsOnPage")),
       })}
       <div class="urls">${hubUrlsHtml(h.urls)}</div>
       <div><p class="note" style="margin:0 0 4px">${t("hubsTopQueriesLabel")} ${helpBtn("hub_queries")}</p>${h.nonbrand.length ? `<div class="hub-nb" data-hub="${esc(h.key)}"></div>` : `<p class="empty">${t("emptyNoNonBrandQueries")}</p>`}</div>
@@ -1905,6 +1968,7 @@ R.hubs = el => {
     downloadChartJPG(c, exportFileName("weekly-impressions-by-hub", "jpg"), hubs.map(h => ({label: h.label, color: cssv(HUBC[h.key])})));
     const o = hubJpg.textContent; hubJpg.textContent = t("btnExported"); setTimeout(() => { hubJpg.textContent = o; }, 2000);
   };
+  if (isContentSite()) wireReachSummary(hubs);
   wireHelp(el);
 };
 
@@ -1925,12 +1989,12 @@ R.keywords = el => {
   const product = isProductSite();
   const purchase = isPurchaseSite();
   const gloss = intentGlossMode();
-  const hubCol = product ? t("filterProduct") : t("filterService");
-  const hubAria = product ? t("ariaProductHub") : t("ariaServiceHub");
-  const txLabel = gloss === "buy" ? t("filterTxBuy") : (gloss === "inquire" ? t("filterTxInquire") : t("filterTxHire"));
-  const intentSum = gloss === "buy" ? t("keywordsSumBuyIntent") : (gloss === "inquire" ? t("keywordsSumInquireIntent") : t("keywordsSumHireIntent"));
-  const commLabel = gloss === "buy" ? t("filterCommShop") : (gloss === "inquire" ? t("filterCommCatalog") : t("filterCommService"));
-  const probLabel = gloss === "buy" ? t("filterProbShop") : (gloss === "inquire" ? t("filterProbCatalog") : t("filterProbService"));
+  const hubCol = product ? t("filterProduct") : tk("filterService");
+  const hubAria = product ? t("ariaProductHub") : tk("ariaServiceHub");
+  const txLabel = gloss === "buy" ? t("filterTxBuy") : (gloss === "inquire" ? t("filterTxInquire") : tk("filterTxHire"));
+  const intentSum = gloss === "buy" ? t("keywordsSumBuyIntent") : (gloss === "inquire" ? t("keywordsSumInquireIntent") : tk("keywordsSumHireIntent"));
+  const commLabel = gloss === "buy" ? t("filterCommShop") : (gloss === "inquire" ? t("filterCommCatalog") : tk("filterCommService"));
+  const probLabel = gloss === "buy" ? t("filterProbShop") : (gloss === "inquire" ? t("filterProbCatalog") : tk("filterProbService"));
   const tp = x => hubTargetPage(DATA.kw_meta.hubs[x.hub], x.lang);
   const nRank = kw.filter(x => x.pos).length;
   const showTrends = !!(DATA.kw_meta && DATA.kw_meta.show_trends);
@@ -2089,53 +2153,53 @@ R.pages = el => {
   const svc = P.filter(p => isMoneyCls(p));
   const blog = P.filter(p => !isMoneyCls(p) && (p.cls === "blog" || p.cls === "archive"));
   const hobbyI = blog.filter(p => p.hobby).reduce((a, b) => a + b.i, 0), blogI = blog.reduce((a, b) => a + b.i, 0);
-  const moneyBtn = shop ? t("filterProduct") : t("filterService");
-  const moneyImpr = shop ? t("pagesStatProductImpr") : t("pagesStatServiceImpr");
+  const moneyBtn = shop ? t("filterProduct") : tk("filterService");
+  const moneyImpr = shop ? t("pagesStatProductImpr") : tk("pagesStatServiceImpr");
   HELP.pages = {
     title: t("helpPagesTitle"),
     sub: t("helpPagesSub"),
     rows: [
       [t("colPage"), t("helpPagesPageBody")],
       [t("colType"), shop
-        ? t("helpPagesTypeShop", {product: t("filterProduct"), blog: t("filterBlog")})
-        : t("helpPagesTypeService", {service: t("filterService"), blog: t("filterBlog")})],
-      [t("helpKeyImprPrev90d"), shop ? t("helpPagesImprPrevShop") : t("helpPagesImprPrevService")],
+        ? t("helpPagesTypeShop", {product: t("filterProduct"), blog: tk("filterBlog")})
+        : tk("helpPagesTypeService", {service: tk("filterService"), blog: tk("filterBlog")})],
+      [t("helpKeyImprPrev90d"), shop ? t("helpPagesImprPrevShop") : tk("helpPagesImprPrevService")],
       [t("helpKeyClicksPos"), t("helpPagesClicksPosBody")],
       [t("colTopNonBrandQuery"), t("helpPagesTopQueryBody")],
       [t("planWhatToDoSummary"), isPurchaseSite()
         ? t("helpPagesWhatToDoShop")
-        : (isCatalogMode() ? t("helpPagesWhatToDoCatalog") : t("helpPagesWhatToDoService"))],
+        : (isCatalogMode() ? t("helpPagesWhatToDoCatalog") : tk("helpPagesWhatToDoService"))],
     ],
   };
   HELP.pages_table = {
     title: t("helpPagesTableTitle"),
     sub: t("helpPagesTableSub"),
     rows: [
-      [t("helpKeyFilters"), t("helpPagesTableFiltersBody", {filters: [t("filterAll"), moneyBtn, t("filterBlog"), t("filterHobbyist")].join(" / ")})],
+      [t("helpKeyFilters"), t("helpPagesTableFiltersBody", {filters: [t("filterAll"), moneyBtn, tk("filterBlog"), tk("filterHobbyist")].join(" / ")})],
       [t("helpKeySorting"), t("helpPagesTableSortingBody")],
       [t("helpKeyHobbyTag"), isPurchaseSite()
         ? t("helpPagesHobbyTagShop")
-        : (isCatalogMode() ? t("helpPagesHobbyTagCatalog") : t("helpPagesHobbyTagService"))],
+        : (isCatalogMode() ? t("helpPagesHobbyTagCatalog") : tk("helpPagesHobbyTagService"))],
     ],
   };
   const pagesRoute = isPurchaseSite()
     ? t("pagesLedeRouteShop")
-    : (isCatalogMode() ? t("pagesLedeRouteCatalog") : t("pagesLedeRouteService"));
+    : (isCatalogMode() ? t("pagesLedeRouteCatalog") : tk("pagesLedeRouteService"));
   el.innerHTML = `<div><h2>${t("pagesTitle")} ${helpBtn("pages")}</h2><p class="lede">${t("pagesLedePrefix")} ${blogI ? t("pagesLedeBlogTraffic", {n: fmt(blogI)}) + " " : ""}${pagesRoute}</p></div>
   ${tabNoteHTML("pages")}
   ${recommendedPlanHTML("pages", "pages")}
-  <div class="panel"><div class="stat-inline"><div><b>${fmt(blogI)}</b><span>${t("pagesStatBlogImpr")}</span></div><div><b>${fmt(blogI ? Math.round(hobbyI / blogI * 100) : 0)}%</b><span>${t("pagesStatHobbyistShare")}</span></div><div><b>${fmt(svc.reduce((a, b) => a + b.i, 0))}</b><span>${moneyImpr}</span></div><div><b>${fmt(P.length)}</b><span>${t("pagesStatSeenByGoogle")}</span></div></div></div>
-  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3><div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${t("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${t("filterHobbyist")}</button><button data-v="decaying" aria-pressed="false">${t("filterDecaying")}</button><button data-v="rising" aria-pressed="false">${t("filterRising")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>
+  <div class="panel"><div class="stat-inline"><div><b>${fmt(blogI)}</b><span>${tk("pagesStatBlogImpr")}</span></div><div><b>${fmt(blogI ? Math.round(hobbyI / blogI * 100) : 0)}%</b><span>${tk("pagesStatHobbyistShare")}</span></div><div><b>${fmt(svc.reduce((a, b) => a + b.i, 0))}</b><span>${moneyImpr}</span></div><div><b>${fmt(P.length)}</b><span>${t("pagesStatSeenByGoogle")}</span></div></div></div>
+  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3><div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${tk("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${tk("filterHobbyist")}</button><button data-v="decaying" aria-pressed="false">${t("filterDecaying")}</button><button data-v="rising" aria-pressed="false">${t("filterRising")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>
   ${(DATA.cannibalisation && DATA.cannibalisation.length) ? `<div class="panel"><h3>${t("cannibalTitle")}</h3><div id="pCann" style="margin-top:10px"></div></div>` : ""}`;
   const typeLabel = x => {
-    if (isMoneyCls(x)) return shop ? t("typeProduct") : t("typeService");
+    if (isMoneyCls(x)) return shop ? t("typeProduct") : tk("typeService");
     if (x.cls === "archive") return t("noteArchive");
     if (x.cls === "blog") return t("noteBlog");
     return x.cls;
   };
   const decSet = new Set((DATA.decaying_pages || []).map(x => pathKey(x.page)));
   const riseSet = new Set((DATA.rising_pages || []).map(x => pathKey(x.page)));
-  const cols = [{k: "page", h: t("colPage"), cls: "q", f: x => `<code style="font:12px var(--f-mono)">${esc(x.page)}</code>${x.hobby ? ` <span class="chip hobby">${t("chipHobby")}</span>` : ""}`},
+  const cols = [{k: "page", h: t("colPage"), cls: "q", f: x => `<code style="font:12px var(--f-mono)">${esc(x.page)}</code>${x.hobby ? ` <span class="chip hobby">${tk("chipHobby")}</span>` : ""}`},
     {k: "cls", h: t("colType"), f: x => `<span class="chip ${isMoneyCls(x) ? "buyer" : ""}">${esc(typeLabel(x))}</span>`},
     {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
     {k: "pi", h: t("colPrev90d"), n: 1, f: x => fmt(x.pi)},
@@ -2181,20 +2245,20 @@ R.pages = el => {
 
 /* ---------- FUNNELS ---------- */
 R.funnels = el => {
-  const funnelsLede = isPurchaseSite() ? t("funnelsLedeShop") : (isCatalogMode() ? t("funnelsLedeCatalog") : t("funnelsLedeService"));
+  const funnelsLede = isPurchaseSite() ? t("funnelsLedeShop") : (isCatalogMode() ? t("funnelsLedeCatalog") : tk("funnelsLedeService"));
   HELP.funnels = {
     title: t("helpFunnelsTitle"),
     sub: t("helpFunnelsSub"),
     rows: [
-      [t("helpKeyWhatItShows"), isPurchaseSite() ? t("helpFunnelsWhatBodyShop") : (isCatalogMode() ? t("helpFunnelsWhatBodyCatalog") : t("helpFunnelsWhatBodyService"))],
+      [t("helpKeyWhatItShows"), isPurchaseSite() ? t("helpFunnelsWhatBodyShop") : (isCatalogMode() ? t("helpFunnelsWhatBodyCatalog") : tk("helpFunnelsWhatBodyService"))],
       [t("helpKeyPaths"), t("helpFunnelsPathsBody")],
     ],
   };
   const funnelOpts = {
     title: t("funnelSiteTitle"),
     sitewide: true,
-    outcomeLabel: isPurchaseSite() ? t("funnelStepPurchases") : t("funnelStepOutcomes"),
-    noOutcomesNote: isPurchaseSite() ? t("funnelNoPurchasesSite") : t("funnelNoContactsSite"),
+    outcomeLabel: isPurchaseSite() ? t("funnelStepPurchases") : tk("funnelStepOutcomes"),
+    noOutcomesNote: isPurchaseSite() ? t("funnelNoPurchasesSite") : tk("funnelNoContactsSite"),
   };
   const siteFunnel = funnelChartHTML(DATA.funnel, funnelOpts);
   const pg = DATA.path_graph || {};
@@ -2338,7 +2402,7 @@ R.tracking = el => {
     title: t("helpTrackingTitle"),
     sub: shop
       ? t("helpTrackingSubShop")
-      : (isCatalogMode() ? t("helpTrackingSubCatalog") : t("helpTrackingSubService")),
+      : (isCatalogMode() ? t("helpTrackingSubCatalog") : tk("helpTrackingSubService")),
     rows: [
       [shop ? t("helpKeyPurchaseEvents") : t("helpKeyLeadEvents"), shop
         ? t("helpTrackingPurchaseEventsBody")
@@ -2347,7 +2411,7 @@ R.tracking = el => {
       [t("trackingDeadPathsTitle"), t("helpTrackingDeadPathsBody")],
       [t("planWhatToDoSummary"), shop
         ? t("helpTrackingWhatToDoShop")
-        : (isCatalogMode() ? t("helpTrackingWhatToDoCatalog") : t("helpTrackingWhatToDoService"))],
+        : (isCatalogMode() ? t("helpTrackingWhatToDoCatalog") : tk("helpTrackingWhatToDoService"))],
     ],
   };
   const leadKind = shop ? "purchases" : "leads";
@@ -2409,7 +2473,7 @@ R.tracking = el => {
       if (isCatalogMode()) {
         return { title: t("check_zero_outcomes_title_catalog"), fix: t("check_zero_outcomes_fix_catalog") };
       }
-      return { title: t("check_zero_outcomes_title_service"), fix: t("check_zero_outcomes_fix_service") };
+      return { title: tk("check_zero_outcomes_title_service"), fix: tk("check_zero_outcomes_fix_service") };
     }
     const title = t("check_" + code + "_title");
     const fix = t("check_" + code + "_fix");
@@ -2453,7 +2517,7 @@ R.tracking = el => {
     : "";
   const trackingLede = shop
     ? t("trackingLedeShop")
-    : (isCatalogMode() ? t("trackingLedeCatalog") : t("trackingLedeService"));
+    : (isCatalogMode() ? t("trackingLedeCatalog") : tk("trackingLedeService"));
   el.innerHTML = `<div><h2>${t("tabTrackingHealth")} ${helpBtn("tracking")}</h2><p class="lede">${trackingLede}</p></div>
   ${tabNoteHTML("tracking")}
   ${checklist}

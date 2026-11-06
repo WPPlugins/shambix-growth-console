@@ -7,9 +7,68 @@ defined( 'ABSPATH' ) || exit;
 
 class SHAMGRCO_Wizard {
 
+	/** Minimum Growth Cloud balance before onboarding lets the user start the AI site-profile build. */
+	const MIN_CREDITS = 100;
+
 	public static function init() {
 		add_action( 'admin_post_shamgrco_wizard_start', array( __CLASS__, 'start_claude' ) );
 		add_action( 'admin_post_shamgrco_wizard_cloud', array( __CLASS__, 'save_cloud_key' ) );
+		add_action( 'admin_post_shamgrco_wizard_recheck_credits', array( __CLASS__, 'recheck_credits' ) );
+	}
+
+	/**
+	 * Onboarding credit gate: Growth Cloud mode needs MIN_CREDITS before the profile build starts.
+	 * Not applicable in direct mode (own Anthropic key) or without a Cloud key.
+	 *
+	 * @param bool $force Bypass the cached /v1/me balance.
+	 * @return array{applies:bool,ok:bool,balance:?int,error:string,portal:string}
+	 */
+	public static function credits_gate( $force = false ) {
+		$gate = array(
+			'applies' => false,
+			'ok'      => true,
+			'balance' => null,
+			'error'   => '',
+			'portal'  => '',
+		);
+		if ( ! class_exists( 'SHAMGRCO_Settings' ) || ! class_exists( 'SHAMGRCO_Cloud' ) || 'cloud' !== SHAMGRCO_Settings::ai_mode() ) {
+			return $gate;
+		}
+		$cs              = SHAMGRCO_Cloud::ui_status( $force );
+		$gate['applies'] = true;
+		$gate['balance'] = $cs['balance'];
+		$gate['error']   = (string) $cs['error'];
+		$gate['portal']  = (string) $cs['portal'];
+		$gate['ok']      = ! empty( $cs['connected'] ) && null !== $cs['balance'] && (int) $cs['balance'] >= self::MIN_CREDITS;
+		return $gate;
+	}
+
+	/** User-facing explanation for a failed credits_gate(). */
+	public static function credits_gate_message( array $gate ) {
+		if ( null === $gate['balance'] ) {
+			return sprintf(
+				/* translators: %s: error message */
+				__( 'Could not check your Growth Cloud credits: %s', 'shambix-growth-console' ),
+				'' !== $gate['error'] ? $gate['error'] : __( 'no balance returned', 'shambix-growth-console' )
+			);
+		}
+		return sprintf(
+			/* translators: 1: current credit balance, 2: minimum credits required */
+			__( 'This site has %1$d Growth Cloud credits. At least %2$d are needed to build your site profile. Add credits in the portal, then check again.', 'shambix-growth-console' ),
+			(int) $gate['balance'],
+			self::MIN_CREDITS
+		);
+	}
+
+	/** Force a fresh balance check from the wizard, then return to the dashboard. */
+	public static function recheck_credits() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed', 'shambix-growth-console' ), 403 );
+		}
+		check_admin_referer( 'shamgrco_wizard_recheck_credits' );
+		self::credits_gate( true );
+		wp_safe_redirect( admin_url( 'admin.php?page=shamgrco' ) );
+		exit;
 	}
 
 	/** True when there is no profile, or the default/current is not ready. */
@@ -749,30 +808,38 @@ class SHAMGRCO_Wizard {
 	}
 
 	/**
+	 * Raw default-language slug from the active multilingual plugin (WPML, else Polylang), e.g. "pt-br".
+	 * Empty when neither is active: callers fall back to the WordPress locale.
+	 *
+	 * @return string
+	 */
+	public static function default_language_raw() {
+		$flags = self::plugin_flags();
+		if ( ! empty( $flags['wpml'] ) ) {
+			$def = self::wpml_filter( 'wpml_default_language', null );
+			if ( is_string( $def ) && '' !== $def ) {
+				return $def;
+			}
+		}
+		if ( ! empty( $flags['polylang'] ) && function_exists( 'pll_default_language' ) ) {
+			$def = pll_default_language( 'slug' );
+			if ( is_string( $def ) && '' !== $def ) {
+				return $def;
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Site primary language (never assume English).
 	 * Order: WPML default → Polylang default → WPLANG / locale → bloginfo language.
 	 *
 	 * @return string 2-letter code
 	 */
 	public static function primary_lang_code() {
-		$flags = self::plugin_flags();
-		if ( ! empty( $flags['wpml'] ) ) {
-			$def = self::wpml_filter( 'wpml_default_language', null );
-			if ( is_string( $def ) && '' !== $def ) {
-				$code = self::normalize_lang_code( $def );
-				if ( $code ) {
-					return $code;
-				}
-			}
-		}
-		if ( ! empty( $flags['polylang'] ) && function_exists( 'pll_default_language' ) ) {
-			$def = pll_default_language( 'slug' );
-			if ( is_string( $def ) && '' !== $def ) {
-				$code = self::normalize_lang_code( $def );
-				if ( $code ) {
-					return $code;
-				}
-			}
+		$code = self::normalize_lang_code( self::default_language_raw() );
+		if ( $code ) {
+			return $code;
 		}
 		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
 		$code   = self::normalize_lang_code( $locale );
@@ -1090,9 +1157,11 @@ class SHAMGRCO_Wizard {
 			'services' => shamgrco_default_regex_buyer_for_kind( 'services', false ),
 			'shop'     => shamgrco_default_regex_buyer_for_kind( 'shop', false ),
 			'catalog'  => shamgrco_default_regex_buyer_for_kind( 'shop', true ),
+			'content'  => shamgrco_default_regex_buyer_for_kind( 'content', false ),
 			'hint'     => 'Generic buyer-regex templates by site_kind. Infer site-specific tokens from menus/pages/products first. '
 				. 'If nothing useful can be inferred, ask_user their preference (or confirm Global vs local geo). '
-				. 'Only then fall back to the matching template (services / shop / catalog). Never leave a mismatched factory pattern.',
+				. 'Only then fall back to the matching template (services / shop / catalog). Never leave a mismatched factory pattern. '
+				. 'For site_kind=content (blog / editorial) leave regex_buyer empty: the dashboard treats every non-brand, non-off-topic query as on-topic.',
 		);
 
 		return array(
@@ -1656,9 +1725,17 @@ class SHAMGRCO_Wizard {
 		$pstatus = $st['profile_status'] ? $st['profile_status'] : 'draft';
 		$cta     = ( 'needs_claude_check' === $pstatus ) ? __( 'Start AI Recheck', 'shambix-growth-console' ) : __( 'Start AI Build', 'shambix-growth-console' );
 
+		// Cloud step only counts as done once the balance covers the profile build. Sites that already
+		// have a ready profile or dashboard data are never pushed back (existing installs, low balance).
+		$gate = null;
+		if ( ! empty( $st['cloud'] ) && empty( $st['profile'] ) && empty( $st['data'] ) ) {
+			$gate = self::credits_gate();
+		}
+		$credits_block = $gate && ! $gate['ok'];
+
 		$steps = array(
 			'google'  => ! empty( $st['google'] ),
-			'cloud'   => ! empty( $st['cloud'] ),
+			'cloud'   => ! empty( $st['cloud'] ) && ! $credits_block,
 			'profile' => ! empty( $st['profile'] ),
 			'data'    => ! empty( $st['data'] ),
 		);
@@ -1848,6 +1925,16 @@ class SHAMGRCO_Wizard {
 						<h3><?php echo esc_html__( 'Connect Growth Cloud', 'shambix-growth-console' ); ?></h3>
 						<?php if ( ! empty( $steps['cloud'] ) ) : ?>
 							<p class="sgc-wizard-ok"><?php echo esc_html__( 'AI credits are ready for profiling and analysis.', 'shambix-growth-console' ); ?></p>
+						<?php elseif ( $credits_block ) : ?>
+							<p><?php echo esc_html__( 'Growth Cloud is connected.', 'shambix-growth-console' ); ?> <strong><?php echo esc_html( self::credits_gate_message( $gate ) ); ?></strong></p>
+							<p class="sgc-wizard-actions">
+								<?php if ( ! empty( $gate['portal'] ) ) : ?>
+									<a class="button button-primary" href="<?php echo esc_url( $gate['portal'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'Add credits', 'shambix-growth-console' ); ?></a>
+								<?php endif; ?>
+								<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=shamgrco_wizard_recheck_credits' ), 'shamgrco_wizard_recheck_credits' ) ); ?>"><?php echo esc_html__( 'Check again', 'shambix-growth-console' ); ?></a>
+								<a class="button-link" href="<?php echo esc_url( $help_c ); ?>"><?php echo esc_html__( 'About credits', 'shambix-growth-console' ); ?></a>
+								<a class="button-link" href="<?php echo esc_url( $settings ); ?>"><?php echo esc_html__( 'Settings', 'shambix-growth-console' ); ?></a>
+							</p>
 						<?php elseif ( 'google' === $current ) : ?>
 							<p class="sgc-meta"><?php echo esc_html__( 'Next: paste a site API key from the Growth Cloud portal (powers AI Build and advice).', 'shambix-growth-console' ); ?></p>
 						<?php else : ?>
@@ -1987,6 +2074,13 @@ class SHAMGRCO_Wizard {
 							$bal
 						)
 						: __( 'Growth Cloud connected.', 'shambix-growth-console' );
+					if ( null !== $bal && $bal < self::MIN_CREDITS && 'cloud' === SHAMGRCO_Settings::ai_mode() ) {
+						$msg .= ' ' . sprintf(
+							/* translators: %d: minimum credits required */
+							__( 'At least %d credits are needed to build your site profile.', 'shambix-growth-console' ),
+							self::MIN_CREDITS
+						);
+					}
 				}
 			} finally {
 				if ( class_exists( 'SHAMGRCO_Log' ) ) {
@@ -2007,6 +2101,13 @@ class SHAMGRCO_Wizard {
 		check_admin_referer( 'shamgrco_wizard_start' );
 		if ( ! SHAMGRCO_Settings::ai_ready() ) {
 			set_transient( 'shamgrco_notice_' . get_current_user_id(), __( 'Add a Growth Cloud API key in the Get started wizard (step 2) first.', 'shambix-growth-console' ), 60 );
+			wp_safe_redirect( admin_url( 'admin.php?page=shamgrco' ) );
+			exit;
+		}
+		// Fresh balance (not the 5-min cache): block the build until the Cloud site has MIN_CREDITS.
+		$gate = self::credits_gate( true );
+		if ( ! $gate['ok'] ) {
+			set_transient( 'shamgrco_notice_' . get_current_user_id(), self::credits_gate_message( $gate ), 60 );
 			wp_safe_redirect( admin_url( 'admin.php?page=shamgrco' ) );
 			exit;
 		}

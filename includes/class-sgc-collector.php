@@ -554,20 +554,175 @@ class SHAMGRCO_Collector {
 		return array_values( array_unique( $out ) );
 	}
 
+	/** Path suffix of the synthetic page that carries folded topic rows (prefix-matches its hub, never a real URL). */
+	const TOPIC_ROW_SUFFIX = '__posts/';
+
+	/** @var bool Set by topic_paths() when a topic hit the per-topic post cap. */
+	private static $topic_truncated = false;
+
+	/**
+	 * Blog / editorial: map every published post filed under a topic hub (a category / tag archive) to that hub.
+	 * Reads term relationships directly (no WP_Query), so WPML / Polylang language filters cannot hide translated posts.
+	 * A post in several topics counts once: the first hub in profile order wins (matches the single-valued page2hub).
+	 *
+	 * @param array $hubs Work hubs map.
+	 * @return array<string,string> path_key => hub key
+	 */
+	public static function topic_paths( $hubs ) {
+		$map                    = array();
+		$cap                    = 3000;
+		self::$topic_truncated = false;
+		// Terms that are themselves a topic hub: a parent hub must not swallow a child hub's posts.
+		$own = array();
+		foreach ( (array) $hubs as $hub_key => $hub ) {
+			if ( ! is_array( $hub ) ) {
+				continue;
+			}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $hub, false ) as $path ) {
+				$obj = self::resolve_path_object( $path );
+				if ( $obj && 'term' === $obj['type'] && ! empty( $obj['taxonomy'] ) ) {
+					$own[ (string) $hub_key ][] = array( (int) $obj['id'], $obj['taxonomy'] );
+				}
+			}
+		}
+		foreach ( (array) $hubs as $hub_key => $hub ) {
+			if ( ! is_array( $hub ) ) {
+				continue;
+			}
+			$ids = array();
+			foreach ( SHAMGRCO_Profiles::hub_paths( $hub, false ) as $path ) {
+				$obj = self::resolve_path_object( $path );
+				if ( ! $obj || 'term' !== $obj['type'] || empty( $obj['taxonomy'] ) ) {
+					continue;
+				}
+				$terms = array( (int) $obj['id'] );
+				$kids  = get_term_children( (int) $obj['id'], $obj['taxonomy'] );
+				if ( ! is_wp_error( $kids ) ) {
+					$skip = array();
+					foreach ( $own as $other_key => $pairs ) {
+						if ( (string) $hub_key === (string) $other_key ) {
+							continue;
+						}
+						foreach ( $pairs as $pr ) {
+							if ( $pr[1] !== $obj['taxonomy'] || $pr[0] === (int) $obj['id'] ) {
+								continue;
+							}
+							$skip[] = $pr[0];
+							$sub    = get_term_children( $pr[0], $pr[1] );
+							if ( ! is_wp_error( $sub ) ) {
+								$skip = array_merge( $skip, array_map( 'intval', $sub ) );
+							}
+						}
+					}
+					$terms = array_merge( $terms, array_diff( array_map( 'intval', $kids ), $skip ) );
+				}
+				$found = get_objects_in_term( $terms, $obj['taxonomy'] );
+				if ( ! is_wp_error( $found ) ) {
+					$ids = array_merge( $ids, array_map( 'intval', $found ) );
+				}
+			}
+			$ids = array_unique( $ids );
+			if ( count( $ids ) > $cap ) {
+				self::$topic_truncated = true;
+				$ids                   = array_slice( $ids, 0, $cap );
+			}
+			if ( ! $ids ) {
+				continue;
+			}
+			_prime_post_caches( $ids, false, false );
+			foreach ( $ids as $id ) {
+				if ( 'publish' !== get_post_status( $id ) || ! is_post_type_viewable( get_post_type( $id ) ) ) {
+					continue;
+				}
+				$link = get_permalink( $id );
+				if ( ! $link ) {
+					continue;
+				}
+				$pk = self::path_key( $link );
+				if ( ! isset( $map[ $pk ] ) ) {
+					$map[ $pk ] = (string) $hub_key;
+				}
+			}
+		}
+		return $map;
+	}
+
+	/**
+	 * Fold per-post daily rows into one row per (day, topic) so gsc_svc_daily stays small and every
+	 * existing consumer (hub weekly series, service KPI, change panel) keeps working unchanged.
+	 * Rows for hub-own URLs / Done-task pages stay raw; pages that belong to no topic are dropped.
+	 *
+	 * @param array $rows   Rows {d, page, c, i, p} with page already a site path.
+	 * @param array $topics path_key => hub key (topic_paths()).
+	 * @param array $raw    path_key => true: keep these rows untouched.
+	 * @param array $anchor hub key => synthetic anchor page for the folded rows.
+	 * @return array
+	 */
+	public static function fold_topic_rows( $rows, $topics, $raw, $anchor ) {
+		$out = array();
+		$agg = array();
+		foreach ( $rows as $r ) {
+			$pk = self::path_key( $r['page'] );
+			if ( isset( $raw[ $pk ] ) ) {
+				$out[] = $r;
+				continue;
+			}
+			if ( ! isset( $topics[ $pk ] ) || ! isset( $anchor[ $topics[ $pk ] ] ) ) {
+				continue;
+			}
+			$h = $topics[ $pk ];
+			$k = $h . "\0" . $r['d'];
+			if ( ! isset( $agg[ $k ] ) ) {
+				$agg[ $k ] = array( 'd' => $r['d'], 'page' => $anchor[ $h ], 'c' => 0, 'i' => 0, 'pw' => 0.0 );
+			}
+			$agg[ $k ]['c']  += (int) $r['c'];
+			$agg[ $k ]['i']  += (int) $r['i'];
+			$agg[ $k ]['pw'] += (float) $r['p'] * (int) $r['i'];
+		}
+		ksort( $agg );
+		foreach ( $agg as $a ) {
+			$out[] = array( 'd' => $a['d'], 'page' => $a['page'], 'c' => $a['c'], 'i' => $a['i'], 'p' => $a['i'] ? round( $a['pw'] / $a['i'], 1 ) : 0.0 );
+		}
+		return $out;
+	}
+
 	public static function step_gsc_svc_daily( &$job ) {
 		$w       = self::work();
-		$filters = self::hub_page_filter_groups( isset( $w['hubs'] ) ? $w['hubs'] : array() );
+		$hubs    = isset( $w['hubs'] ) ? $w['hubs'] : array();
+		$filters = self::hub_page_filter_groups( $hubs );
 		$w['gsc_svc_daily'] = array();
+		// Blog / editorial: posts count toward their topic. Empty for every other kind (Builder merge is then a no-op).
+		$topics = SHAMGRCO_Profiles::is_content_site() ? self::topic_paths( $hubs ) : array();
+		$w['topic_paths']      = $topics;
+		$w['topic_truncated']  = $topics && self::$topic_truncated;
+		$w['gsc_svc_truncated'] = false;
 		if ( null === $filters ) {
 			self::save_work( $w );
 			return true;
+		}
+		if ( $topics ) {
+			$filters = null; // Unfiltered (date, page) pull, folded below; GSC pages through up to 100k rows.
 		}
 		$r = ( new SHAMGRCO_Google() )->gsc_query( array( self::d( 115 ), self::d( 3 ) ), array( 'date', 'page' ), 25000, $filters );
 		if ( is_wp_error( $r ) ) {
 			self::fail_soft( $job, 'gsc_svc_daily', $r );
 		} else {
+			if ( $topics && count( $r ) >= 100000 ) {
+				$w['gsc_svc_truncated'] = true; // GSC row cap: the lowest-traffic post-days are missing.
+			}
 			foreach ( $r as $x ) {
 				$w['gsc_svc_daily'][] = array( 'd' => $x['keys'][0], 'page' => self::path( $x['keys'][1] ), 'c' => (int) round( $x['clicks'] ), 'i' => (int) round( $x['impressions'] ), 'p' => round( $x['position'], 1 ) );
+			}
+			if ( $topics ) {
+				$anchor = array();
+				foreach ( $hubs as $hub_key => $hub ) {
+					$paths = is_array( $hub ) ? SHAMGRCO_Profiles::hub_paths( $hub, false ) : array();
+					if ( $paths ) {
+						$anchor[ (string) $hub_key ] = self::path_key( $paths[0] ) . self::TOPIC_ROW_SUFFIX;
+					}
+				}
+				$raw = array_fill_keys( array_map( array( __CLASS__, 'path_key' ), self::service_urls( $hubs ) ), true );
+				$w['gsc_svc_daily'] = self::fold_topic_rows( $w['gsc_svc_daily'], $topics, $raw, $anchor );
 			}
 		}
 		self::save_work( $w );

@@ -186,6 +186,8 @@ class SHAMGRCO_Admin {
 				'creditsEllipsis'  => __( 'Credits: …', 'shambix-growth-console' ),
 				'profileCredits'   => /* translators: 1: profile name, 2: credit balance */ __( '%1$s · Credits: %2$s', 'shambix-growth-console' ),
 				'buyCredits'       => __( 'Buy credits', 'shambix-growth-console' ),
+				'lowCreditsStopped' => __( 'Not started. Add credits first, then run it again.', 'shambix-growth-console' ),
+				'creditsGuide'     => __( 'How many credits do I need?', 'shambix-growth-console' ),
 				'statusReady'      => __( 'Ready', 'shambix-growth-console' ),
 				'statusTestFailed' => __( 'Test failed', 'shambix-growth-console' ),
 				'statusConnectedNoCredits' => __( 'Connected, no credits', 'shambix-growth-console' ),
@@ -412,6 +414,16 @@ class SHAMGRCO_Admin {
 		}
 		if ( 'kpi_leads_shop' === $help || ( 'leads' === $id && class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_purchase_site() ) ) {
 			return __( 'Purchases', 'shambix-growth-console' );
+		}
+		if ( class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_content_site() ) {
+			$content_map = array(
+				'buyer' => __( 'Discovery impressions', 'shambix-growth-console' ),
+				'svc'   => __( 'Topic page impressions', 'shambix-growth-console' ),
+				'leads' => __( 'Signups & goals', 'shambix-growth-console' ),
+			);
+			if ( isset( $content_map[ $id ] ) ) {
+				return $content_map[ $id ];
+			}
 		}
 		$map = array(
 			'clicks'   => __( 'Organic clicks', 'shambix-growth-console' ),
@@ -1237,7 +1249,7 @@ class SHAMGRCO_Admin {
 			<div id="sgc-ask" class="sgc-ask" hidden>
 				<?php
 				$ask_purchase = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_purchase_site();
-				$ask_topic    = $ask_purchase ? __( 'search & purchases', 'shambix-growth-console' ) : __( 'search & leads', 'shambix-growth-console' );
+				$ask_topic    = $ask_purchase ? __( 'search & purchases', 'shambix-growth-console' ) : ( class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_content_site() ? __( 'search & readers', 'shambix-growth-console' ) : __( 'search & leads', 'shambix-growth-console' ) );
 				?>
 				<div class="sgc-ask-h"><strong><?php
 				echo esc_html(

@@ -31,7 +31,7 @@ TRACKING:
 - Within ~30 days of a redesign / tracking change in `milestones` or `change_date`, prefer `kind: measure` over Critical/Watch “fix tracking” (thin data after relaunch is expected).
 - Prefer a **sitewide** theme/plugin click listener (URL-pattern match and/or a shared data attribute) over “edit every post to add tracking”. Never recommend GA4 Admin → Create event from enhanced-measurement `click` for same-site URLs (that event is outbound-only; see below).
 
-EDITORIAL → MONEY: for post-to-hub CTA / internal-link tasks, require **clicks as well as impressions**, and one line of why this reader would buy/enquire (not just “high impressions”). Skip comparison, tool-shopping, and hobbyist how-to audiences that will not convert on the hub.
+EDITORIAL → MONEY (services / shop / catalog only; ignore this rule when site_kind=content, follow SCENARIO instead): for post-to-hub CTA / internal-link tasks, require **clicks as well as impressions**, and one line of why this reader would buy/enquire (not just “high impressions”). Skip comparison, tool-shopping, and hobbyist how-to audiences that will not convert on the hub.
 
 MULTILINGUAL: when the profile/digest shows more than one language, each content task should name the translation twin path or say why it is language-specific. Before proposing an edit on a money page, fetch the twin when it exists and flag wrong-language, missing, or conflicting blocks.
 

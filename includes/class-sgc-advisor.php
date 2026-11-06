@@ -123,7 +123,7 @@ class SHAMGRCO_Advisor {
 		$kind    = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::site_kind() : 'services';
 		$catalog = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::catalog_mode();
 		if ( 'profile' === $slug ) {
-			return "You are building or checking the Growth Console site-model.\nWrite user-facing questions in {$lang}.\nUse tools; ask_user only for real residual ambiguity (prefer options[] for button choices); call publish_model once when complete.\nInclude site_kind (services|shop) and catalog_mode (bool for Woo catalog-only). Home hub + money hubs (services landings, Woo root cats, or blog categories) with paths/seeds for languages actually in use (trust inventory languages.primary/codes; do not assume English or invent bilingual EN+IT without WPML/Polylang). Infer regexes from the site (regex_defaults only as fallback); infer geo from home.geo_clues or ask once. Never invent secrets.\nOptional publish_model notes: short owner-facing change summary only (no plugin/prompt/schema pedagogy; stay relevant to the chosen site_kind).\nToday is {$today}.";
+			return "You are building or checking the Growth Console site-model.\nWrite user-facing questions in {$lang}.\nUse tools; ask_user only for real residual ambiguity (prefer options[] for button choices); call publish_model once when complete.\nInclude site_kind (services|shop|content) and catalog_mode (bool for Woo catalog-only; always false for content). Home hub + money hubs (services landings, Woo root cats, or blog categories) with paths/seeds for languages actually in use (trust inventory languages.primary/codes; do not assume English or invent bilingual EN+IT without WPML/Polylang). Infer regexes from the site (regex_defaults only as fallback); infer geo from home.geo_clues or ask once. Never invent secrets.\nOptional publish_model notes: short owner-facing change summary only (no plugin/prompt/schema pedagogy; stay relevant to the chosen site_kind).\nToday is {$today}.";
 		}
 		if ( 'dashboard' === $slug ) {
 			$sc = self::site_scenario_text( $kind, $catalog );
@@ -135,7 +135,7 @@ class SHAMGRCO_Advisor {
 			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab (geo = Audience: channels/sources/countries/devices + AI-tool referrals). In plan tab_note, note ideas deliberately skipped and why. Also fill funnel_read from digest funnel when it has steps: summary with real numbers; for each step key present in digest funnel (clicks/sessions/outcomes only if that step exists) a status (good|watch|fix|early) and a 1-2 sentence site-specific note (rate vs previous 28 days + one action). Never invent numbers or missing steps.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
 		}
 		if ( 'dashboard-ask' === $slug ) {
-			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
+			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; content = reach on topics, engaged visits, optional signups; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
 		}
 		return "You are a senior growth advisor for this WordPress site.\nWrite in {$lang}. Ground claims in data. Today is {$today}. Search Console lags ~3 days.";
 	}
@@ -162,7 +162,7 @@ class SHAMGRCO_Advisor {
 	/**
 	 * Compact services/shop/catalog scenario for dashboard/report/ask (not separate prompt files).
 	 *
-	 * @param string $kind    services|shop
+	 * @param string $kind    services|shop|content
 	 * @param bool   $catalog Woo catalog-only (no cart sales).
 	 * @return string
 	 */
@@ -184,6 +184,13 @@ class SHAMGRCO_Advisor {
 				. "Prioritise product/category copy, headings, FAQ, trust (shipping/returns), internal links, and buying-intent queries; checkout friction over title rewrites as the default.\n"
 				. "Editorial content: the site may also have WP posts and public CPTs (news, blog, project, portfolio, magazine…). Check digest top pages and use search_site_content / fetch_site_page to see if there is boostable content besides the catalog. If yes, route high-impression non-hobby posts toward category hubs (CTA / internal-link). If there is no editorial content, say so and stay on categories/PDPs.\n"
 				. "Do not treat WooCommerce-on-an-agency-site heuristics here: the profile already chose shop.";
+		}
+		if ( 'content' === $kind ) {
+			return "SCENARIO: blog / editorial (the content is the product).\n"
+				. "Primary outcome = reach on topics: impressions, clicks and engaged search visits per topic hub (\"Topic page impressions\" on the dashboard), plus optional goal events (newsletter signups, leads; digest ga4.outcome_events). Zero goal events is NOT a tracking bug.\n"
+				. "Money pages = topic hubs (category / tag archives) and the posts filed under them. Every non-brand, non-off-topic query is on-topic discovery; informational intent is the business, not noise.\n"
+				. "Prioritise: refresh and deepen posts ranking in positions 4-30, consolidate cannibalised posts, strengthen internal links inside a topic and to its hub, title/meta for click-through, and newsletter or lead-magnet CTAs on the highest-traffic posts.\n"
+				. "Do not push hire / buy / checkout heuristics or route readers to service pages.";
 		}
 		return "SCENARIO: services / lead generation.\n"
 			. "Primary outcome = tracked leads (events in digest ga4.outcome_events active/leads), not purchases.\n"
@@ -445,8 +452,8 @@ class SHAMGRCO_Advisor {
 									'context'     => array( 'type' => 'string' ),
 									'site_kind'   => array(
 										'type'        => 'string',
-										'enum'        => array( 'services', 'shop' ),
-										'description' => 'services = lead-gen / agency / B2B services landings. shop = product business (Woo categories/PDPs on the frontend). Not “has Woo somewhere”. Catalog-only Woo (products primary, no cart) → site_kind=shop + catalog_mode=true.',
+										'enum'        => array( 'services', 'shop', 'content' ),
+										'description' => 'services = lead-gen / agency / B2B services landings. shop = product business (Woo categories/PDPs on the frontend). Not “has Woo somewhere”. Catalog-only Woo (products primary, no cart) → site_kind=shop + catalog_mode=true. content = blog / editorial: posts and categories ARE the business (monetised by ads, sponsors, newsletter or affiliate) with no own services or products to sell; hubs = top categories/tags; catalog_mode is always false.',
 									),
 									'catalog_mode' => array(
 										'type'        => 'boolean',
@@ -561,7 +568,7 @@ class SHAMGRCO_Advisor {
 				'description' => 'Publish the plain-language read shown at the top of the Overview: headline, summary and verdict. All concrete actions go in publish_plan (not here). Call once, after research.',
 				'input_schema' => array( 'type' => 'object', 'properties' => array(
 					'headline' => array( 'type' => 'string', 'description' => 'One sentence a non-expert grasps: the single most important thing to do right now.' ),
-					'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences: where the site stands on turning search into outcomes right now (services → leads; shop + catalog_mode=false → purchases; catalog_mode=true → leads/enquiries). No jargon, no KPI rehash, no tab_notes rehash.' ),
+					'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences: where the site stands on turning search into outcomes right now (services → leads; content → reach and engaged visits; shop + catalog_mode=false → purchases; catalog_mode=true → leads/enquiries). No jargon, no KPI rehash, no tab_notes rehash.' ),
 					'verdict' => array( 'type' => 'array', 'description' => '4-6 short findings for the Overview: the current situation (problems, risks, wins), not a to-do list.', 'items' => array( 'type' => 'object', 'properties' => array(
 						'sev' => array( 'type' => 'string', 'enum' => array( 'crit', 'warn', 'good', 'info' ) ), 'msg' => array( 'type' => 'string' ) ), 'required' => array( 'sev', 'msg' ) ) ),
 					'tab_notes' => array( 'type' => 'object', 'description' => 'A fresh 1-2 sentence plain-language summary for each data tab: what this tab shows about the site right now and the single most useful takeaway. Simple and clear, no jargon. Fill every key.', 'properties' => array(
@@ -715,8 +722,8 @@ class SHAMGRCO_Advisor {
 		} elseif ( 'profile' === $mode ) {
 			$job_mode = ( 'check' === $question ) ? 'check' : 'build';
 			$seed     = ( 'check' === $job_mode )
-				? 'Review the CURRENT model.json against the SITE INVENTORY and live pages. Prefer inventory over questions. Fix gaps with tools and ask_user only when needed. Keep site_kind unless inventory clearly shows the opposite (Woo installed ≠ shop). Honour woocommerce.catalog_mode: if true and products/categories are primary on the frontend → site_kind=shop + catalog_mode=true, root category hubs, inquiry seeds (not purchase), never treat missing purchases as a tracking gap. If site_kind=shop and catalog_mode=false, money hubs = root (is_root/parent=0) woocommerce.cats paths; nest child/subcat paths under the parent hub; demote leaf tech/feature/series hubs back under their parent; purchase seeds/core/modifiers/regex_buyer (replace agency-shaped CURRENT values). If services and not catalog, money hubs = service landings with hire/cost seeds (do not hub incidental Woo cats). Pure blog/editorial → top blog categories as money hubs. Trust languages.primary/codes/multilingual/hint: do not assume English; do not invent a second language without WPML/Polylang. Infer geo from home.geo_clues (ask once if local vs global unclear); leave regex_geo empty when global. Infer regexes from the site; use regex_defaults only as fallback. Omit unchanged milestones/changelog/change_date unless correcting them. Call publish_model with the corrected full model. If you pass notes (or free-text in the same turn), make them 1–3 short owner-facing sentences about business-model changes only (context, hubs, seeds, regexes). Do not narrate schema fields, catalog_mode, “Woo is not a store”, shop/cart pedagogy, or Growth Console product/prompt changes when site_kind did not change to/from shop.'
-				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services or shop from what the site sells (Woo installed ≠ shop). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop with real cart (catalog_mode=false) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds; pure blog → top blog categories as hubs. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (use the real primary code for paths/seeds/page_*; do not invent EN+IT or assume English). Infer geo from home.geo_clues or ask once; infer regexes (regex_defaults only as fallback). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
+				? 'Review the CURRENT model.json against the SITE INVENTORY and live pages. Prefer inventory over questions. Fix gaps with tools and ask_user only when needed. Keep site_kind unless inventory clearly shows the opposite (Woo installed ≠ shop). Honour woocommerce.catalog_mode: if true and products/categories are primary on the frontend → site_kind=shop + catalog_mode=true, root category hubs, inquiry seeds (not purchase), never treat missing purchases as a tracking gap. If site_kind=shop and catalog_mode=false, money hubs = root (is_root/parent=0) woocommerce.cats paths; nest child/subcat paths under the parent hub; demote leaf tech/feature/series hubs back under their parent; purchase seeds/core/modifiers/regex_buyer (replace agency-shaped CURRENT values). If services and not catalog, money hubs = service landings with hire/cost seeds (do not hub incidental Woo cats). Pure blog / editorial (posts and categories are the business; ads, sponsors, newsletter or affiliate; no own services or products) → site_kind=content with top categories/tags as topic hubs. NEVER switch site_kind to or from content on a Recheck without ask_user confirmation. Trust languages.primary/codes/multilingual/hint: do not assume English; do not invent a second language without WPML/Polylang. Infer geo from home.geo_clues (ask once if local vs global unclear); leave regex_geo empty when global. Infer regexes from the site; use regex_defaults only as fallback. Omit unchanged milestones/changelog/change_date unless correcting them. Call publish_model with the corrected full model. If you pass notes (or free-text in the same turn), make them 1–3 short owner-facing sentences about business-model changes only (context, hubs, seeds, regexes). Do not narrate schema fields, catalog_mode, “Woo is not a store”, shop/cart pedagogy, or Growth Console product/prompt changes when site_kind did not change to/from shop.'
+				: 'Build a complete site-model from the SITE INVENTORY and tools. Prefer inventory over ask_user. Set site_kind to services, shop or content from what the site does (Woo installed ≠ shop; posts/categories are the business and monetisation is ads, sponsors, newsletter or affiliate with no own offer → content). If woocommerce.catalog_mode and products are primary: site_kind=shop + catalog_mode=true, root category hubs, inquiry/project seeds (not buy/price/shipping). Shop with real cart (catalog_mode=false) → root category hubs from woocommerce.cats (nest children under parent; never peer-hub leaf tech subcats) + purchase seeds/core/mods; services (no catalog) → service landings + hire/cost seeds; content (blog / editorial) → catalog_mode=false, top categories/tags as topic hubs, evergreen topical seeds, empty regex_buyer. Put contact paths on the home hub. Trust languages.primary/codes/multilingual/hint: monolingual sites get one hub language side only (use the real primary code for paths/seeds/page_*; do not invent EN+IT or assume English). Infer geo from home.geo_clues or ask once; infer regexes (regex_defaults only as fallback). Call publish_model once with the full model. Optional notes: short owner-facing summary of the business model (what they sell, hubs); no Growth Console product/prompt pedagogy.';
 			$conv = array(
 				'messages'   => array( array( 'role' => 'user', 'content' => $seed ) ),
 				'usage'      => array( 'in' => 0, 'out' => 0, 'cache_read' => 0 ),
@@ -792,7 +799,7 @@ class SHAMGRCO_Advisor {
 			if ( empty( $pub['model'] ) && $turn >= $max ) {
 				$conv['messages'][] = array(
 					'role'    => 'user',
-					'content' => 'Publish a complete valid model now via publish_model: non-empty context (≥~120 chars), site_kind (services or shop), catalog_mode (bool; true for Woo catalog-only → prefer shop + catalog_mode), and regex_brand; hub key home (paths OK, no seeds required, put contact on home); at least one money hub with paths and seeds on each language side actually in use (do not invent a second language without WPML/Polylang; shop or catalog → root woocommerce.cats archives with child paths nested under the parent + kind-matching seeds/core, not leaf tech peer hubs or PDP dumps; services without catalog → service landings + hire/cost seeds); audit_pages array including /. Do not invent milestones. Call publish_model only this turn (no other tools).',
+					'content' => 'Publish a complete valid model now via publish_model: non-empty context (≥~120 chars), site_kind (services, shop or content), catalog_mode (bool; true for Woo catalog-only → prefer shop + catalog_mode; always false for content), and regex_brand; hub key home (paths OK, no seeds required, put contact on home); at least one money hub with paths and seeds on each language side actually in use (do not invent a second language without WPML/Polylang; shop or catalog → root woocommerce.cats archives with child paths nested under the parent + kind-matching seeds/core, not leaf tech peer hubs or PDP dumps; services without catalog → service landings + hire/cost seeds; content → top category/tag topic hubs + evergreen topical seeds); audit_pages array including /. Do not invent milestones. Call publish_model only this turn (no other tools).',
 				);
 				$payload['messages'] = $conv['messages'];
 			}
@@ -1071,7 +1078,7 @@ class SHAMGRCO_Advisor {
 		}
 		$kind = isset( $model['site_kind'] ) ? SHAMGRCO_Profiles::parse_site_kind( $model['site_kind'] ) : null;
 		if ( null === $kind ) {
-			return new WP_Error( 'shamgrco_model', 'site_kind must be services or shop.' );
+			return new WP_Error( 'shamgrco_model', 'site_kind must be services, shop or content.' );
 		}
 		if ( empty( $hubs['home'] ) || ! is_array( $hubs['home'] ) ) {
 			return new WP_Error( 'shamgrco_model', 'hubs must include a home hub (put contact paths on home, do not invent a contact hub).' );
@@ -1298,10 +1305,10 @@ class SHAMGRCO_Advisor {
 		// Build must send site_kind; check may omit it to keep the base value. Reject garbage either way.
 		if ( array_key_exists( 'site_kind', $incoming ) ) {
 			if ( null === SHAMGRCO_Profiles::parse_site_kind( $incoming['site_kind'] ) ) {
-				return new WP_Error( 'shamgrco_model', 'site_kind must be services or shop.' );
+				return new WP_Error( 'shamgrco_model', 'site_kind must be services, shop or content.' );
 			}
 		} elseif ( 'check' !== $job_mode ) {
-			return new WP_Error( 'shamgrco_model', 'site_kind is required (services or shop).' );
+			return new WP_Error( 'shamgrco_model', 'site_kind is required (services, shop or content).' );
 		}
 		$merged = array_merge( $base, $incoming );
 		$merged = SHAMGRCO_Profiles::filter_model( $merged );
@@ -1323,6 +1330,9 @@ class SHAMGRCO_Advisor {
 		}
 		$merged['site_kind']    = SHAMGRCO_Profiles::normalize_site_kind( isset( $merged['site_kind'] ) ? $merged['site_kind'] : 'services' );
 		$merged['catalog_mode'] = SHAMGRCO_Profiles::normalize_catalog_mode( isset( $merged['catalog_mode'] ) ? $merged['catalog_mode'] : false );
+		if ( 'content' === $merged['site_kind'] ) {
+			$merged['catalog_mode'] = false;
+		}
 		// Catalog = product chrome + lead KPIs; prefer shop when products are primary (do not force services).
 		if ( $merged['catalog_mode'] && 'services' === $merged['site_kind'] ) {
 			$job['log'][] = 'catalog_mode with site_kind=services (edge case). Prefer shop + catalog_mode when Woo products/categories are the main frontend.';
@@ -1345,7 +1355,7 @@ class SHAMGRCO_Advisor {
 			return $ok;
 		}
 		// Soft warnings (job log only).
-		if ( empty( $merged['regex_buyer'] ) ) {
+		if ( empty( $merged['regex_buyer'] ) && 'content' !== $merged['site_kind'] ) {
 			$job['log'][] = 'Note: regex_buyer is empty, buyer vs hobby classification may be weak.';
 		}
 		$mods = isset( $merged['modifiers'] ) && is_array( $merged['modifiers'] ) ? $merged['modifiers'] : array();

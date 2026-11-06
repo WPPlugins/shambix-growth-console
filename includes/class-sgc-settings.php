@@ -5,6 +5,8 @@ defined( 'ABSPATH' ) || exit;
 class SHAMGRCO_Settings {
 	const OPT = 'shamgrco_settings';
 	const PREFS_OPT = 'shamgrco_prefs';
+	/** Install-time default for advice_lang (separate from OPT so it never looks like legacy data). */
+	const DEFAULT_ADVICE_LANG_OPT = 'shamgrco_default_advice_lang';
 	/** Encrypted Google OAuth blob (separate from Settings form option so sanitize cannot wipe Connect). */
 	const GOOGLE_OAUTH_OPT = 'shamgrco_google_oauth';
 
@@ -142,7 +144,7 @@ class SHAMGRCO_Settings {
 				'claude_model'       => 'claude-sonnet-5-5',
 				'claude_max_turns'   => 8,
 				'claude_max_tokens'  => 12000,
-				'advice_lang'        => 'English',
+				'advice_lang'        => self::default_advice_lang(),
 				'google_sa'          => '', // leftover ciphertext cleared on Disconnect
 				'google_oauth'       => '',
 				'gsc_site'           => 'sc-domain:' . preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ),
@@ -340,6 +342,81 @@ class SHAMGRCO_Settings {
 			}
 		}
 		return 'English';
+	}
+
+	/**
+	 * Map a WordPress locale / WPML or Polylang language slug (pt_BR, pt-br, zh_hans, it) to an advice language choice.
+	 * Unknown or empty input falls back to English.
+	 *
+	 * @param string $locale Locale or language slug.
+	 * @return string Value from advice_language_choices().
+	 */
+	public static function advice_lang_from_locale( $locale ) {
+		$loc = strtolower( str_replace( '-', '_', trim( (string) $locale ) ) );
+		if ( '' === $loc ) {
+			return 'English';
+		}
+		$regional = array(
+			'pt_br'   => 'Portuguese (Brazil)',
+			'pt_pt'   => 'Portuguese (Portugal)',
+			'zh_cn'   => 'Chinese (Simplified)',
+			'zh_sg'   => 'Chinese (Simplified)',
+			'zh_hans' => 'Chinese (Simplified)',
+			'zh_tw'   => 'Chinese (Traditional)',
+			'zh_hk'   => 'Chinese (Traditional)',
+			'zh_hant' => 'Chinese (Traditional)',
+		);
+		if ( isset( $regional[ $loc ] ) ) {
+			return $regional[ $loc ];
+		}
+		$iso   = explode( '_', $loc );
+		$iso   = $iso[0];
+		$by_iso = array(
+			'en' => 'English', 'es' => 'Spanish', 'pt' => 'Portuguese (Portugal)', 'it' => 'Italiano', 'fr' => 'French',
+			'id' => 'Indonesian', 'de' => 'German', 'ar' => 'Arabic', 'zh' => 'Chinese (Simplified)', 'ko' => 'Korean',
+			'ja' => 'Japanese', 'hi' => 'Hindi', 'bn' => 'Bengali', 'sw' => 'Swahili', 'yo' => 'Yoruba',
+			'af' => 'Afrikaans', 'sq' => 'Albanian', 'am' => 'Amharic', 'hy' => 'Armenian', 'az' => 'Azerbaijani',
+			'eu' => 'Basque', 'be' => 'Belarusian', 'bs' => 'Bosnian', 'bg' => 'Bulgarian', 'my' => 'Burmese',
+			'ca' => 'Catalan', 'hr' => 'Croatian', 'cs' => 'Czech', 'da' => 'Danish', 'nl' => 'Dutch',
+			'et' => 'Estonian', 'fil' => 'Filipino', 'tl' => 'Filipino', 'fi' => 'Finnish', 'gl' => 'Galician',
+			'ka' => 'Georgian', 'el' => 'Greek', 'gu' => 'Gujarati', 'he' => 'Hebrew', 'hu' => 'Hungarian',
+			'is' => 'Icelandic', 'ga' => 'Irish', 'kn' => 'Kannada', 'kk' => 'Kazakh', 'km' => 'Khmer',
+			'lo' => 'Lao', 'lv' => 'Latvian', 'lt' => 'Lithuanian', 'mk' => 'Macedonian', 'ms' => 'Malay',
+			'ml' => 'Malayalam', 'mt' => 'Maltese', 'mr' => 'Marathi', 'mn' => 'Mongolian', 'ne' => 'Nepali',
+			'nb' => 'Norwegian', 'nn' => 'Norwegian', 'no' => 'Norwegian', 'ps' => 'Pashto', 'fa' => 'Persian',
+			'pl' => 'Polish', 'pa' => 'Punjabi', 'ro' => 'Romanian', 'ru' => 'Russian', 'sr' => 'Serbian',
+			'si' => 'Sinhala', 'sk' => 'Slovak', 'sl' => 'Slovenian', 'so' => 'Somali', 'sv' => 'Swedish',
+			'ta' => 'Tamil', 'te' => 'Telugu', 'th' => 'Thai', 'tr' => 'Turkish', 'uk' => 'Ukrainian',
+			'ur' => 'Urdu', 'uz' => 'Uzbek', 'vi' => 'Vietnamese', 'cy' => 'Welsh', 'zu' => 'Zulu',
+		);
+		return isset( $by_iso[ $iso ] ) ? $by_iso[ $iso ] : 'English';
+	}
+
+	/**
+	 * Advice language for a fresh install: the site's default language (WPML / Polylang default, else the
+	 * WordPress Site Language). Not the current admin user's locale.
+	 *
+	 * @return string
+	 */
+	public static function site_default_advice_lang() {
+		$raw = class_exists( 'SHAMGRCO_Wizard' ) ? SHAMGRCO_Wizard::default_language_raw() : '';
+		return self::advice_lang_from_locale( '' !== $raw ? $raw : get_locale() );
+	}
+
+	/**
+	 * First install only (activation hook): remember the site language as the install-time default.
+	 * Kept in its own option: writing shamgrco_settings here would look like legacy data to
+	 * Profiles::has_legacy_data() and trigger a spurious migration. add_option never overwrites, and
+	 * upgrades never run the activation hook, so existing installs keep their effective language.
+	 */
+	public static function seed_default_advice_lang() {
+		add_option( self::DEFAULT_ADVICE_LANG_OPT, self::site_default_advice_lang() );
+	}
+
+	/** Install-time default for advice_lang (English when never seeded). */
+	private static function default_advice_lang() {
+		$v = get_option( self::DEFAULT_ADVICE_LANG_OPT, 'English' );
+		return is_string( $v ) && '' !== $v ? $v : 'English';
 	}
 
 	public static function all() {
@@ -2399,6 +2476,13 @@ class SHAMGRCO_Settings {
 							),
 							array( 'a' => array( 'href' => true ) )
 						);
+						echo ' ', esc_html(
+							sprintf(
+								/* translators: %s: detected site language name */
+								__( 'Detected site language: %s.', 'shambix-growth-console' ),
+								isset( $lang_all[ self::site_default_advice_lang() ] ) ? $lang_all[ self::site_default_advice_lang() ] : self::site_default_advice_lang()
+							)
+						);
 						?></p>
 					</td></tr>
 				</table>
@@ -2530,7 +2614,7 @@ class SHAMGRCO_Settings {
 							</select>
 							<p class="description" id="sgc-ga4-desc"><?php echo esc_html__( 'Must have a web stream URL matching this site host. Numeric property ID only.', 'shambix-growth-console' ); ?></p>
 						<?php else : ?>
-							<input type="text" id="sgc-ga4-prop" name="<?php echo esc_attr( $field( 'ga4_property' ) ); ?>" value="<?php echo esc_attr( $s['ga4_property'] ); ?>" class="regular-text" placeholder="403248854">
+							<input type="text" id="sgc-ga4-prop" name="<?php echo esc_attr( $field( 'ga4_property' ) ); ?>" value="<?php echo esc_attr( $s['ga4_property'] ); ?>" class="regular-text" placeholder="123456789">
 							<p class="description"><?php echo esc_html__( 'Hatch mode: numeric GA4 property ID.', 'shambix-growth-console' ); ?></p>
 						<?php endif; ?>
 					</td></tr>
@@ -2539,9 +2623,10 @@ class SHAMGRCO_Settings {
 					$outcome_leads = implode( ', ', $outcome_blob['leads'] );
 					$outcome_purch = implode( ', ', $outcome_blob['purchases'] );
 					?>
-					<tr><th scope="row"><label for="sgc-ga4-outcome-leads"><?php echo esc_html__( 'GA4 lead events', 'shambix-growth-console' ); ?></label></th><td>
-						<input type="text" id="sgc-ga4-outcome-leads" name="<?php echo esc_attr( $field( 'ga4_outcome_leads' ) ); ?>" value="<?php echo esc_attr( $outcome_leads ); ?>" class="large-text" placeholder="submit_lead_form, mailto_click, …">
-						<p class="description"><?php echo esc_html__( 'Exact event names used for Overview lead KPIs and Tracking − on services/catalog sites. Discovered on Refresh; remove a name to stop counting it.', 'shambix-growth-console' ); ?></p>
+					<?php $is_content_kind = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_content_site(); ?>
+					<tr><th scope="row"><label for="sgc-ga4-outcome-leads"><?php echo $is_content_kind ? esc_html__( 'GA4 goal events', 'shambix-growth-console' ) : esc_html__( 'GA4 lead events', 'shambix-growth-console' ); ?></label></th><td>
+						<input type="text" id="sgc-ga4-outcome-leads" name="<?php echo esc_attr( $field( 'ga4_outcome_leads' ) ); ?>" value="<?php echo esc_attr( $outcome_leads ); ?>" class="large-text" placeholder="<?php echo esc_attr( $is_content_kind ? 'newsletter_signup, sign_up, …' : 'submit_lead_form, mailto_click, …' ); ?>">
+						<p class="description"><?php echo $is_content_kind ? esc_html__( 'Exact event names counted as goals (newsletter signups, leads) in the Overview and Tracking. GA4 standard events such as sign_up are only counted if you add them here. Discovered on Refresh; remove a name to stop counting it.', 'shambix-growth-console' ) : esc_html__( 'Exact event names used for Overview lead KPIs and Tracking − on services/catalog sites. Discovered on Refresh; remove a name to stop counting it.', 'shambix-growth-console' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><label for="sgc-ga4-outcome-purchases"><?php echo esc_html__( 'GA4 purchase events', 'shambix-growth-console' ); ?></label></th><td>
 						<input type="text" id="sgc-ga4-outcome-purchases" name="<?php echo esc_attr( $field( 'ga4_outcome_purchases' ) ); ?>" value="<?php echo esc_attr( $outcome_purch ); ?>" class="large-text" placeholder="purchase, add_to_cart, …">

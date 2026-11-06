@@ -26,8 +26,6 @@ skills-lock.json
 neon.ts
 tests
 phpunit.xml.dist
-# Author seed profile (import/_dev only), not for wp.org / install zips.
-includes/profiles
 # Root / docs markdown only — keep includes/prompts/*.md (loaded at runtime).
 /*.md
 *.orig

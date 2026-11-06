@@ -7,8 +7,10 @@ class SHAMGRCO_Builder {
 	private $page2hub = array();
 	/** @var bool Product money paths (shop or Woo catalog): Woo URLs count as service even when unmapped. */
 	private $is_shop = false;
-	/** @var bool True shop with cart: purchase KPIs. False for services and catalog-mode. */
+	/** @var bool True shop with cart: purchase KPIs. False for services, content and catalog-mode. */
 	private $is_purchase = false;
+	/** @var bool Blog / editorial: topics are the money hubs; goals are reach, engagement and signups. */
+	private $is_content = false;
 
 	private static function iso_week( $ds ) {
 		return ( new DateTimeImmutable( $ds ) )->format( 'o-\WW' );
@@ -132,7 +134,8 @@ class SHAMGRCO_Builder {
 		if ( preg_match( $this->rx['hobby'], $q ) ) {
 			return 'hobby';
 		}
-		if ( preg_match( $this->rx['buyer'], $q ) ) {
+		// Blog / editorial: every non-brand, non-off-topic query is on-topic discovery (no buyer regex needed).
+		if ( $this->is_content || preg_match( $this->rx['buyer'], $q ) ) {
 			return 'buyer';
 		}
 		return 'other';
@@ -328,6 +331,7 @@ class SHAMGRCO_Builder {
 		$catalog_mode     = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::catalog_mode() : false;
 		$this->is_shop    = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::is_product_site() : ( 'shop' === $site_kind );
 		$this->is_purchase = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::is_purchase_site() : ( 'shop' === $site_kind );
+		$this->is_content  = 'content' === $site_kind;
 		$HUBS = $D['hubs'];
 		foreach ( $HUBS as $k => $h ) {
 			if ( ! is_array( $h ) ) {
@@ -336,6 +340,12 @@ class SHAMGRCO_Builder {
 			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
 				$this->page2hub[ SHAMGRCO_Collector::path_key( $u ) ] = $k;
 			}
+		}
+		// Blog / editorial: posts filed under a topic hub (Collector::topic_paths) belong to that hub. Empty for other kinds.
+		$topic_by_hub = array();
+		foreach ( isset( $D['topic_paths'] ) && is_array( $D['topic_paths'] ) ? $D['topic_paths'] : array() as $tpk => $thub ) {
+			$this->page2hub[ $tpk ]   = $thub;
+			$topic_by_hub[ $thub ][]  = $tpk;
 		}
 		$today = SHAMGRCO_Collector::today();
 
@@ -600,11 +610,12 @@ class SHAMGRCO_Builder {
 					$side_urls[] = array( 'u' => $u, 'side' => $side );
 				}
 			}
-			$urls = array_column( $side_urls, 'u' );
-			$i    = 0;
-			$li   = 0;
-			$c    = 0;
-			foreach ( $urls as $u ) {
+			$urls  = array_column( $side_urls, 'u' );
+			$extra = isset( $topic_by_hub[ $k ] ) ? $topic_by_hub[ $k ] : array();
+			$i     = 0;
+			$li    = 0;
+			$c     = 0;
+			foreach ( array_merge( $urls, $extra ) as $u ) {
 				$uk = SHAMGRCO_Collector::path_key( $u );
 				if ( isset( $page_idx[ $uk ] ) ) {
 					$i += $page_idx[ $uk ]['i'];
@@ -619,7 +630,7 @@ class SHAMGRCO_Builder {
 				}
 			}
 			$qs = array();
-			foreach ( array_merge( $urls, (array) ( isset( $h['legacy'] ) ? $h['legacy'] : array() ) ) as $u ) {
+			foreach ( array_merge( $urls, $extra, (array) ( isset( $h['legacy'] ) ? $h['legacy'] : array() ) ) as $u ) {
 				$uk = SHAMGRCO_Collector::path_key( $u );
 				if ( isset( $pq_by_page[ $uk ] ) ) {
 					$qs = array_merge( $qs, $pq_by_page[ $uk ] );
@@ -868,12 +879,13 @@ class SHAMGRCO_Builder {
 			}
 			$org_sess_p28 = $sess;
 		}
-		$svc_label = $is_shop ? 'Product page impressions' : 'Service page impressions';
-		$out_label = $is_purchase ? 'Purchases' : 'Tracked leads';
+		$is_content = $this->is_content;
+		$svc_label  = $is_content ? 'Topic page impressions' : ( $is_shop ? 'Product page impressions' : 'Service page impressions' );
+		$out_label  = $is_purchase ? 'Purchases' : ( $is_content ? 'Signups & goals' : 'Tracked leads' );
 		// Product chrome vs purchase KPIs can diverge (Woo catalog mode).
-		$kpi_buyer_help = $is_purchase ? 'kpi_buyer_shop' : ( $catalog_mode ? 'kpi_buyer_catalog' : 'kpi_buyer' );
-		$kpi_svc_help   = $is_purchase ? 'kpi_svc_shop' : ( $catalog_mode ? 'kpi_svc_catalog' : ( $is_shop ? 'kpi_svc_shop' : 'kpi_svc' ) );
-		$kpi_buyer      = array( 'id' => 'buyer', 'label' => 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $kpi_buyer_help );
+		$kpi_buyer_help = $is_content ? 'kpi_buyer_content' : ( $is_purchase ? 'kpi_buyer_shop' : ( $catalog_mode ? 'kpi_buyer_catalog' : 'kpi_buyer' ) );
+		$kpi_svc_help   = $is_content ? 'kpi_svc_content' : ( $is_purchase ? 'kpi_svc_shop' : ( $catalog_mode ? 'kpi_svc_catalog' : ( $is_shop ? 'kpi_svc_shop' : 'kpi_svc' ) ) );
+		$kpi_buyer      = array( 'id' => 'buyer', 'label' => $is_content ? 'Discovery impressions' : 'Buyer-intent impressions', 'v' => $mix28['buyer']['i'], 'prev' => $mixp28['buyer']['i'], 'good' => true, 'help' => $kpi_buyer_help );
 		if ( count( $buyer_spark ) >= 2 ) {
 			$kpi_buyer['spark'] = $buyer_spark;
 		}
@@ -886,8 +898,8 @@ class SHAMGRCO_Builder {
 			'label' => $out_label,
 			'v'     => $kpi_leads_v,
 			'prev'  => $kpi_leads_prev,
-			'alarm' => null !== $kpi_leads_v && 0 === (int) $kpi_leads_v,
-			'help'  => $is_purchase ? 'kpi_leads_shop' : 'kpi_leads',
+			'alarm' => ! $is_content && null !== $kpi_leads_v && 0 === (int) $kpi_leads_v,
+			'help'  => $is_purchase ? 'kpi_leads_shop' : ( $is_content ? 'kpi_leads_content' : 'kpi_leads' ),
 		);
 		if ( $sub_card > 0 ) {
 			$kpi_leads_card['adj'] = (int) $sub_card;
@@ -939,7 +951,9 @@ class SHAMGRCO_Builder {
 		/* ---------------- rule-based verdict (fallback when there is no Claude report) */
 		$verdict = array();
 		if ( $has_ga && 0 === $leads_90 && ! $lead_90 ) {
-			if ( $is_purchase ) {
+			if ( $is_content ) {
+				$verdict[] = array( 'info', 'No goal events (newsletter signups, leads) seen in 90 days. If you track them, add the event names in Settings → GA4 goal events; otherwise ignore this.' );
+			} elseif ( $is_purchase ) {
 				$verdict[] = array( 'crit', 'Zero purchases: no configured GA4 purchase outcome events in 90 days (Settings → GA4 purchase events). Send a test purchase (or add-to-cart) to confirm tracking, then treat it as a traffic-quality problem.' );
 			} elseif ( $catalog_mode ) {
 				$verdict[] = array( 'crit', 'Zero leads: no configured GA4 lead outcome events in 90 days (Settings → GA4 lead events). This site is Woo catalog mode (no cart sales), so missing purchases are expected. Confirm lead/inquiry tracking with one test submission, then treat it as a traffic-quality problem.' );
@@ -952,7 +966,11 @@ class SHAMGRCO_Builder {
 		}
 		$mix_total   = max( 1, array_sum( array_column( $mix90, 'i' ) ) );
 		$share_buyer = round( $mix90['buyer']['i'] / $mix_total * 100, 1 );
-		$verdict[]   = array( $share_buyer < 25 ? 'warn' : 'info', 'Only ' . $share_buyer . '% of search impressions (90d) come from buyer-intent queries.' );
+		if ( $is_content ) {
+			$verdict[] = array( 'info', $share_buyer . '% of search impressions (90d) come from non-brand, on-topic discovery queries.' );
+		} else {
+			$verdict[] = array( $share_buyer < 25 ? 'warn' : 'info', 'Only ' . $share_buyer . '% of search impressions (90d) come from buyer-intent queries.' );
+		}
 		if ( $change_cmp['post_days'] < 21 && $change_cmp['post_days'] >= 0 ) {
 			$verdict[] = array( 'info', 'The ' . $CHANGE . ' change has ' . $change_cmp['post_days'] . ' days of data. Ranking effects of structural changes need 4 to 8 weeks.' );
 		}
@@ -971,10 +989,10 @@ class SHAMGRCO_Builder {
 					$ex = $s;
 				}
 			}
-			$verdict[] = array( 'good', count( $striking ) . ' buyer queries already sit in positions 4 to 30. These are the fastest wins, e.g. "' . $ex['q'] . '" (pos ' . $ex['p'] . ' on ' . $ex['page'] . ').' );
+			$verdict[] = array( 'good', count( $striking ) . ( $is_content ? ' on-topic queries' : ' buyer queries' ) . ' already sit in positions 4 to 30. These are the fastest wins, e.g. "' . $ex['q'] . '" (pos ' . $ex['p'] . ' on ' . $ex['page'] . ').' );
 		}
 		if ( $svcp28 && $svc28 < $svcp28 * 0.8 ) {
-			$money_label = $is_shop ? 'Product-page' : 'Service-page';
+			$money_label = $is_content ? 'Topic-page' : ( $is_shop ? 'Product-page' : 'Service-page' );
 			$verdict[]   = array( 'warn', $money_label . ' impressions fell from ' . $svcp28 . ' to ' . $svc28 . ' (28d vs prior 28d).' );
 		}
 		$verdict = array_map( function ( $v ) { return array( 'sev' => $v[0], 'msg' => $v[1] ); }, $verdict );
@@ -1284,6 +1302,9 @@ class SHAMGRCO_Builder {
 					$path_set[ SHAMGRCO_Collector::path_key( (string) $urow['page'] ) ] = true;
 				}
 			}
+			foreach ( isset( $topic_by_hub[ $hub_row['key'] ] ) ? $topic_by_hub[ $hub_row['key'] ] : array() as $tpk ) {
+				$path_set[ $tpk ] = true;
+			}
 			if ( ! $path_set ) {
 				continue;
 			}
@@ -1497,6 +1518,7 @@ class SHAMGRCO_Builder {
 					'truncated'              => ! empty( $ga['organic_landing_l28_truncated'] ),
 					'not_set_landing_share' => $not_set_landing_share,
 					'direct_share'          => $direct_share,
+					'soft_outcomes'         => $this->is_content,
 				)
 			)
 			: array();
@@ -1571,7 +1593,7 @@ class SHAMGRCO_Builder {
 			'kpi_adjustments' => $kpi_adj_rows,
 			'verdict' => $verdict, 'verdict_src' => $verdict_src, 'verdict_rules' => $verdict_rules,
 			'weekly' => $weekly, 'monthly' => array_values( $monthly ), 'events' => $EVENTS, 'mix90' => $mix90, 'mix28' => $mix28, 'change' => $change_cmp,
-			'weeks_axis' => $weeks_axis, 'hubs' => $hubs_out, 'striking' => array_slice( $striking, 0, 120 ), 'conversational' => array_slice( $conversational, 0, 40 ),
+			'weeks_axis' => $weeks_axis, 'topics_truncated' => ! empty( $D['topic_truncated'] ) || ! empty( $D['gsc_svc_truncated'] ), 'hubs' => $hubs_out, 'striking' => array_slice( $striking, 0, 120 ), 'conversational' => array_slice( $conversational, 0, 40 ),
 			'movers' => array_slice( $movers, 0, 40 ),
 			'query_changes' => array(
 				'new'     => array_slice( isset( $query_changes['new'] ) ? $query_changes['new'] : array(), 0, 40 ),

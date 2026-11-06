@@ -675,6 +675,7 @@ class SHAMGRCO_Profiles {
 	/**
 	 * Filter MODEL_KEYS and normalize site_kind / catalog_mode.
 	 * catalog_mode may sit on shop (product catalog, lead KPIs) or services; it no longer forces services.
+	 * A content (blog / editorial) site always has catalog_mode off.
 	 *
 	 * @param array $model Raw or partial model.
 	 * @return array
@@ -689,6 +690,10 @@ class SHAMGRCO_Profiles {
 		if ( array_key_exists( 'catalog_mode', $out ) ) {
 			$out['catalog_mode'] = self::normalize_catalog_mode( $out['catalog_mode'] );
 		} else {
+			$out['catalog_mode'] = false;
+		}
+		// Single choke point for form save, AI publish and imports: a content site is never a Woo catalog.
+		if ( 'content' === $out['site_kind'] ) {
 			$out['catalog_mode'] = false;
 		}
 		// json_decode is not sanitization: clean nested strings/paths on every write.
@@ -1748,11 +1753,11 @@ class SHAMGRCO_Profiles {
 	}
 
 	/**
-	 * Site kind from the profile model: services or shop. Default services.
+	 * Site kind from the profile model: services, shop or content (blog / editorial). Default services.
 	 * Catalog-mode Woo keeps site_kind=shop; lead KPIs come from is_purchase_site() (shop and not catalog).
 	 *
 	 * @param string|null $id Profile id (current if null).
-	 * @return string services|shop
+	 * @return string services|shop|content
 	 */
 	public static function site_kind( $id = null ) {
 		$model = self::read_model( $id );
@@ -1768,6 +1773,9 @@ class SHAMGRCO_Profiles {
 	 */
 	public static function catalog_mode( $id = null ) {
 		$model = self::read_model( $id );
+		if ( 'content' === self::site_kind( $id ) ) {
+			return false;
+		}
 		return self::normalize_catalog_mode( is_array( $model ) && isset( $model['catalog_mode'] ) ? $model['catalog_mode'] : false );
 	}
 
@@ -1792,8 +1800,19 @@ class SHAMGRCO_Profiles {
 	}
 
 	/**
+	 * Blog / editorial: topics (categories / tags) are the money hubs; goals are reach, engagement and signups.
+	 * Content is neither a product site nor a purchase site, so every existing shop/catalog branch is skipped.
+	 *
+	 * @param string|null $id
+	 * @return bool
+	 */
+	public static function is_content_site( $id = null ) {
+		return 'content' === self::site_kind( $id );
+	}
+
+	/**
 	 * @param mixed $raw
-	 * @return string|null services|shop, or null if missing/unrecognised
+	 * @return string|null services|shop|content, or null if missing/unrecognised
 	 */
 	public static function parse_site_kind( $raw ) {
 		$k = strtolower( trim( (string) $raw ) );
@@ -1806,12 +1825,15 @@ class SHAMGRCO_Profiles {
 		if ( 'services' === $k || 'service' === $k || 'leads' === $k || 'lead' === $k ) {
 			return 'services';
 		}
+		if ( in_array( $k, array( 'content', 'blog', 'editorial', 'publisher', 'media', 'magazine', 'news' ), true ) ) {
+			return 'content';
+		}
 		return null;
 	}
 
 	/**
 	 * @param mixed $raw
-	 * @return string services|shop
+	 * @return string services|shop|content
 	 */
 	public static function normalize_site_kind( $raw ) {
 		$p = self::parse_site_kind( $raw );
@@ -2087,20 +2109,6 @@ class SHAMGRCO_Profiles {
 	 * @return bool True when schema is at least 2 (or stamped); false to retry later.
 	 */
 	private static function migrate_to_schema_2() {
-		// Author sites that already migrated under id "shambix" keep that profile.
-		if ( self::exists( 'shambix' ) ) {
-			self::finish_legacy_root_copy( 'shambix' );
-			if ( ! self::verify_profile( 'shambix' ) ) {
-				return false;
-			}
-			if ( ! self::default_id() ) {
-				self::set_default( 'shambix' );
-			}
-			self::stamp_migrated_ready( 'shambix', 'migrated_legacy' );
-			update_option( self::SCHEMA_OPT, 2, false );
-			return true;
-		}
-
 		if ( ! self::has_legacy_data() ) {
 			update_option( self::SCHEMA_OPT, 2, false );
 			return true;
@@ -2118,7 +2126,7 @@ class SHAMGRCO_Profiles {
 			$label = __( 'Default', 'shambix-growth-console' );
 		}
 		$pid = self::sanitize_id( $label );
-		if ( ! $pid || 'shambix' === $pid ) {
+		if ( ! $pid ) {
 			$pid = 'default';
 		}
 		if ( self::exists( $pid ) ) {
@@ -2525,6 +2533,10 @@ class SHAMGRCO_Profiles {
 			$notes[] = __( 'Catalog mode is on with Shop: product-category hubs stay, outcome KPI stays leads / inquiries (not purchases).', 'shambix-growth-console' );
 		} elseif ( $cat_mode && 'services' === $kind ) {
 			$notes[] = __( 'Catalog mode is on with Services. If Woo products are the main business, set Site kind to Shop / ecommerce (catalog mode can stay checked).', 'shambix-growth-console' );
+		}
+		$kind_before = isset( $before_f['site_kind'] ) ? self::normalize_site_kind( $before_f['site_kind'] ) : 'services';
+		if ( 'content' === $kind && 'content' !== $kind_before ) {
+			$notes[] = __( 'Blog / editorial: run AI Recheck, then Refresh data, so hubs become topics and keyword seeds match.', 'shambix-growth-console' );
 		}
 		if ( $struct_changed && $was_ready ) {
 			self::set_profile_status( $id, 'needs_claude_check', array( 'clear_checked' => true ) );

@@ -1,7 +1,6 @@
 <?php
 /**
  * Factory defaults for a fresh install (generic, site-agnostic).
- * Author seed model lives in includes/profiles/shambix/ (Import only; zip-excluded).
  * Site model: Profiles. Connections: Settings.
  */
 defined( 'ABSPATH' ) || exit;
@@ -42,13 +41,17 @@ function shamgrco_default_modifiers() {
  * Soft buyer-intent PCRE body by site kind (factory / AI fallback only).
  * Claude Build must infer site-specific tokens; use these only when inference fails.
  *
- * @param string $site_kind    services|shop.
+ * @param string $site_kind    services|shop|content.
  * @param bool   $catalog_mode Woo catalog-only (leads, not cart).
  * @return string
  */
 function shamgrco_default_regex_buyer_for_kind( $site_kind = 'services', $catalog_mode = false ) {
 	if ( $catalog_mode ) {
 		return '\b(quote|project|inquiry|catalogue|catalog|download|request|rfq|preventivo|progetto|catalogo)\b';
+	}
+	if ( 'content' === $site_kind ) {
+		// Blog / editorial: every non-brand, non-off-topic query is on-topic; the Builder needs no buyer regex.
+		return '';
 	}
 	if ( 'shop' === $site_kind ) {
 		return '\b(buy|purchase|price|order|shipping|cart|checkout|acquista|prezzo|spedizione|ordine)\b';

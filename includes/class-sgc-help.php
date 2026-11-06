@@ -528,6 +528,7 @@ class SHAMGRCO_Help {
 				</tbody></table>
 				<p class="description"><?php esc_html_e( 'Per-credit discounts are vs the Small pack. Prices may change so we can keep using the best models at the lowest price. EUR for now.', 'shambix-growth-console' ); ?></p>
 				<p><?php esc_html_e( 'A full analysis uses many credits because the AI may read several pages and write a long plan.', 'shambix-growth-console' ); ?></p>
+				<p><?php esc_html_e( 'With fewer than 100 credits, we warn you before an AI analysis or a profile build or recheck. If your credits run out halfway, the run stops and the credits already used are not refunded, because the AI has already done that work. Adding credits first avoids that.', 'shambix-growth-console' ); ?></p>
 				<p><b><?php esc_html_e( 'Typical use (medium site):', 'shambix-growth-console' ); ?></b></p>
 				<ul class="ul-disc">
 					<li><?php echo wp_kses_post( __( '<b>First profile:</b> about 40–120 credits once.', 'shambix-growth-console' ) ); ?></li>
@@ -621,6 +622,7 @@ class SHAMGRCO_Help {
 					<dt><?php esc_html_e( 'Owner constraints', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Standing rules for every advice run (e.g. do not change titles). Saving this does not need AI Recheck.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Sites like yours', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Optional 0-10 peer domains for Advice context only (no ranks). Prefer empty if nothing fits. Saving does not need AI Recheck or a dashboard rebuild.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'KPI test exclusions', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Dated test leads or purchases to subtract from Overview and the dashboard widget. Optional event names and page paths limit the subtract. Editable in place; also addable from Tracking. Stays Ready and rebuilds the dashboard (no AI Recheck).', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Site kind', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Services / leads, Shop / ecommerce, or Blog / editorial. Blog / editorial uses your categories as topics and measures reach, engaged visits and optional signups instead of leads. After changing it, run AI Recheck, then Refresh data, so hubs and keyword seeds match.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Money hubs', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'Your money pages (services or product categories). After changes: AI Recheck, then Refresh with <b>+ keywords</b>.', 'shambix-growth-console' ) ); ?></dd>
 					<dt><?php esc_html_e( 'Pages to audit', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Paths checked for title, meta, H1, and thin copy.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Chart milestones', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Markers on charts and a before/after date on Overview so you can judge big changes over time.', 'shambix-growth-console' ); ?></dd>

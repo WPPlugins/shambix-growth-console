@@ -1214,4 +1214,20 @@ class SHAMGRCO_Plan_Util {
 		}
 		return sprintf( '%04d-%02d-%02d', $y, $m, $day );
 	}
+
+	/**
+	 * Profiles form: show the WooCommerce catalog-mode checkbox only when it can matter.
+	 * Never hide it from a site that sees it today (Woo active, catalog already on, or kind=shop).
+	 *
+	 * @param bool   $woo_active  WooCommerce is active now.
+	 * @param bool   $catalog_on  Saved catalog_mode.
+	 * @param string $site_kind   Saved site_kind.
+	 * @return bool
+	 */
+	public static function show_catalog_mode_field( $woo_active, $catalog_on, $site_kind ) {
+		if ( 'content' === $site_kind && ! $catalog_on ) {
+			return false;
+		}
+		return (bool) $woo_active || (bool) $catalog_on || 'shop' === $site_kind;
+	}
 }

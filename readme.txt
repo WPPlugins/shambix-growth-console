@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.21
+Stable tag: 1.5.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,7 +45,7 @@ https://youtu.be/Vj9ejDnz504
 
 == Features ==
 
-* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (step funnel with drop-off and a path-flow chart), Search queries, Service pages or Product pages (by site kind), Keyword opportunities, Content, Audience (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
+* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (step funnel with drop-off and a path-flow chart), Search queries, Service pages, Product pages or Topics (by site kind), Keyword opportunities, Content, Audience (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
 * **Action plan with concrete edits**: current text → suggested text, grouped by priority. Mark items Done or Ignore, export to CSV or print.
 * **Keyword opportunities**: what you already rank for, what you are missing, with filters and CSV export (Content and Striking distance tables export too; hub chart can export as JPG).
 * **One-click Refresh**: pulls Search Console, Google Analytics (GA4), sitemaps and an on-page audit. It runs in small resumable steps, so it works on cheap shared hosting too. No Python or Node needed.
@@ -150,6 +150,12 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 
 == Changelog ==
 
+= 1.5.21 =
+* New site kind: Blog / editorial. Categories and tags become topics; the Topics tab shows weekly reach per topic with a reach summary (CSV or print) you can share with publishers or sponsors. KPIs become Discovery impressions, Topic page impressions and Signups & goals; having no goal events is a note, not an alarm. AI advice and wording follow the editorial scenario.
+* First install: the AI advice language starts as your site language (change it any time in Settings). Plugin text already follows your WordPress language when a translation exists.
+* Onboarding: Build your site profile now waits until the connected Growth Cloud site has at least 100 credits, with a Check again button.
+* Profiles: the WooCommerce catalog mode option only appears on sites where it applies.
+
 = 1.5.20 =
 * Action plan: View works for any internal site path; Edit also opens editable taxonomy terms (e.g. product categories), including WPML/Polylang URLs. With Yoast SEO, Rank Math, AIOSEO, or SEOPress active, content tasks show an SEO reminder chip for title and meta fields.
 
@@ -242,7 +248,7 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 * Help: what happens to credits and results if AI stops mid-run (Regenerate is a full new analysis, not a resume).
 
 = 1.5.3 =
-* Profiles: Site kind (services / shop) and optional Woo catalog mode adapt At a glance labels and outcome KPI (leads vs purchases) plus AI advice scenarios.
+* Profiles: Site kind (services / shop / blog-editorial) and optional Woo catalog mode adapt At a glance labels and outcome KPI (leads, purchases or signups & goals) plus AI advice scenarios.
 * Overview: five fixed KPIs (dropped Real sessions); per-KPI help; credit balance updates after AI use.
 * Keywords: shorter intro, split help; Recommended Action Plan panel uses a pale green surface; striking-distance filters sit on the title row.
 * Admin menu: Dashboard → Profiles → Settings → Help → Logs → Get Credits (opens the portal in a new tab).

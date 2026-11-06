@@ -376,14 +376,14 @@ class SHAMGRCO_Jobs {
 			if ( ! SHAMGRCO_Settings::ai_ready() ) {
 				return new WP_Error( 'shamgrco_cfg', __( 'AI advice needs Growth Cloud. Add a Cloud API key in Settings, or untick + AI.', 'shambix-growth-console' ) );
 			}
-			$cred = self::assert_ai_credits( 'analysis' );
+			$cred = self::assert_ai_credits( 'analysis', ! empty( $opts['warn_low_credits'] ) );
 			if ( is_wp_error( $cred ) ) {
 				return $cred;
 			}
 			$steps = array_merge( $steps, array( 'ai_start', 'ai_turn', 'build' ) );
 		}
 		if ( in_array( $type, array( 'ai', 'ask', 'profile' ), true ) && 'direct' !== SHAMGRCO_Settings::ai_mode() ) {
-			$cred = self::assert_ai_credits( $type );
+			$cred = self::assert_ai_credits( $type, ! empty( $opts['warn_low_credits'] ) );
 			if ( is_wp_error( $cred ) ) {
 				return $cred;
 			}
@@ -529,6 +529,13 @@ class SHAMGRCO_Jobs {
 			$raw = $e->getMessage();
 			$job['status'] = 'error';
 			$job['error']  = self::friendly_ai_error( $raw );
+			if ( self::is_credits_error( $raw ) ) {
+				// Clickable links for the job panel (the plain-text message above keeps the URLs for the log).
+				$job['error_links'] = array(
+					'credits' => class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::portal_credits_url() : 'https://growthcloud.shambix.com',
+					'guide'   => class_exists( 'SHAMGRCO_Help' ) ? SHAMGRCO_Help::url( 'credits' ) : admin_url( 'admin.php?page=shamgrco-help#credits' ),
+				);
+			}
 			$job['log'][]  = '✗ ' . $job['error'];
 			if ( 'profile' === $job['type'] && class_exists( 'SHAMGRCO_Profiles' ) ) {
 				self::maybe_flash_profile_job( $job, false );
@@ -1118,6 +1125,9 @@ class SHAMGRCO_Jobs {
 				'note'     => isset( $job['pending_ask']['note'] ) ? (string) $job['pending_ask']['note'] : '',
 			) : null,
 		);
+		if ( 'error' === $job['status'] && ! empty( $job['error_links'] ) && is_array( $job['error_links'] ) ) {
+			$out['error_links'] = array_map( 'esc_url_raw', $job['error_links'] );
+		}
 		if ( 'done' === $job['status'] && in_array( $job['type'], array( 'refresh', 'ai' ), true ) ) {
 			$out['durations'] = self::get_durations();
 		}
@@ -1153,6 +1163,8 @@ class SHAMGRCO_Jobs {
 			'with_ai'    => ! empty( $_POST['with_ai'] ),
 			'force_kw'   => ! empty( $_POST['force_kw'] ),
 			'override'   => ! empty( $_POST['override'] ),
+			// Dashboard starts warn once when the balance is low; the user can confirm and resend with low_ok.
+			'warn_low_credits' => empty( $_POST['low_ok'] ),
 			'question'   => sanitize_textarea_field( wp_unslash( isset( $_POST['question'] ) ? $_POST['question'] : '' ) ),
 			'profile_id' => isset( $_POST['profile_id'] ) ? sanitize_key( wp_unslash( $_POST['profile_id'] ) ) : '',
 			'mode'       => isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : '',
@@ -1182,6 +1194,18 @@ class SHAMGRCO_Jobs {
 						$job->get_error_message()
 					),
 					$job->get_error_code() ? $job->get_error_code() : 'start_refused'
+				);
+			}
+			if ( 'shamgrco_low_credits' === $job->get_error_code() ) {
+				wp_send_json_error(
+					array(
+						'message' => $job->get_error_message(),
+						'code'    => 'low_credits',
+						'links'   => array(
+							'credits' => class_exists( 'SHAMGRCO_Cloud' ) ? esc_url_raw( SHAMGRCO_Cloud::portal_credits_url() ) : '',
+							'guide'   => class_exists( 'SHAMGRCO_Help' ) ? esc_url_raw( SHAMGRCO_Help::url( 'credits' ) ) : '',
+						),
+					)
 				);
 			}
 			wp_send_json_error( $job->get_error_message() );
@@ -1322,7 +1346,7 @@ class SHAMGRCO_Jobs {
 	 * @param string $kind ai|ask|profile|analysis
 	 * @return true|WP_Error
 	 */
-	private static function assert_ai_credits( $kind ) {
+	private static function assert_ai_credits( $kind, $warn_low = false ) {
 		if ( 'direct' === SHAMGRCO_Settings::ai_mode() || ! class_exists( 'SHAMGRCO_Cloud' ) || ! SHAMGRCO_Cloud::enabled() ) {
 			return true;
 		}
@@ -1358,6 +1382,18 @@ class SHAMGRCO_Jobs {
 					$min_full,
 					$bal,
 					$portal
+				)
+			);
+		}
+		$warn_below = class_exists( 'SHAMGRCO_Wizard' ) ? (int) SHAMGRCO_Wizard::MIN_CREDITS : 100;
+		if ( $warn_low && $needs_full && $bal < $warn_below ) {
+			return new WP_Error(
+				'shamgrco_low_credits',
+				sprintf(
+					/* translators: 1: current credit balance, 2: credits a full run can need */
+					__( 'You have %1$d credits left. A full AI run can use about %2$d credits. If your credits run out halfway, the run stops and the credits already used are not refunded, because the AI has already done that work. We recommend adding credits before you continue. Continue anyway?', 'shambix-growth-console' ),
+					$bal,
+					$warn_below
 				)
 			);
 		}
@@ -1429,6 +1465,12 @@ class SHAMGRCO_Jobs {
 		}
 	}
 
+	/** True when the raw error text means the Growth Cloud balance ran out. */
+	private static function is_credits_error( $raw ) {
+		$low = strtolower( (string) $raw );
+		return false !== strpos( $low, 'insufficient' ) || false !== strpos( $low, 'not enough growth cloud credits' ) || false !== strpos( $low, 'shamgrco_credits' );
+	}
+
 	/** Map raw API/exception text into a clearer job error for the regeneration log. */
 	private static function friendly_ai_error( $raw ) {
 		$raw = (string) $raw;
@@ -1441,12 +1483,14 @@ class SHAMGRCO_Jobs {
 		if ( false !== strpos( $low, 'tool_choice' ) && ( false !== strpos( $low, '"tool"' ) || false !== strpos( $low, 'type "tool"' ) || false !== strpos( $low, 'not supported for this model' ) ) ) {
 			return __( 'AI hit a turn limit while finishing the report. Regenerate AI advice to continue (a full new analysis).', 'shambix-growth-console' );
 		}
-		if ( false !== strpos( $low, 'insufficient' ) || false !== strpos( $low, 'not enough growth cloud credits' ) || false !== strpos( $low, 'shamgrco_credits' ) || false !== strpos( $raw, '402' ) ) {
+		if ( self::is_credits_error( $raw ) ) {
 			$portal = class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::portal_credits_url() : 'https://growthcloud.shambix.com';
+			$guide  = class_exists( 'SHAMGRCO_Help' ) ? SHAMGRCO_Help::url( 'credits' ) : admin_url( 'admin.php?page=shamgrco-help#credits' );
 			return sprintf(
-				/* translators: %s: Growth Cloud portal URL */
-				__( 'Ran out of Growth Cloud credits mid-analysis. Turns already completed were charged. Buy credits and regenerate: %s', 'shambix-growth-console' ),
-				$portal
+				/* translators: 1: Growth Cloud portal URL, 2: Help page URL (credits guide) */
+				__( "You don't have enough credits to complete this operation. Please add more credits: %1\$s. How many credits do you need? See the credits guide: %2\$s. Turns already completed were charged.", 'shambix-growth-console' ),
+				$portal,
+				$guide
 			);
 		}
 		if ( false !== strpos( $low, 'attest' ) || false !== strpos( $low, 'not bound' ) || false !== strpos( $low, 'not enrolled' ) || false !== strpos( $low, 'site binding' ) ) {

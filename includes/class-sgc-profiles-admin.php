@@ -328,9 +328,13 @@ class SHAMGRCO_Profiles_Admin {
 						<select id="sgc-site-kind" name="site_kind">
 							<option value="services" <?php selected( $sk, 'services' ); ?>><?php esc_html_e( 'Services / leads', 'shambix-growth-console' ); ?></option>
 							<option value="shop" <?php selected( $sk, 'shop' ); ?>><?php esc_html_e( 'Shop / ecommerce', 'shambix-growth-console' ); ?></option>
+							<option value="content" <?php selected( $sk, 'content' ); ?>><?php esc_html_e( 'Blog / editorial', 'shambix-growth-console' ); ?></option>
 						</select>
-						<p class="description"><?php esc_html_e( 'How the dashboard measures success. Services = enquiry / lead KPIs on service landings. Shop / ecommerce = product-category hubs (purchase KPIs unless catalog mode is on). AI Build/Recheck can set this. Switching the label alone is safe; run AI Recheck then Refresh so hubs and keyword seeds match.', 'shambix-growth-console' ); ?></p>
-						<?php $cm = ! empty( $fields['catalog_mode'] ); ?>
+						<p class="description"><?php esc_html_e( 'How the dashboard measures success. Services = enquiry / lead KPIs on service landings. Shop / ecommerce = product-category hubs (purchase KPIs unless catalog mode is on). AI Build/Recheck can set this. Switching the label alone is safe; run AI Recheck then Refresh so hubs and keyword seeds match.', 'shambix-growth-console' );  echo ' ', esc_html__( 'Blog / editorial = categories become topic hubs; success is reach, engaged visits and signups (not leads).', 'shambix-growth-console' ); ?></p>
+						<?php
+						$cm = ! empty( $fields['catalog_mode'] );
+						if ( SHAMGRCO_Plan_Util::show_catalog_mode_field( class_exists( 'WooCommerce' ), $cm, $sk ) ) :
+							?>
 						<p style="margin-top:0.75em">
 							<label for="sgc-catalog-mode">
 								<input type="checkbox" id="sgc-catalog-mode" name="catalog_mode" value="1" <?php checked( $cm ); ?> />
@@ -338,6 +342,7 @@ class SHAMGRCO_Profiles_Admin {
 							</label>
 						</p>
 						<p class="description" id="sgc-catalog-mode-help"><?php esc_html_e( 'Use when Woo products / categories are primary but there is no online cart/checkout. Checking this sets Site kind to Shop / ecommerce: category hubs stay, outcome KPI = leads / inquiries (not purchases). For a real cart shop, leave this unchecked. Choosing Services clears catalog mode (incidental Woo on a services site should not use catalog mode).', 'shambix-growth-console' ); ?></p>
+						<?php endif; ?>
 					</td></tr>
 				</table>
 

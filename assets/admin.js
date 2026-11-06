@@ -195,6 +195,13 @@
     $("#sgc-job-step").textContent = j.status === "running" ? `${j.step}${j.progress ? " · " + j.progress : ""} · ${j.pct}%`
       : j.status === "waiting_user" ? (j.progress || t("answerBelow", "Answer below to continue"))
       : (j.warnings && j.warnings.length ? j.warnings.length + " warning(s), see log" : "");
+    if (j.status === "error" && j.error_links && j.error_links.credits) {
+      const stepEl = $("#sgc-job-step");
+      const mk = (href, label) => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = label; return a; };
+      stepEl.textContent = "";
+      stepEl.appendChild(mk(j.error_links.credits, t("buyCredits", "Buy credits")));
+      if (j.error_links.guide) { stepEl.appendChild(document.createTextNode(" · ")); stepEl.appendChild(mk(j.error_links.guide, t("creditsGuide", "How many credits do I need?"))); }
+    }
     $("#sgc-job-bar").style.width = (j.status === "done" ? 100 : j.pct) + "%";
     paintEta(j.status === "running" || j.status === "waiting_user" || !!j._pending);
     box.classList.toggle("is-error", j.status === "error");
@@ -310,6 +317,16 @@
     if (!r.success) {
       jobPending = false;
       const msg = jobMsg(r.data, t("jobStartFailed", "Could not start job."));
+      if (r.data && r.data.code === "low_credits") {
+        if (confirm(msg)) return start(type, Object.assign(extra, {low_ok: 1}));
+        box.hidden = true;
+        const links = r.data.links || {};
+        if (links.credits) {
+          paint({status: "error", error: t("lowCreditsStopped", "Not started. Add credits first, then run it again."), error_links: links, log: [msg], pct: 0, type});
+          scrollToJob();
+        }
+        return;
+      }
       if (msg.includes("waiting for your answer")) { box.hidden = true; alert(msg); return; }
       if (msg.includes("Another job is running")) {
         if (confirm(msg + "\n\nStart anyway (the other job is abandoned)?")) {
@@ -1246,16 +1263,16 @@
     });
   });
 
-  /* Site kind ↔ catalog: catalog prefers Shop (product hubs + lead KPIs); Services clears catalog. */
+  /* Site kind ↔ catalog: catalog prefers Shop (product hubs + lead KPIs); Services and Blog / editorial clear catalog. */
   (function syncSiteKindCatalog() {
     const kind = $("#sgc-site-kind");
     const cat = $("#sgc-catalog-mode");
     if (!kind || !cat) return;
     kind.addEventListener("change", () => {
-      if (kind.value === "services" && cat.checked) cat.checked = false;
+      if (kind.value !== "shop" && cat.checked) cat.checked = false;
     });
     cat.addEventListener("change", () => {
-      if (cat.checked && kind.value === "services") kind.value = "shop";
+      if (cat.checked && kind.value !== "shop") kind.value = "shop";
     });
   })();
 

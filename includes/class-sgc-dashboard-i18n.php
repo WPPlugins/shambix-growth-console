@@ -158,7 +158,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'tabOverview' => __( 'Overview', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS label */
 			'tabSearchQueries' => __( 'Search queries', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. TABS hubs when site_kind != shop */
+			/* translators: Dashboard UI. TABS hubs for services (shop and content have their own labels) */
 			'tabServicePages' => __( 'Service pages', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS hubs when shop */
 			'tabProductPages' => __( 'Product pages', 'shambix-growth-console' ),
@@ -1345,6 +1345,134 @@ class SHAMGRCO_Dashboard_I18n {
 			'monthlyLede' => __( 'Impressions and clicks by calendar month (Search Console).', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. monthly table */
 			'colMonth' => __( 'Month', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI title, blog / editorial */
+			'helpKpiBuyerContentTitle' => __( 'Discovery impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help sub, content */
+			'helpKpiBuyerSubContent' => __( 'Search impressions from non-brand queries that fit your topics', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help body, content */
+			'helpKpiBuyerContentShows' => __( 'How often your site appeared in Google for queries that are not your brand name and fit your editorial topics, over the last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help why, content */
+			'helpKpiBuyerWhyContent' => __( 'These are people finding your topics without searching for your name. Growing this is how a blog earns reach.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI title, blog / editorial */
+			'helpKpiSvcContentTitle' => __( 'Topic page impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help sub, content */
+			'helpKpiSvcContentSub' => __( 'Impressions on your topic pages and the posts filed under them', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help body, content */
+			'helpKpiSvcContentShows' => __( 'How often your topic archives and the posts filed under them appeared in Google over the last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help why, content */
+			'helpKpiSvcContentWhy' => __( 'Topics are the unit of reach you can show to publishers and sponsors. A drop means a topic is losing visibility.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI title, blog / editorial */
+			'helpKpiLeadsContentTitle' => __( 'Signups & goals', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help sub, content */
+			'helpKpiLeadsContentSub' => __( 'Newsletter signups and other goal events', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help body, content */
+			'helpKpiLeadsContentShows' => __( 'Goal events GA4 recorded in the last 28 days (event names are set in Settings).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. KPI help why, content */
+			'helpKpiLeadsContentWhy' => __( 'A sign of audience loyalty. Zero is fine if you do not track signups yet.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tab label, blog / editorial */
+			'tabTopics' => __( 'Topics', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. intent mix legend, content */
+			'mixDiscoveryContent' => __( 'On-topic discovery', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. intent mix legend, content */
+			'mixOffTopicContent' => __( 'Off-topic', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. mix note, content */
+			'overviewQueryMixNoteContent' => __( 'Query mix. Discovery = non-brand queries that fit your topics. Off-topic = queries outside your editorial focus.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hubs help title, content */
+			'helpHubsTitleContent' => __( 'Topics', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hubs help sub, content */
+			'helpHubsSubContent' => __( 'Each topic is a category or tag archive plus the posts filed under it, with its reach in Google week by week.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hubs lede, content */
+			'hubsLedeContent' => __( 'Your topics: how much reach each one earns in Google, week by week, and which queries drive it.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub queries help, content */
+			'helpHubQueriesQueryContent' => __( 'The words people typed before landing on this topic\'s archive or one of its posts.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub queries empty help, content */
+			'helpHubQueriesEmptyContent' => __( 'Topics need category or tag archives as hubs, with posts filed under them. If a topic shows no queries, run AI Recheck and then Refresh.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub funnel outcome label, content */
+			'funnelStepGoalsOnPage' => __( 'Goals on these pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages filter, content */
+			'filterServiceContent' => __( 'Topic pages', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages type label, content */
+			'typeServiceContent' => __( 'Topic page', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages stat, content */
+			'pagesStatServiceImprContent' => __( 'topic page impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages filter, content */
+			'filterBlogContent' => __( 'Other content', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages filter, content */
+			'filterHobbyistContent' => __( 'Off-topic', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages chip, content */
+			'chipHobbyContent' => __( 'off-topic', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages stat, content */
+			'pagesStatBlogImprContent' => __( 'Other content impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages stat, content */
+			'pagesStatHobbyistShareContent' => __( 'off-topic share', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {service}, {blog}. pages type help, content */
+			'helpPagesTypeServiceContent' => __( '<b>{service}</b> = a topic archive or a post filed under a topic; <b>{blog}</b> = everything else (unfiled posts, archives, other pages).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages what to do, content */
+			'helpPagesWhatToDoServiceContent' => __( 'Use Decaying and Rising to spot posts losing or gaining reach, fix posts that compete for the same query, and deepen posts that rank in positions 4 to 30.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages off-topic tag help, content */
+			'helpPagesHobbyTagServiceContent' => __( 'Off-topic marks pages and queries outside your editorial focus. They bring visits that rarely turn into loyal readers.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages lede, content */
+			'pagesLedeRouteServiceContent' => __( 'Open Decaying for posts losing reach, Rising for posts gaining it, and the Cannibalisation panel where two posts compete for one query.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. striking help, content */
+			'helpStrikingQueryServiceContent' => __( 'The exact words people typed. Prefer on-topic queries where a stronger post could move you from page 2 to page 1.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnels lede, content */
+			'funnelsLedeServiceContent' => __( 'How people move from search impressions to visits on your posts and, if you track them, to signups.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnels help body, content */
+			'helpFunnelsWhatBodyServiceContent' => __( 'Impressions = times your pages showed up in Google (Search Console). Clicks = clicks from those results to your site (Search Console). Search visits = Google search visits GA4 recorded. Outcomes = search visits that ended in a tracked goal such as a signup (GA4 events from Settings). Blue bars show how many people reached each step, red blocks how many dropped off; the cards give each rate vs the previous 28 days. The badge and explanation on each card come from the AI analysis of your site. When impressions dwarf clicks, the first bar is drawn with a scale break.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel step label, content */
+			'funnelStepOutcomesContent' => __( 'Goals', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. funnel empty note, content */
+			'funnelNoContactsSiteContent' => __( 'Search visits arrived, but no goal events are tracked yet. Add newsletter or lead event names in Settings if you want them here.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking help sub, content */
+			'helpTrackingSubServiceContent' => __( 'Whether your analytics is measuring real visitors and, if you track them, signups. If this is broken, every other number is unreliable.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking what to do, content */
+			'helpTrackingWhatToDoServiceContent' => __( 'Fix anything marked red first. Having no goal events is fine if you do not track signups; add the event names in Settings when you do.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking lede, content */
+			'trackingLedeServiceContent' => __( 'You can\'t grow what you can\'t count. This tab checks whether GA4 is measuring real visitors and, if you track them, signups and other goals.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking check title, content */
+			'check_zero_outcomes_title_serviceContent' => __( 'No goal events yet', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking check fix, content */
+			'check_zero_outcomes_fix_serviceContent' => __( 'If you track newsletter signups or leads, add the event names in Settings. Otherwise you can ignore this.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. keywords intent filter, content */
+			'filterTxHireContent' => __( 'Transactional (buy / sign up)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. keywords intent filter, content */
+			'filterCommServiceContent' => __( 'Commercial (best / compare / review)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. keywords intent filter, content */
+			'filterProbServiceContent' => __( 'Problem (fix / error / how to solve)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. keywords hub summary, content */
+			'keywordsSumHireIntentContent' => __( 'transactional intent', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. topics tab reach summary title */
+			'reachSummaryTitle' => __( 'Reach summary', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. topics tab reach summary note */
+			'reachSummaryNote' => __( 'Organic Google reach by topic: Search Console impressions and clicks over 90 days, GA4 search visits and goals over the last 28 days with change vs the prior 28. Export or print it to share with publishers or sponsors.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. topics tab reach summary truncation hint */
+			'reachTruncatedNote' => __( 'Some topics have more posts, or Search Console returned more rows, than the report can hold, so the lowest-traffic posts are left out and totals may be slightly low.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. table column */
+			'colTopic' => __( 'Topic', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. reach summary table column */
+			'reachColImpr' => __( 'Impr. (90d)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. reach summary table column */
+			'reachColClicks' => __( 'Clicks (90d)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. reach summary table column */
+			'reachColSessions' => __( 'Sessions (28d)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. reach summary table column */
+			'reachColGoals' => __( 'Goals (28d)', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {date}. overview change note, content */
+			'overviewChangeNoteServiceContent' => __( 'Topic-page impressions per day, 28 days before vs after {date}.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {day}. overview crawl hint, content */
+			'overviewCrawlHintServiceContent' => __( 'Check Topics → last crawl to confirm Google recrawled the changed pages. Ranking moves after a structural change usually show in 4 to 8 weeks, so judge it then, not in the first days. Search Console data lags ~3 days (last day: {day}).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hub card help title, content */
+			'helpHubCardTitleServiceContent' => __( 'Topic card', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hubs chart help sub, content */
+			'helpHubsChartSubServiceContent' => __( 'Stacked search impressions for each topic over recent weeks.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. hubs what to do, content */
+			'helpHubsWhatToDoServiceContent' => __( 'Fix any red index pills first. Then raise the non-brand share by deepening posts that answer the demand keywords for that topic.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. pages impr prev help, content */
+			'helpPagesImprPrevServiceContent' => __( 'Times shown now vs the previous 90 days, the trend. A big drop on a topic page or post is worth investigating.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. striking page/hub help, content */
+			'helpStrikingPageHubServiceContent' => __( 'The URL Google currently shows, edit <b>that</b> page, don’t create a duplicate. Hub names the topic when it maps to one.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. aria label, content */
+			'ariaServiceHubContent' => __( 'Topic hub', 'shambix-growth-console' ),
 		);
 	}
 }

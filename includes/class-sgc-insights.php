@@ -523,6 +523,7 @@ class SHAMGRCO_Insights {
 	 *
 	 * @param array $ctx Keys: gsc_clicks, ga4_organic_sessions, not_set_landing_share,
 	 *                   direct_share, outcome_events, sessions, spam_hosts_count, truncated (bool).
+	 *                   soft_outcomes (bool: blog / editorial, zero goals is a warning not an error).
 	 * @return array<int,array{code:string,severity:string}>
 	 */
 	public static function tracking_checks( $ctx ) {
@@ -552,7 +553,7 @@ class SHAMGRCO_Insights {
 		$outcomes = isset( $ctx['outcome_events'] ) ? $ctx['outcome_events'] : null;
 		$sess_all = isset( $ctx['sessions'] ) ? (int) $ctx['sessions'] : 0;
 		if ( null !== $outcomes && 0 === (int) $outcomes && $sess_all > 0 ) {
-			$checks[] = array( 'code' => 'zero_outcomes', 'severity' => 'bad' );
+			$checks[] = array( 'code' => 'zero_outcomes', 'severity' => ! empty( $ctx['soft_outcomes'] ) ? 'warn' : 'bad' );
 		} elseif ( null !== $outcomes && (int) $outcomes > 0 ) {
 			$checks[] = array( 'code' => 'outcomes_ok', 'severity' => 'ok' );
 		}
