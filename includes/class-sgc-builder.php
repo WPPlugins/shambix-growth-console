@@ -316,8 +316,129 @@ class SHAMGRCO_Builder {
 		return $out;
 	}
 
-	/** @return array|WP_Error */
-	public function build() {
+	/**
+	 * Paths that need WP live status (AI digest + dead-path checks).
+	 * Intentionally NOT every GSC URL: resolving tens of thousands OOMs shared hosts.
+	 *
+	 * @param array|null               $D         kpi_data (loaded if null).
+	 * @param array|null               $AUD       site_audit (loaded if null).
+	 * @param array<string,bool>|null  $gsc_keys  path_key → true for GSC pages (built if null).
+	 * @param array<string,string>|null $page2hub hub map for skip (optional).
+	 * @return string[]
+	 */
+	public static function collect_status_paths( $D = null, $AUD = null, $gsc_keys = null, $page2hub = null ) {
+		if ( ! is_array( $D ) ) {
+			$D = SHAMGRCO_Store::get( 'kpi_data', array() );
+		}
+		if ( ! is_array( $AUD ) ) {
+			$AUD = SHAMGRCO_Store::get( 'site_audit', array() );
+		}
+		$set = array( '/' => true );
+
+		$HUBS = isset( $D['hubs'] ) && is_array( $D['hubs'] ) ? $D['hubs'] : array();
+		if ( ! is_array( $page2hub ) ) {
+			$page2hub = array();
+		}
+		foreach ( $HUBS as $hid => $h ) {
+			if ( ! is_array( $h ) || ! class_exists( 'SHAMGRCO_Profiles' ) ) {
+				continue;
+			}
+			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
+				if ( ! $u ) {
+					continue;
+				}
+				$pk = SHAMGRCO_Collector::path_key( $u );
+				$set[ $pk ] = true;
+				// Same skip set Jobs + inline build use for dead-path candidates.
+				if ( ! isset( $page2hub[ $pk ] ) ) {
+					$page2hub[ $pk ] = (string) $hid;
+				}
+			}
+		}
+
+		foreach ( isset( $AUD['pages'] ) ? $AUD['pages'] : array() as $x ) {
+			if ( ! empty( $x['page'] ) ) {
+				$set[ SHAMGRCO_Collector::path_key( $x['page'] ) ] = true;
+			}
+		}
+
+		if ( ! is_array( $gsc_keys ) ) {
+			$gsc_keys = array();
+			$ranked   = array();
+			foreach ( isset( $D['gsc_pages_l90'] ) ? $D['gsc_pages_l90'] : array() as $r ) {
+				if ( ! is_array( $r ) || empty( $r['page'] ) ) {
+					continue;
+				}
+				$pk = SHAMGRCO_Collector::path_key( $r['page'] );
+				$gsc_keys[ $pk ] = true;
+				$ranked[]        = array( $pk, isset( $r['i'] ) ? (int) $r['i'] : 0 );
+			}
+			usort(
+				$ranked,
+				static function ( $a, $b ) {
+					return $b[1] <=> $a[1];
+				}
+			);
+			foreach ( array_slice( $ranked, 0, 400 ) as $row ) {
+				$set[ $row[0] ] = true;
+			}
+		} else {
+			// Caller usually passes page_idx already sorted by impressions.
+			$n = 0;
+			foreach ( $gsc_keys as $pk => $_ ) {
+				$set[ (string) $pk ] = true;
+				if ( ++$n >= 400 ) {
+					break;
+				}
+			}
+		}
+
+		$ga = isset( $D['ga4'] ) && is_array( $D['ga4'] ) ? $D['ga4'] : array();
+		$path_edges_raw = ( empty( $ga['path_edges_l28_error'] ) && ! empty( $ga['path_edges_l28'] ) && is_array( $ga['path_edges_l28'] ) )
+			? $ga['path_edges_l28']
+			: array();
+		foreach ( $path_edges_raw as $er ) {
+			if ( ! is_array( $er ) ) {
+				continue;
+			}
+			foreach ( array( 0, 1 ) as $i ) {
+				$pk = self::edge_path_key( isset( $er[ $i ] ) ? $er[ $i ] : '' );
+				if ( ! $pk || '/' === $pk ) {
+					continue;
+				}
+				// Dead-path candidates: not a known GSC page and not a hub URL.
+				if ( isset( $gsc_keys[ $pk ] ) || isset( $page2hub[ $pk ] ) ) {
+					continue;
+				}
+				$set[ $pk ] = true;
+			}
+		}
+
+		foreach ( isset( $ga['landing'] ) && is_array( $ga['landing'] ) ? array_slice( $ga['landing'], 0, 40 ) : array() as $row ) {
+			if ( is_array( $row ) && ! empty( $row[0] ) ) {
+				$set[ SHAMGRCO_Collector::path_key( explode( '?', (string) $row[0] )[0] ) ] = true;
+			}
+		}
+
+		if ( class_exists( 'SHAMGRCO_Profiles' ) ) {
+			$ai = SHAMGRCO_Profiles::get_ai_report();
+			if ( is_array( $ai ) && ! empty( $ai['plan'] ) && is_array( $ai['plan'] ) ) {
+				foreach ( $ai['plan'] as $task ) {
+					if ( is_array( $task ) && ! empty( $task['page'] ) ) {
+						$set[ SHAMGRCO_Collector::path_key( $task['page'] ) ] = true;
+					}
+				}
+			}
+		}
+
+		return array_keys( $set );
+	}
+
+	/**
+	 * @param array|null $path_status_pre Precomputed path_status from chunked job step (null = resolve inline).
+	 * @return array|WP_Error
+	 */
+	public function build( $path_status_pre = null ) {
 		$D = SHAMGRCO_Store::get( 'kpi_data' );
 		if ( ! $D || empty( $D['gsc_daily'] ) ) {
 			return new WP_Error( 'shamgrco_nodata', 'No Search Console data yet: run a refresh first.' );
@@ -1103,43 +1224,20 @@ class SHAMGRCO_Builder {
 			}
 		}
 
-		/* ---------------- WP live status per path (for AI digest) */
-		$path_set = array( '/' => true );
-		foreach ( $page_idx as $u => $_ ) {
-			$path_set[ $u ] = true;
-		}
-		foreach ( $HUBS as $h ) {
-			if ( ! is_array( $h ) ) {
-				continue;
-			}
-			foreach ( SHAMGRCO_Profiles::hub_paths( $h, true ) as $u ) {
-				if ( $u ) {
-					$path_set[ SHAMGRCO_Collector::path_key( $u ) ] = true;
-				}
-			}
-		}
-		foreach ( isset( $AUD['pages'] ) ? $AUD['pages'] : array() as $x ) {
-			if ( ! empty( $x['page'] ) ) {
-				$path_set[ $x['page'] ] = true;
-			}
-		}
+		/* ---------------- WP live status (AI digest + dead paths). Prefer precomputed batches from Jobs::step_build. */
 		$path_edges_raw = ( empty( $ga['path_edges_l28_error'] ) && ! empty( $ga['path_edges_l28'] ) && is_array( $ga['path_edges_l28'] ) )
 			? $ga['path_edges_l28']
 			: array();
-		foreach ( $path_edges_raw as $er ) {
-			if ( ! is_array( $er ) ) {
-				continue;
+		// Empty array = missing/corrupt precompute → resolve inline (same as null).
+		if ( is_array( $path_status_pre ) && $path_status_pre ) {
+			$path_status = $path_status_pre;
+			if ( ! isset( $path_status['/'] ) ) {
+				$path_status['/'] = 'live';
 			}
-			$pk_to = self::edge_path_key( isset( $er[1] ) ? $er[1] : '' );
-			if ( $pk_to ) {
-				$path_set[ $pk_to ] = true;
-			}
-			$pk_from = self::edge_path_key( isset( $er[0] ) ? $er[0] : '' );
-			if ( $pk_from ) {
-				$path_set[ $pk_from ] = true;
-			}
+		} else {
+			$path_keys   = self::collect_status_paths( $D, $AUD, $page_idx, $this->page2hub );
+			$path_status = SHAMGRCO_Collector::path_status_map( $path_keys );
 		}
-		$path_status = SHAMGRCO_Collector::path_status_map( array_keys( $path_set ) );
 
 		/* Dead GA paths: unknown status, not home, not a hub URL, not a GSC page (resolved posts/terms are live via resolve_path_object). */
 		$dead_sess = array();

@@ -40,15 +40,35 @@ class SHAMGRCO_Collector {
 		return trailingslashit( $path );
 	}
 
+	/** @var array<string,array|false> Request cache for resolve_path_object (false = miss). */
+	private static $path_obj_cache = array();
+
+	/** @var array<string,array>|null path_key → term object, built once per request. */
+	private static $term_by_path = null;
+
 	/**
 	 * Resolve a site path to a post or public taxonomy term (exact link match).
-	 * Home `/` → static front page when set. Terms: all slug candidates; WPML/Polylang language switch on absolute URL.
+	 * Home `/` → static front page when set. Terms: one-shot path index (WPML/Polylang languages).
 	 *
 	 * @param string $path
 	 * @return array{type:string,id:int,taxonomy?:string}|null
 	 */
 	public static function resolve_path_object( $path ) {
 		$key = self::path_key( $path );
+		if ( isset( self::$path_obj_cache[ $key ] ) ) {
+			$hit = self::$path_obj_cache[ $key ];
+			return false === $hit ? null : $hit;
+		}
+		$obj = self::resolve_path_object_uncached( $key );
+		self::$path_obj_cache[ $key ] = $obj ? $obj : false;
+		return $obj;
+	}
+
+	/**
+	 * @param string $key path_key() form.
+	 * @return array{type:string,id:int,taxonomy?:string}|null
+	 */
+	private static function resolve_path_object_uncached( $key ) {
 		if ( '/' === $key ) {
 			if ( 'page' === get_option( 'show_on_front' ) ) {
 				$id = (int) get_option( 'page_on_front' );
@@ -56,6 +76,14 @@ class SHAMGRCO_Collector {
 					return array( 'type' => 'post', 'id' => $id );
 				}
 			}
+			return null;
+		}
+
+		// Skip obvious non-content probes (assets, feeds, tech paths).
+		if ( preg_match( '~\.(?:php|xml|txt|js|css|map|json|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|pdf|zip)(?:$|[?#])~i', $key ) ) {
+			return null;
+		}
+		if ( preg_match( '~^/(?:wp-admin|wp-json|wp-content|wp-includes|feed|comments/feed)(?:/|$)~i', $key ) ) {
 			return null;
 		}
 
@@ -68,7 +96,8 @@ class SHAMGRCO_Collector {
 			return array( 'type' => 'post', 'id' => $id );
 		}
 
-		return self::resolve_path_term( $key, $abs );
+		$idx = self::term_path_index();
+		return isset( $idx[ $key ] ) ? $idx[ $key ] : null;
 	}
 
 	/**
@@ -96,95 +125,128 @@ class SHAMGRCO_Collector {
 	}
 
 	/**
-	 * Match path to a public term via slug candidates + path_key( get_term_link ) equality.
+	 * Language codes to index term links under (current only when monolingual).
 	 *
-	 * @param string $key     path_key() form.
-	 * @param string $abs_url Absolute URL for WPML/Polylang language detection.
-	 * @return array{type:string,id:int,taxonomy:string}|null
+	 * @return string[] Empty string means "no switch".
 	 */
-	private static function resolve_path_term( $key, $abs_url ) {
-		$slug = basename( untrailingslashit( $key ) );
-		if ( '' === $slug || '.' === $slug ) {
-			return null;
-		}
-
-		$lang_mode = null; // wpml|pll
-		$prev_lang = null;
-		$wpml_from_url = 'wpml_get_language_from_url';
-		$wpml_current  = 'wpml_current_language';
-		$wpml_switch   = 'wpml_switch_language';
-		$wpml_default  = 'wpml_default_language';
-		$pll_switch    = 'pll_switch_language';
-		if ( has_filter( $wpml_from_url ) && has_action( $wpml_switch ) ) {
-			$lang = self::third_party_filter( $wpml_from_url, null, $abs_url );
-			if ( is_string( $lang ) && '' !== $lang ) {
-				$prev_lang = self::third_party_filter( $wpml_current, null );
-				self::third_party_action( $wpml_switch, $lang );
-				$lang_mode = 'wpml';
-			}
-		} elseif ( function_exists( 'PLL' ) && function_exists( 'pll_current_language' ) ) {
-			$pll = PLL();
-			if ( is_object( $pll ) && isset( $pll->links_model ) && is_object( $pll->links_model ) && method_exists( $pll->links_model, 'get_language_from_url' ) ) {
-				$pll_lang = $pll->links_model->get_language_from_url( $abs_url );
-				$slug_lang = ( is_object( $pll_lang ) && isset( $pll_lang->slug ) ) ? (string) $pll_lang->slug : '';
-				if ( '' !== $slug_lang ) {
-					$prev_lang = pll_current_language( 'slug' );
-					if ( method_exists( $pll, 'set_current_language' ) ) {
-						$pll->set_current_language( $slug_lang );
-						$lang_mode = 'pll';
-					} elseif ( has_action( $pll_switch ) ) {
-						self::third_party_action( $pll_switch, $slug_lang );
-						$lang_mode = 'pll';
+	private static function term_index_lang_codes() {
+		$wpml_active = 'wpml_active_languages';
+		if ( has_filter( $wpml_active ) ) {
+			$langs = self::third_party_filter( $wpml_active, null, array( 'skip_missing' => 0 ) );
+			if ( is_array( $langs ) && $langs ) {
+				$codes = array();
+				foreach ( $langs as $code => $row ) {
+					$c = is_array( $row ) && isset( $row['code'] ) ? (string) $row['code'] : (string) $code;
+					if ( '' !== $c ) {
+						$codes[] = $c;
 					}
 				}
+				$codes = array_values( array_unique( $codes ) );
+				if ( $codes ) {
+					return $codes;
+				}
 			}
 		}
+		if ( function_exists( 'pll_languages_list' ) ) {
+			$list = pll_languages_list( array( 'fields' => 'slug' ) );
+			if ( is_array( $list ) && $list ) {
+				return array_values( array_filter( array_map( 'strval', $list ) ) );
+			}
+		}
+		return array( '' );
+	}
 
-		$found = null;
-		try {
-			$taxes = get_taxonomies( array( 'public' => true ), 'names' );
-			foreach ( (array) $taxes as $tax ) {
-				$terms = get_terms(
-					array(
-						'taxonomy'   => $tax,
-						'slug'       => $slug,
-						'hide_empty' => false,
-						'number'     => 50,
-					)
-				);
-				if ( is_wp_error( $terms ) || empty( $terms ) ) {
-					continue;
+	/**
+	 * One-shot map of public term archive paths → term refs (skip Woo attribute taxonomies).
+	 *
+	 * @return array<string,array{type:string,id:int,taxonomy:string}>
+	 */
+	private static function term_path_index() {
+		if ( is_array( self::$term_by_path ) ) {
+			return self::$term_by_path;
+		}
+		self::$term_by_path = array();
+		// Money / content archives only (skip Woo attributes and other public noise that blow object-cache).
+		$prefer = array( 'product_cat', 'product_tag', 'category', 'post_tag' );
+		$taxes  = array();
+		foreach ( $prefer as $tax ) {
+			if ( taxonomy_exists( $tax ) ) {
+				$taxes[] = $tax;
+			}
+		}
+		if ( ! $taxes ) {
+			return self::$term_by_path;
+		}
+
+		$wpml_switch  = 'wpml_switch_language';
+		$wpml_current = 'wpml_current_language';
+		$wpml_default = 'wpml_default_language';
+		$pll_switch   = 'pll_switch_language';
+		$can_wpml     = has_action( $wpml_switch );
+		$codes        = self::term_index_lang_codes();
+
+		foreach ( $codes as $code ) {
+			$prev_lang = null;
+			$lang_mode = null;
+			if ( '' !== $code && $can_wpml ) {
+				$prev_lang = self::third_party_filter( $wpml_current, null );
+				self::third_party_action( $wpml_switch, $code );
+				$lang_mode = 'wpml';
+			} elseif ( '' !== $code && function_exists( 'PLL' ) && function_exists( 'pll_current_language' ) ) {
+				$pll = PLL();
+				$prev_lang = pll_current_language( 'slug' );
+				if ( is_object( $pll ) && method_exists( $pll, 'set_current_language' ) ) {
+					$pll->set_current_language( $code );
+					$lang_mode = 'pll';
+				} elseif ( has_action( $pll_switch ) ) {
+					self::third_party_action( $pll_switch, $code );
+					$lang_mode = 'pll';
 				}
-				foreach ( $terms as $term ) {
-					$link = get_term_link( $term );
-					if ( is_wp_error( $link ) ) {
+			}
+			try {
+				foreach ( $taxes as $tax ) {
+					$terms = get_terms(
+						array(
+							'taxonomy'   => $tax,
+							'hide_empty' => false,
+							'number'     => 1500,
+						)
+					);
+					if ( is_wp_error( $terms ) || empty( $terms ) ) {
 						continue;
 					}
-					if ( self::path_key( $link ) === $key ) {
-						$found = array(
+					foreach ( $terms as $term ) {
+						$link = get_term_link( $term );
+						if ( is_wp_error( $link ) ) {
+							continue;
+						}
+						$pk = self::path_key( $link );
+						if ( '/' === $pk || isset( self::$term_by_path[ $pk ] ) ) {
+							continue;
+						}
+						self::$term_by_path[ $pk ] = array(
 							'type'     => 'term',
 							'id'       => (int) $term->term_id,
 							'taxonomy' => (string) $tax,
 						);
-						break 2;
 					}
 				}
-			}
-		} finally {
-			if ( 'wpml' === $lang_mode ) {
-				$restore = $prev_lang ? $prev_lang : self::third_party_filter( $wpml_default, null );
-				self::third_party_action( $wpml_switch, $restore );
-			} elseif ( 'pll' === $lang_mode && $prev_lang ) {
-				$pll = function_exists( 'PLL' ) ? PLL() : null;
-				if ( is_object( $pll ) && method_exists( $pll, 'set_current_language' ) ) {
-					$pll->set_current_language( $prev_lang );
-				} elseif ( has_action( $pll_switch ) ) {
-					self::third_party_action( $pll_switch, $prev_lang );
+			} finally {
+				if ( 'wpml' === $lang_mode ) {
+					$restore = $prev_lang ? $prev_lang : self::third_party_filter( $wpml_default, null );
+					self::third_party_action( $wpml_switch, $restore );
+				} elseif ( 'pll' === $lang_mode && $prev_lang ) {
+					$pll = function_exists( 'PLL' ) ? PLL() : null;
+					if ( is_object( $pll ) && method_exists( $pll, 'set_current_language' ) ) {
+						$pll->set_current_language( $prev_lang );
+					} elseif ( has_action( $pll_switch ) ) {
+						self::third_party_action( $pll_switch, $prev_lang );
+					}
 				}
 			}
 		}
 
-		return $found;
+		return self::$term_by_path;
 	}
 
 	/**

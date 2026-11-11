@@ -26,7 +26,7 @@ COPY AND FACTS: `suggested` (and `current`) may only state facts already on the 
 
 TRACKING:
 - Before any tracking task, read `ga4.outcome_events` (active list from Settings), `ga4.events_top`, and `ga4.lead_events_90d` (and fetch the page if needed). Do not re-propose tracking for event names already in those lists.
-- Digest `dead_paths` (Tracking tab): ranked GA path-edge URLs that are not live WP posts. Classify redirect-worthy vs probe/junk in the report (see `dashboard-report.md`); never treat them as money/SEO edit targets. `path_graph` / `landing_top` already omit them.
+- Digest `dead_paths` (Tracking tab): ranked GA path-edge URLs with `path_status` unknown (not a live post/page or public term archive). Classify redirect-worthy vs probe/junk in the report (see `dashboard-report.md`); never treat them as money/SEO edit targets. `path_graph` / `landing_top` already omit them.
 - If `ga4.referral_spam_acknowledged` is true (Done/Ignored with `spam_hosts` and/or referral-spam task text), do not re-propose referral-spam / unwanted-referrals work. Trust cleared `spam_sources`.
 - Within ~30 days of a redesign / tracking change in `milestones` or `change_date`, prefer `kind: measure` over Critical/Watch “fix tracking” (thin data after relaunch is expected).
 - Prefer a **sitewide** theme/plugin click listener (URL-pattern match and/or a shared data attribute) over “edit every post to add tracking”. Never recommend GA4 Admin → Create event from enhanced-measurement `click` for same-site URLs (that event is outbound-only; see below).

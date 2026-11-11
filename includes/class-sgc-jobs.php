@@ -11,6 +11,13 @@ class SHAMGRCO_Jobs {
 	/** Last successful wall-clock seconds by segment: data | keywords | ai. */
 	const DURATIONS_OPT = 'shamgrco_job_durations';
 
+	/**
+	 * Active job-step context for fatal shutdown logging (OOM / hard timeout).
+	 *
+	 * @var array{active:bool,handled:bool,type:string,step:string,profile_id:string,i:int}|null
+	 */
+	private static $run_guard = null;
+
 	const PIPELINES = array(
 		'refresh' => array( 'init', 'gsc_daily', 'gsc_slices', 'gsc_svc_daily', 'gsc_buyer_daily', 'gsc_inspect', 'gsc_sitemaps', 'ga4', 'kpi_commit', 'audit', 'keywords', 'build' ),
 		'ai'      => array( 'build', 'ai_start', 'ai_turn', 'build' ),
@@ -394,6 +401,7 @@ class SHAMGRCO_Jobs {
 		if ( 'profile' === $type ) {
 			SHAMGRCO_Advisor::start( 'profile', $mode );
 		}
+		self::clear_build_scratch();
 		$job = array(
 			'id' => wp_generate_password( 8, false ), 'type' => $type, 'steps' => $steps, 'i' => 0, 'status' => 'running',
 			'started' => time(),
@@ -467,6 +475,7 @@ class SHAMGRCO_Jobs {
 		}
 		$ran = 0;
 		$had_log_act = false;
+		self::arm_run_guard( $job );
 		try {
 			while ( $job['i'] < count( $job['steps'] ) ) {
 				$step  = $job['steps'][ $job['i'] ];
@@ -478,9 +487,41 @@ class SHAMGRCO_Jobs {
 				if ( $heavy ) {
 					set_transient( self::LOCK, 1, 400 );
 				}
+				self::touch_run_guard( $job, $step );
 				if ( class_exists( 'SHAMGRCO_Log' ) ) {
 					SHAMGRCO_Log::set_activity_override( SHAMGRCO_Log::activity_for_job( isset( $job['type'] ) ? $job['type'] : '', $step ) );
 					$had_log_act = true;
+				}
+				// Persist "in progress" before sync once-through steps so a fatal still leaves a trail.
+				// Skip multi-ajax AI turns (would spam the log on every poll).
+				if ( in_array( $step, array( 'build', 'ai_start' ), true ) ) {
+					$labels          = self::labels();
+					$job['progress'] = isset( $labels[ $step ] ) ? $labels[ $step ] : $step;
+					$mark            = '… ' . $job['progress'];
+					$log_tail        = ! empty( $job['log'] ) ? (string) end( $job['log'] ) : '';
+					if ( $mark !== $log_tail ) {
+						$job['log'][] = $mark;
+					}
+					self::save( $job );
+					self::php_error_log(
+						sprintf(
+							'job step start type=%s step=%s profile=%s i=%d',
+							isset( $job['type'] ) ? $job['type'] : '',
+							$step,
+							isset( $job['profile_id'] ) ? $job['profile_id'] : '',
+							isset( $job['i'] ) ? (int) $job['i'] : 0
+						)
+					);
+				} elseif ( in_array( $step, array( 'ai_turn', 'ask_turn', 'profile_turn' ), true ) ) {
+					self::php_error_log(
+						sprintf(
+							'job step start type=%s step=%s profile=%s i=%d',
+							isset( $job['type'] ) ? $job['type'] : '',
+							$step,
+							isset( $job['profile_id'] ) ? $job['profile_id'] : '',
+							isset( $job['i'] ) ? (int) $job['i'] : 0
+						)
+					);
 				}
 				$done = self::exec( $step, $job, $deadline );
 				if ( $done ) {
@@ -527,6 +568,18 @@ class SHAMGRCO_Jobs {
 			}
 		} catch ( Throwable $e ) {
 			$raw = $e->getMessage();
+			$step_now = ( is_array( self::$run_guard ) && ! empty( self::$run_guard['step'] ) ) ? (string) self::$run_guard['step'] : '';
+			self::php_error_log(
+				sprintf(
+					'job exception type=%s step=%s profile=%s: %s in %s:%d',
+					isset( $job['type'] ) ? $job['type'] : '',
+					$step_now,
+					isset( $job['profile_id'] ) ? $job['profile_id'] : '',
+					$raw,
+					$e->getFile(),
+					(int) $e->getLine()
+				)
+			);
 			$job['status'] = 'error';
 			$job['error']  = self::friendly_ai_error( $raw );
 			if ( self::is_credits_error( $raw ) ) {
@@ -534,6 +587,15 @@ class SHAMGRCO_Jobs {
 				$job['error_links'] = array(
 					'credits' => class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::portal_credits_url() : 'https://growthcloud.shambix.com',
 					'guide'   => class_exists( 'SHAMGRCO_Help' ) ? SHAMGRCO_Help::url( 'credits' ) : admin_url( 'admin.php?page=shamgrco-help#credits' ),
+				);
+			}
+			if ( $step_now ) {
+				$labels = self::labels();
+				$job['error'] = sprintf(
+					/* translators: 1: step label, 2: error message */
+					__( 'Stopped during %1$s: %2$s', 'shambix-growth-console' ),
+					isset( $labels[ $step_now ] ) ? $labels[ $step_now ] : $step_now,
+					$job['error']
 				);
 			}
 			$job['log'][]  = '✗ ' . $job['error'];
@@ -555,6 +617,7 @@ class SHAMGRCO_Jobs {
 						self::build();
 						$job['log'][] = __( '✓ Dashboard rebuilt with salvaged AI advice', 'shambix-growth-console' );
 					} catch ( Throwable $be ) {
+						self::php_error_log( 'salvage rebuild failed: ' . $be->getMessage() );
 						$job['log'][] = sprintf(
 							/* translators: %s: error message */
 							__( 'Dashboard rebuild after salvage failed: %s', 'shambix-growth-console' ),
@@ -577,7 +640,10 @@ class SHAMGRCO_Jobs {
 					array( 'exception' => $raw )
 				);
 			}
+			self::clear_build_scratch();
+			unset( $job['cursor'], $job['progress'] );
 		} finally {
+			self::disarm_run_guard();
 			if ( $had_log_act && class_exists( 'SHAMGRCO_Log' ) ) {
 				SHAMGRCO_Log::clear_activity_override();
 			}
@@ -585,6 +651,138 @@ class SHAMGRCO_Jobs {
 		self::save( $job );
 		delete_transient( self::LOCK );
 		return $job;
+	}
+
+	/**
+	 * Prefixed site PHP error_log helper (always available during jobs).
+	 *
+	 * @param string $message
+	 */
+	private static function php_error_log( $message ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional operator visibility for fatals/job failures
+		error_log( '[shamgrco] ' . (string) $message );
+	}
+
+	/**
+	 * Arm shutdown fatal capture for the current job run.
+	 *
+	 * @param array $job
+	 */
+	private static function arm_run_guard( $job ) {
+		self::$run_guard = array(
+			'active'     => true,
+			'handled'    => false,
+			'type'       => isset( $job['type'] ) ? (string) $job['type'] : '',
+			'step'       => '',
+			'profile_id' => isset( $job['profile_id'] ) ? (string) $job['profile_id'] : '',
+			'i'          => isset( $job['i'] ) ? (int) $job['i'] : 0,
+		);
+		static $registered = false;
+		if ( ! $registered ) {
+			$registered = true;
+			register_shutdown_function( array( __CLASS__, 'handle_run_fatal' ) );
+		}
+	}
+
+	/**
+	 * @param array  $job
+	 * @param string $step
+	 */
+	private static function touch_run_guard( $job, $step ) {
+		if ( ! is_array( self::$run_guard ) ) {
+			return;
+		}
+		self::$run_guard['type']       = isset( $job['type'] ) ? (string) $job['type'] : '';
+		self::$run_guard['step']       = (string) $step;
+		self::$run_guard['profile_id'] = isset( $job['profile_id'] ) ? (string) $job['profile_id'] : '';
+		self::$run_guard['i']          = isset( $job['i'] ) ? (int) $job['i'] : 0;
+	}
+
+	private static function disarm_run_guard() {
+		if ( is_array( self::$run_guard ) ) {
+			self::$run_guard['active'] = false;
+		}
+	}
+
+	/**
+	 * Log uncatchable fatals (OOM / hard timeout) that kill job_step before Throwable catch.
+	 */
+	public static function handle_run_fatal() {
+		if ( ! is_array( self::$run_guard ) || empty( self::$run_guard['active'] ) || ! empty( self::$run_guard['handled'] ) ) {
+			return;
+		}
+		$err = error_get_last();
+		if ( ! is_array( $err ) || empty( $err['message'] ) ) {
+			return;
+		}
+		$type = isset( $err['type'] ) ? (int) $err['type'] : 0;
+		$fatal_types = array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR );
+		if ( ! in_array( $type, $fatal_types, true ) ) {
+			return;
+		}
+		self::$run_guard['handled'] = true;
+		$step = isset( self::$run_guard['step'] ) ? (string) self::$run_guard['step'] : '';
+		$jtype = isset( self::$run_guard['type'] ) ? (string) self::$run_guard['type'] : '';
+		$pid  = isset( self::$run_guard['profile_id'] ) ? (string) self::$run_guard['profile_id'] : '';
+		$file = isset( $err['file'] ) ? (string) $err['file'] : '';
+		$line = isset( $err['line'] ) ? (int) $err['line'] : 0;
+		$raw  = (string) $err['message'];
+		$detail = sprintf( 'PHP fatal type=%s step=%s profile=%s: %s in %s:%d', $jtype, $step, $pid, $raw, $file, $line );
+		self::php_error_log( $detail );
+
+		$labels = self::labels();
+		$step_label = ( $step && isset( $labels[ $step ] ) ) ? $labels[ $step ] : ( $step ? $step : __( 'unknown step', 'shambix-growth-console' ) );
+		$friendly = sprintf(
+			/* translators: 1: step label, 2: fatal message */
+			__( 'Stopped during %1$s (server fatal): %2$s', 'shambix-growth-console' ),
+			$step_label,
+			self::friendly_ai_error( $raw )
+		);
+
+		$job = self::current();
+		if ( is_array( $job ) && isset( $job['status'] ) && 'running' === $job['status'] ) {
+			$job['status'] = 'error';
+			$job['error']  = $friendly;
+			$job['log'][]  = '✗ ' . $friendly;
+			unset( $job['cursor'], $job['progress'] );
+			self::save( $job );
+			if ( class_exists( 'SHAMGRCO_Log' ) ) {
+				SHAMGRCO_Log::job_event(
+					$job,
+					false,
+					sprintf(
+						/* translators: %s: job type */
+						__( 'Job fatal (%s)', 'shambix-growth-console' ),
+						$jtype ? $jtype : 'job'
+					) . ': ' . $friendly,
+					'job_fatal',
+					array( 'exception' => $detail )
+				);
+			}
+			if ( isset( $job['type'] ) && 'profile' === $job['type'] && class_exists( 'SHAMGRCO_Profiles' ) ) {
+				self::maybe_flash_profile_job( $job, false );
+			}
+		} elseif ( class_exists( 'SHAMGRCO_Log' ) ) {
+			SHAMGRCO_Log::add(
+				'job',
+				false,
+				'job_fatal',
+				$friendly,
+				array(
+					'type'       => $jtype,
+					'step'       => $step,
+					'profile_id' => $pid,
+				),
+				$detail,
+				array(
+					'method'   => 'JOB',
+					'url'      => 'job/' . ( $jtype ? $jtype : 'unknown' ),
+					'activity' => SHAMGRCO_Log::activity_for_job( $jtype, $step ),
+				)
+			);
+		}
+		self::clear_build_scratch();
+		delete_transient( self::LOCK );
 	}
 
 	/**
@@ -684,7 +882,7 @@ class SHAMGRCO_Jobs {
 			case 'keywords':
 				return SHAMGRCO_Collector::step_keywords( $job, $deadline );
 			case 'build':
-				return self::build();
+				return self::step_build( $job, $deadline );
 			case 'ai_start':
 				// Bind in this short AJAX step (not mid-AI): Worker challenge needs a free PHP worker.
 				if ( class_exists( 'SHAMGRCO_Cloud' ) && SHAMGRCO_Cloud::enabled() && ! SHAMGRCO_Cloud::skip_attest() ) {
@@ -828,7 +1026,129 @@ class SHAMGRCO_Jobs {
 		update_option( self::DURATIONS_OPT, $cur, false );
 	}
 
+	/**
+	 * Sync dashboard build (salvage / one-shot). Chunked Refresh uses step_build().
+	 *
+	 * @return true
+	 */
 	public static function build() {
+		self::assert_profile_ready_for_build();
+		self::ensure_baseline_pre();
+		$d = ( new SHAMGRCO_Builder() )->build();
+		if ( is_wp_error( $d ) ) {
+			throw new Exception( esc_html( $d->get_error_message() ) );
+		}
+		self::ensure_baseline_post( $d );
+		SHAMGRCO_Store::put( 'dashboard', $d );
+		update_option( 'shamgrco_last_built', time(), false );
+		self::clear_build_scratch();
+		return true;
+	}
+
+	/** Drop chunked-build scratch files (cancel / fatal / new job / success). */
+	private static function clear_build_scratch() {
+		if ( ! class_exists( 'SHAMGRCO_Store' ) ) {
+			return;
+		}
+		SHAMGRCO_Store::delete( '_build_paths' );
+		SHAMGRCO_Store::delete( '_build_path_status' );
+	}
+
+	/**
+	 * Deadline-chunked build: resolve path_status in batches across AJAX polls, then assemble.
+	 *
+	 * @param array $job
+	 * @param int   $deadline Unix time.
+	 * @return bool True when fully done.
+	 */
+	private static function step_build( &$job, $deadline ) {
+		self::assert_profile_ready_for_build();
+		$cursor     = ( isset( $job['cursor'] ) && is_array( $job['cursor'] ) ) ? $job['cursor'] : array();
+		$has_phase  = isset( $cursor['phase'] );
+		$phase      = $has_phase ? (string) $cursor['phase'] : 'status';
+		$offset     = isset( $cursor['offset'] ) ? max( 0, (int) $cursor['offset'] ) : 0;
+		$batch      = 50;
+
+		if ( 'status' === $phase ) {
+			$keys = SHAMGRCO_Store::get( '_build_paths' );
+			// Fresh build step (no cursor phase) must not reuse leftover paths from a cancelled run.
+			if ( ! $has_phase || ! is_array( $keys ) || ! $keys ) {
+				$keys = SHAMGRCO_Builder::collect_status_paths();
+				SHAMGRCO_Store::put( '_build_paths', array_values( $keys ) );
+				SHAMGRCO_Store::put( '_build_path_status', array() );
+				$offset = 0;
+			}
+			$map = SHAMGRCO_Store::get( '_build_path_status', array() );
+			if ( ! is_array( $map ) ) {
+				$map = array();
+			}
+			$total = count( $keys );
+			while ( $offset < $total && time() < $deadline ) {
+				$slice = array_slice( $keys, $offset, $batch );
+				if ( ! $slice ) {
+					break;
+				}
+				$part = SHAMGRCO_Collector::path_status_map( $slice );
+				foreach ( $part as $pk => $st ) {
+					$map[ $pk ] = $st;
+				}
+				$offset += count( $slice );
+				$job['progress'] = sprintf(
+					/* translators: 1: resolved count, 2: total paths */
+					__( 'Checking pages %1$d / %2$d', 'shambix-growth-console' ),
+					min( $offset, $total ),
+					$total
+				);
+				// Persist often so a fatal mid-batch keeps progress.
+				SHAMGRCO_Store::put( '_build_path_status', $map );
+				if ( time() >= $deadline ) {
+					break;
+				}
+			}
+			if ( $offset < $total ) {
+				$job['cursor'] = array(
+					'phase'  => 'status',
+					'offset' => $offset,
+				);
+				return false;
+			}
+			SHAMGRCO_Store::delete( '_build_paths' );
+			$job['cursor'] = array(
+				'phase'  => 'assemble',
+				'offset' => 0,
+			);
+			$phase = 'assemble';
+			if ( time() >= $deadline ) {
+				$job['progress'] = __( 'Building dashboard', 'shambix-growth-console' );
+				return false;
+			}
+		}
+
+		if ( 'assemble' === $phase ) {
+			$job['progress'] = __( 'Building dashboard', 'shambix-growth-console' );
+			self::ensure_baseline_pre();
+			$pre = SHAMGRCO_Store::get( '_build_path_status', array() );
+			// Empty/corrupt pre → null so Builder resolves inline instead of shipping empty path_status.
+			$d = ( new SHAMGRCO_Builder() )->build( ( is_array( $pre ) && $pre ) ? $pre : null );
+			if ( is_wp_error( $d ) ) {
+				self::clear_build_scratch();
+				unset( $job['cursor'] );
+				throw new Exception( esc_html( $d->get_error_message() ) );
+			}
+			self::ensure_baseline_post( $d );
+			SHAMGRCO_Store::put( 'dashboard', $d );
+			update_option( 'shamgrco_last_built', time(), false );
+			self::clear_build_scratch();
+			unset( $job['cursor'], $job['progress'] );
+			return true;
+		}
+
+		unset( $job['cursor'] );
+		return true;
+	}
+
+	/** @throws Exception */
+	private static function assert_profile_ready_for_build() {
 		if ( class_exists( 'SHAMGRCO_Profiles' ) && (int) get_option( SHAMGRCO_Profiles::SCHEMA_OPT, 0 ) >= 2 ) {
 			$pid = SHAMGRCO_Profiles::current();
 			if ( ! $pid ) {
@@ -838,15 +1158,6 @@ class SHAMGRCO_Jobs {
 				throw new Exception( esc_html__( 'Profile is not ready. Open Profiles and finish AI profiling first.', 'shambix-growth-console' ) );
 			}
 		}
-		self::ensure_baseline_pre();
-		$d = ( new SHAMGRCO_Builder() )->build();
-		if ( is_wp_error( $d ) ) {
-			throw new Exception( esc_html( $d->get_error_message() ) );
-		}
-		self::ensure_baseline_post( $d );
-		SHAMGRCO_Store::put( 'dashboard', $d );
-		update_option( 'shamgrco_last_built', time(), false );
-		return true;
 	}
 
 	/**
@@ -1237,6 +1548,14 @@ class SHAMGRCO_Jobs {
 			}
 			wp_send_json_success( $pub );
 		} catch ( Throwable $e ) {
+			self::php_error_log(
+				sprintf(
+					'ajax_step crash: %s in %s:%d',
+					$e->getMessage(),
+					$e->getFile(),
+					(int) $e->getLine()
+				)
+			);
 			if ( class_exists( 'SHAMGRCO_Log' ) ) {
 				SHAMGRCO_Log::add(
 					'job',
@@ -1268,12 +1587,13 @@ class SHAMGRCO_Jobs {
 			$job['status'] = 'error';
 			$job['error']  = __( 'Cancelled.', 'shambix-growth-console' );
 			$job['log'][]  = __( 'Cancelled by user.', 'shambix-growth-console' );
-			unset( $job['pending_question'], $job['pending_ask'], $job['pending_tool_use_id'], $job['pending_prior_results'], $job['pending_skipped_results'] );
+			unset( $job['pending_question'], $job['pending_ask'], $job['pending_tool_use_id'], $job['pending_prior_results'], $job['pending_skipped_results'], $job['cursor'], $job['progress'] );
 			self::save( $job );
 			if ( isset( $job['type'] ) && 'profile' === $job['type'] ) {
 				self::maybe_flash_profile_job( $job, false );
 			}
 		}
+		self::clear_build_scratch();
 		delete_transient( self::LOCK );
 		wp_send_json_success( self::public_job( $job ) );
 	}

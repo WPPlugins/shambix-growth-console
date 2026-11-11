@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.23
+Stable tag: 1.5.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -153,6 +153,7 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 = 1.5.23 =
 * Settings: the Search Console and GA4 property lists are cached after the first load, so Settings opens instantly and can be saved right away. The list is fetched again only when you click Reload list, reconnect or disconnect Google, the connection test fails or Google rejects the token. Reloading is faster too (GA4 web streams are checked in parallel), and saving no longer re-checks an unchanged GA4 property.
 * Safer updates: if an update does not finish copying files, the plugin now pauses with an admin notice instead of causing a fatal error on every page.
+* Refresh with AI on larger shops: the dashboard build runs in small batches so big catalogues are less likely to run out of memory. If a run does fail, the progress log and Logs page now say which step stopped.
 
 = 1.5.21 =
 * New site kind: Blog / editorial. Categories and tags become topics; the Topics tab shows weekly reach per topic with a reach summary (CSV or print) you can share with publishers or sponsors. KPIs become Discovery impressions, Topic page impressions and Signups & goals; having no goal events is a note, not an alarm. AI advice and wording follow the editorial scenario.
