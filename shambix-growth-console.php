@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Shambix Growth Console
  * Description:       SEO made understandable: AI reads your Google Search Console and Analytics data, then tells you what works and exactly what to change.
- * Version:           1.5.24
+ * Version:           1.5.25
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Shambix
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHAMGRCO_VERSION', '1.5.24' );
+define( 'SHAMGRCO_VERSION', '1.5.25' );
 define( 'SHAMGRCO_FILE', __FILE__ );
 define( 'SHAMGRCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SHAMGRCO_URL', plugin_dir_url( __FILE__ ) );
@@ -79,7 +79,13 @@ $shamgrco_includes = array(
 );
 $shamgrco_missing = array();
 foreach ( $shamgrco_includes as $shamgrco_inc ) {
-	if ( ! is_readable( SHAMGRCO_DIR . 'includes/' . $shamgrco_inc ) ) {
+	$path = SHAMGRCO_DIR . 'includes/' . $shamgrco_inc;
+	if ( ! is_readable( $path ) ) {
+		$shamgrco_missing[] = 'includes/' . $shamgrco_inc;
+		continue;
+	}
+	// Zero-byte / half-copied stubs pass is_readable but leave classes undefined.
+	if ( 'defaults.php' !== $shamgrco_inc && filesize( $path ) < 32 ) {
 		$shamgrco_missing[] = 'includes/' . $shamgrco_inc;
 	}
 }
@@ -105,13 +111,51 @@ if ( $shamgrco_missing ) {
 			) . '</p></div>';
 		}
 	);
-	unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc );
+	unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc, $path );
 	return;
 }
 foreach ( $shamgrco_includes as $shamgrco_inc ) {
 	require_once SHAMGRCO_DIR . 'includes/' . $shamgrco_inc;
 }
-unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc );
+// After a partial update, a readable stub can load without defining its class.
+$shamgrco_required_classes = array(
+	'SHAMGRCO_Profiles',
+	'SHAMGRCO_Profiles_Admin',
+	'SHAMGRCO_Logs_Admin',
+	'SHAMGRCO_Wizard',
+	'SHAMGRCO_Cloud',
+	'SHAMGRCO_Settings',
+	'SHAMGRCO_Collector',
+	'SHAMGRCO_Builder',
+	'SHAMGRCO_Jobs',
+	'SHAMGRCO_Admin',
+);
+$shamgrco_missing_classes = array();
+foreach ( $shamgrco_required_classes as $shamgrco_class ) {
+	if ( ! class_exists( $shamgrco_class, false ) ) {
+		$shamgrco_missing_classes[] = $shamgrco_class;
+	}
+}
+if ( $shamgrco_missing_classes ) {
+	add_action(
+		'admin_notices',
+		static function () use ( $shamgrco_missing_classes ) {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Shambix Growth Console is paused: its files are incomplete.', 'shambix-growth-console' ) . '</strong> ' . esc_html(
+				sprintf(
+					/* translators: %s: first missing PHP class name */
+					__( 'A required class is missing (%s). This usually means an update did not finish copying files. Reinstall the plugin (upload the latest zip or run the update again). Your settings are kept.', 'shambix-growth-console' ),
+					$shamgrco_missing_classes[0]
+				)
+			) . '</p></div>';
+		}
+	);
+	unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc, $path, $shamgrco_required_classes, $shamgrco_missing_classes, $shamgrco_class );
+	return;
+}
+unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc, $path, $shamgrco_required_classes, $shamgrco_missing_classes, $shamgrco_class );
 
 // Translations: Text Domain + Domain Path in the header; WP 6.7+ loads /languages via JIT
 // (load_plugin_textdomain is discouraged by Plugin Check / WP.org).

@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.24
+Stable tag: 1.5.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,7 +45,7 @@ https://youtu.be/Vj9ejDnz504
 
 == Features ==
 
-* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (step funnel with drop-off and a path-flow chart), Search queries, Service pages, Product pages or Topics (by site kind), Keyword opportunities, Content, Audience (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
+* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (organic search stage funnel, monthly Search Console trend, path-flow chart), Search queries, Service pages, Product pages or Topics (by site kind), Keyword opportunities, Content, Sources (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
 * **Action plan with concrete edits**: current text → suggested text, grouped by priority. Mark items Done or Ignore, export to CSV or print.
 * **Keyword opportunities**: what you already rank for, what you are missing, with filters and CSV export (Content and Striking distance tables export too; hub chart can export as JPG).
 * **One-click Refresh**: pulls Search Console, Google Analytics (GA4), sitemaps and an on-page audit. It runs in small resumable steps, so it works on cheap shared hosting too. No Python or Node needed.
@@ -150,6 +150,11 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 
 == Changelog ==
 
+= 1.5.24 =
+* Dashboard: Funnels now spells out organic search vs all-channel paths, keeps Monthly search on Funnels, and renames Audience to Sources (with country flags and clear GSC/GA badges on data panels).
+* Action plan: marking Done or Ignore shows a save spinner over the WordPress admin while the change is stored.
+* Safer updates: incomplete plugin files (zero-byte stubs or a missing class after a bad copy) pause the plugin with a clear notice instead of fatals.
+
 = 1.5.23 =
 * Settings: the Search Console and GA4 property lists are cached after the first load, so Settings opens instantly and can be saved right away. The list is fetched again only when you click Reload list, reconnect or disconnect Google, the connection test fails or Google rejects the token. Reloading is faster too (GA4 web streams are checked in parallel), and saving no longer re-checks an unchanged GA4 property.
 * Safer updates: if an update does not finish copying files, the plugin now pauses with an admin notice instead of causing a fatal error on every page.
@@ -166,10 +171,10 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 * Action plan: View works for any internal site path; Edit also opens editable taxonomy terms (e.g. product categories), including WPML/Polylang URLs. With Yoast SEO, Rank Math, AIOSEO, or SEOPress active, content tasks show an SEO reminder chip for title and meta fields.
 
 = 1.5.19 =
-* Dashboard: Funnels tab (search→visit→outcome column chart with drop-off, multi-step path flow, abandon exit rate, closest to conversion) and Audience tab (channels, sources, countries, devices, monthly search chart, AI-tool referrals). Tracking health keeps checklist, events, spam, dead GA paths and sitemaps.
+* Dashboard: Funnels tab (search→visit→outcome column chart with drop-off, monthly search chart, multi-step path flow, abandon exit rate, closest to conversion) and Sources tab (channels, sources, countries, devices, AI-tool referrals). Tracking health keeps checklist, events, spam, dead GA paths and sitemaps.
 * Funnels stage chart: after AI analysis, each step gets a status badge and short note (`funnel_read`); rates vs the previous 28 days are shown on the cards. Path charts omit dead GA paths (listed under Tracking with CSV).
 * Less repetition: plan panels show the top 3 open tasks; chart change markers are numbered; long Shipped list collapses; dashboard frame shrinks with each tab.
-* AI-tool referrals: broader host list (Gemini, Copilot Edge, DeepSeek, Grok, and peers) plus GA4 medium ai-assistant; rare hosts in Audience sources can fill gaps left by the short L28 source cut.
+* AI-tool referrals: broader host list (Gemini, Copilot Edge, DeepSeek, Grok, and peers) plus GA4 medium ai-assistant; rare hosts in Sources can fill gaps left by the short L28 source cut.
 
 = 1.5.17 =
 * Overview: dropped the Search path strip and Site health lights (they repeated At a glance). Search visits is now its own At a glance card; outcome card stays leads vs purchases by site kind. Hub cards keep a short search-visits + on-page contacts/purchases row only.

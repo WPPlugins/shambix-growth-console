@@ -49,6 +49,38 @@ function langBadgeInner(code){
     : "";
   return flag + esc(lab);
 }
+/** GSC country dimension is ISO 3166-1 alpha-3 (ita, usa). Map to alpha-2 for assets/flags. */
+const ALPHA3_TO_CC = {
+  ita: "it", usa: "us", gbr: "gb", deu: "de", fra: "fr", esp: "es", nld: "nl", bel: "be",
+  che: "ch", aut: "at", irl: "ie", pol: "pl", cze: "cz", svk: "sk", hun: "hu", rou: "ro",
+  bgr: "bg", hrv: "hr", svn: "si", grc: "gr", swe: "se", nor: "no", dnk: "dk", fin: "fi",
+  isl: "is", est: "ee", lva: "lv", ltu: "lt", ukr: "ua", rus: "ru", tur: "tr", isr: "il",
+  sau: "sa", are: "ae", egy: "eg", ind: "in", pak: "pk", bgd: "bd", chn: "cn", jpn: "jp",
+  kor: "kr", twn: "tw", hkg: "hk", sgp: "sg", mys: "my", idn: "id", tha: "th", vnm: "vn",
+  phl: "ph", aus: "au", nzl: "nz", can: "ca", mex: "mx", bra: "br", arg: "ar", chl: "cl",
+  col: "co", zaf: "za", ken: "ke", nga: "ng", eth: "et", alb: "al", arm: "am", geo: "ge",
+  aze: "az", blr: "by", kaz: "kz", uzb: "uz", srb: "rs", bih: "ba", mkd: "mk", mlt: "mt",
+  fro: "fo", irn: "ir", cyp: "cy", prt: "pt",
+};
+/** Country badge for GSC countries table (alpha-3 or alpha-2). Unknown/zzz → code only. */
+function countryBadgeInner(code){
+  const raw = String(code || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (!raw || raw === "zzz") return esc(String(code || "").toUpperCase() || "?");
+  let cc = "";
+  let lab = raw.toUpperCase();
+  if (raw.length === 3) {
+    cc = ALPHA3_TO_CC[raw] || "";
+    lab = (cc || raw).toUpperCase();
+  } else if (raw.length === 2) {
+    cc = raw;
+    lab = raw.toUpperCase();
+  }
+  const src = cc ? FLAG_SVG(esc(cc)) : "";
+  const flag = src
+    ? `<img class="lang-flag" src="${src}" width="14" height="10" alt="" loading="lazy" decoding="async" aria-hidden="true" onerror="this.remove()">`
+    : "";
+  return flag + esc(lab);
+}
 /** Hub URL row note: impressions, optional clicks, crawl date. */
 function hubsUrlNote(u, ins){
   const date = ins && ins.lastCrawl ? String(ins.lastCrawl).slice(5, 10) : "?";
@@ -289,11 +321,72 @@ function openModal(inner, opts){
   if (canHostModalInParent()) return openModalParent(inner, opts);
   return openModalLocal(inner, opts);
 }
+/** Diamond busy overlay while plan Done / Ignore AJAX runs (parent host when embedded). */
+let planBusyToken = null;
+function showPlanBusyLocal() {
+  hidePlanBusyLocal();
+  const bg = document.createElement("div");
+  bg.className = "sgc-busy-bg";
+  bg.setAttribute("role", "status");
+  bg.setAttribute("aria-live", "polite");
+  bg.setAttribute("aria-busy", "true");
+  bg.innerHTML = `<span class="sgc-busy-mark" aria-hidden="true"></span><span class="sr-only">${esc(t("planSaving"))}</span>`;
+  const onPlace = () => placeModalBg(bg);
+  bg._sgcBusyPlace = onPlace;
+  document.body.appendChild(bg);
+  placeModalBg(bg);
+  window.addEventListener("resize", onPlace);
+  try { window.parent.addEventListener("scroll", onPlace, true); } catch (e) {}
+  return bg;
+}
+function hidePlanBusyLocal() {
+  document.querySelectorAll(".sgc-busy-bg").forEach((bg) => {
+    const onPlace = bg._sgcBusyPlace;
+    if (onPlace) {
+      window.removeEventListener("resize", onPlace);
+      try { window.parent.removeEventListener("scroll", onPlace, true); } catch (e) {}
+    }
+    bg.remove();
+  });
+}
+function showPlanBusy() {
+  if (planBusyToken) hidePlanBusy(planBusyToken);
+  const token = { el: showPlanBusyLocal(), parent: false };
+  if (canHostModalInParent()) {
+    try {
+      window.parent.postMessage({
+        type: "sgc-busy",
+        action: "open",
+        theme: document.documentElement.getAttribute("data-theme") || "light",
+      }, window.location.origin);
+      token.parent = true;
+    } catch (e) {}
+  }
+  planBusyToken = token;
+  return planBusyToken;
+}
+function hidePlanBusy(token) {
+  const tok = token || planBusyToken;
+  planBusyToken = null;
+  if (tok && tok.parent) {
+    try {
+      window.parent.postMessage({ type: "sgc-busy", action: "close" }, window.location.origin);
+    } catch (e) {}
+  }
+  hidePlanBusyLocal();
+}
 function helpModal(title, sub, rows){
   const li = rows.map(r => `<li><span class="hk">${esc(r[0])}</span><span class="hv">${r[1]}</span></li>`).join("");
   openModal(`<h3>${esc(title)}</h3>${sub ? `<p class="mod-sub">${esc(sub)}</p>` : ""}<ul class="help-list">${li}</ul><div class="sgc-modal-actions"><button type="button" class="primary" data-close>${t("btnGotIt")}</button></div>`);
 }
 function helpBtn(id){ return `<button type="button" class="help-i" data-help="${id}" title="${t("helpBtnTitle")}" aria-label="${t("helpBtnAria")}">?</button>`; }
+/** Small GSC / GA / both chip for panel headers (data source, not a help control). */
+function sourceBadge(kind){
+  const key = kind === "gsc" ? "sourceBadgeGsc" : (kind === "ga" ? "sourceBadgeGa" : (kind === "both" ? "sourceBadgeBoth" : ""));
+  if (!key) return "";
+  const lab = t(key);
+  return `<span class="src-badge" title="${esc(lab)}">${esc(lab)}</span>`;
+}
 function wireHelp(el){ el.querySelectorAll("[data-help]").forEach(b => b.onclick = () => { const h = HELP[b.dataset.help]; if (h) helpModal(h.title, h.sub, h.rows); }); }
 /* Help content: how to read each tab and, most of all, what to DO with it. Values may contain light HTML. */
 const HELP = {
@@ -581,10 +674,10 @@ function funnelHTML(funnel, opts){
   return `<div class="${cls}"><h3>${esc(opts.title || t("funnelHubTitle"))}</h3><div class="funnel-steps">${rows}</div>${note}</div>`;
 }
 
-/** Sitewide stage funnel, column style: bars, flow bands, red drop-off blocks, % kept per step.
- *  When step 1 dwarfs the rest (impressions vs clicks), its bar is drawn with a scale break.
- *  Below the chart: one card per step change. Rate, previous rate and people lost are computed here;
- *  the summary, badge and explanation come from the AI analysis (publish_report.funnel_read), never hardcoded. */
+/** Sitewide stage funnel: blue bar height = absolute volume (impressions may use a scale
+ *  break so later steps stay readable). Red drop is drawn only when two bars share a scale
+ *  (never across the impressions break). % keep / dropoff labels always use real counts.
+ *  AI summary / badges / notes come from publish_report.funnel_read only. */
 function funnelChartHTML(funnel, opts){
   opts = opts || {};
   const f = funnel || {};
@@ -599,6 +692,12 @@ function funnelChartHTML(funnel, opts){
   const hOf = i => (broken && i === 0) ? H : Math.min(H, steps[i].v / scaleMax * H);
   const xOf = i => i * colW;
   const tone = s => s.key === "outcomes" ? "var(--good)" : "var(--s1)";
+  const STEP_HELP = {
+    impressions: "funnel_step_impressions",
+    clicks: "funnel_step_clicks",
+    sessions: "funnel_step_sessions",
+    outcomes: "funnel_step_outcomes",
+  };
   const pctTxt = (num, den) => {
     if (!den) return "–";
     const p = num / den * 100;
@@ -611,13 +710,20 @@ function funnelChartHTML(funnel, opts){
   steps.forEach((s, i) => {
     const h = hOf(i), x = xOf(i);
     if (i > 0) {
-      const ph = hOf(i - 1), px = xOf(i - 1) + bw, mx = (px + x) / 2;
-      g += `<path class="fz-flow" style="fill:${tone(steps[i - 1])}" d="M${px},${H - ph} C${mx},${H - ph} ${mx},${H - h} ${x},${H - h} L${x},${H} L${px},${H} Z"/>`;
-      const dropH = Math.max(0, ph - h);
-      if (dropH > 0.5) g += `<rect class="fz-drop" x="${x}" y="${H - ph}" width="${bw}" height="${dropH}"/>`;
       const prev = steps[i - 1].v;
+      const ph = hOf(i - 1), px = xOf(i - 1) + bw, mx = (px + x) / 2;
+      // Across the impressions scale break, bar heights are not comparable: no red block / flow.
+      const crossBreak = broken && i === 1;
+      if (!crossBreak) {
+        g += `<path class="fz-flow" style="fill:${tone(steps[i - 1])}" d="M${px},${H - ph} C${mx},${H - ph} ${mx},${H - h} ${x},${H - h} L${x},${H} L${px},${H} Z"/>`;
+        const dropH = Math.max(0, ph - h);
+        if (dropH > 0.5) g += `<rect class="fz-drop" x="${x}" y="${H - ph}" width="${bw}" height="${dropH}"/>`;
+      }
       lab.push(`<span class="fz-keep" style="left:${(x + bw) / W * 100}%;top:${Math.min(92, (H - h) / H * 100)}%">${pctTxt(s.v, prev)}</span>`);
-      if (dropH > 0.5) lab.push(`<span class="fz-lost" style="left:${(x + bw) / W * 100}%;top:${Math.max(4, (H - ph) / H * 100)}%">${esc(t("funnelsDropoffLabel", {pct: prev ? pctTxt(Math.max(0, prev - s.v), prev) : "–"}))}</span>`);
+      if (prev && s.v < prev) {
+        const lostTop = crossBreak ? Math.max(4, (H - h) / H * 100 - 14) : Math.max(4, (H - ph) / H * 100);
+        lab.push(`<span class="fz-lost" style="left:${(x + bw) / W * 100}%;top:${lostTop}%">${esc(t("funnelsDropoffLabel", {pct: pctTxt(Math.max(0, prev - s.v), prev)}))}</span>`);
+      }
     }
     if (h > 0) g += `<rect class="fz-bar" style="fill:${tone(s)}" x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="2"/>`;
     else g += `<rect class="fz-bar fz-bar--zero" x="${x}" y="${H - 2}" width="${bw}" height="2"/>`;
@@ -630,7 +736,8 @@ function funnelChartHTML(funnel, opts){
   const heads = steps.map((s, i) => {
     // Both periods at zero: no change to report (delta() would read "no prior").
     const dlt = s.pv !== null && !(s.pv === 0 && s.v === 0) ? delta(s.value, s.prior) : "";
-    return `<div class="fz-head"><div class="l"><span class="fz-n">${i + 1}</span>${esc(labels[s.key] || s.key)}</div><div class="v">${fmt(s.v)}</div>${dlt ? `<div class="fz-d">${dlt}</div>` : ""}</div>`;
+    const helpId = STEP_HELP[s.key] || ("funnel_step_" + s.key);
+    return `<div class="fz-head"><div class="l"><span class="fz-n">${i + 1}</span>${esc(labels[s.key] || s.key)}${helpBtn(helpId)}</div><div class="v">${fmt(s.v)}</div>${dlt ? `<div class="fz-d">${dlt}</div>` : ""}</div>`;
   }).join("");
   // ---- step-change cards: rate / prior / people lost are computed from the data;
   //      the badge and the explanation come only from the AI analysis (DATA.ai.funnel_read). ----
@@ -638,10 +745,11 @@ function funnelChartHTML(funnel, opts){
   const frSteps = fr && fr.steps && typeof fr.steps === "object" ? fr.steps : {};
   const rate = (a, b) => (b ? a / b : null);
   const pc = r => r === null ? "–" : pctTxt(r * 100, 100);
+  const content = typeof isContentSite === "function" && isContentSite();
   const RATE_NAME = {
     clicks: t("funnelsRateCtr"),
     sessions: t("funnelsRateLanding"),
-    outcomes: shop ? t("funnelsRateConvPurchases") : t("funnelsRateConvLeads"),
+    outcomes: shop ? t("funnelsRateConvPurchases") : (content ? t("funnelsRateConvGoals") : t("funnelsRateConvLeads")),
   };
   const ST = {good: ["p-good", t("funnelsStatusGood")], watch: ["p-warn", t("funnelsStatusWatch")], fix: ["p-crit", t("funnelsStatusFix")], early: ["p-neutral", t("funnelsStatusEarly")]};
   let anyAi = false;
@@ -652,7 +760,7 @@ function funnelChartHTML(funnel, opts){
     const lost = Math.max(0, p.v - s.v);
     const lostTxt = !lost ? "" : s.key === "clicks" ? t("funnelsLostCtr", {n: fmt(lost)})
       : s.key === "sessions" ? t("funnelsLostLanding", {n: fmt(lost)})
-      : s.key === "outcomes" ? (shop ? t("funnelsLostConvPurchases", {n: fmt(lost)}) : t("funnelsLostConvLeads", {n: fmt(lost)}))
+      : s.key === "outcomes" ? (shop ? t("funnelsLostConvPurchases", {n: fmt(lost)}) : (content ? t("funnelsLostConvGoals", {n: fmt(lost)}) : t("funnelsLostConvLeads", {n: fmt(lost)})))
       : "";
     const ai = frSteps[s.key] && typeof frSteps[s.key] === "object" ? frSteps[s.key] : null;
     const badge = ai && ST[ai.status] ? ST[ai.status] : null;
@@ -671,7 +779,7 @@ function funnelChartHTML(funnel, opts){
   if (broken) notes.push(t("funnelsScaleBreak", {x: fmt(Math.round(first / Math.max(1, steps[1].v)))}));
   if (f.note === "no_outcomes") notes.push(noOut);
   if (!hasAi) notes.push(t("funnelsAiPending"));
-  return `<div class="panel fz"><div class="panel-h"><h3>${esc(opts.title || t("funnelSiteTitle"))}</h3></div>
+  return `<div class="panel fz"><div class="panel-h"><h3>${esc(opts.title || t("funnelSiteTitle"))}</h3>${sourceBadge("both")}</div>
     ${aiSummary}
     <div class="fz-scroll"><div class="fz-inner" style="--fz-n:${n}">
       <div class="fz-heads">${heads}</div>
@@ -764,7 +872,7 @@ function pathwaysHTML(pg){
     labels += `<div class="pw-label${nd.other ? " pw-label--other" : ""}" style="left:calc(${(nd.x + NW) / W * 100}% + 6px);top:${nd.y / H * 100}%;width:calc(${100 / cols.length}% - 18px)" title="${esc(name)}"><code>${esc(name)}</code><span>${num}</span></div>`;
   }));
   const heads = cols.map((col, c) => `<div class="pw-head"><div class="l">${esc(c === 0 ? t("funnelsEntriesTitle") : c === 1 ? t("funnelsStepAfter") : t("funnelsStepsAfter", {n: c}))}</div><div class="s">${esc((c === 0 ? "" : "≈ ") + t("funnelsSessionsN", {n: fmt(Math.round(col.total))}))}</div></div>`).join("");
-  return `<div class="panel pw"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3></div>
+  return `<div class="panel pw"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3>${sourceBadge("ga")}</div>
     <p class="note">${esc(t("funnelsPathwaysLede"))}</p>
     <div class="pw-scroll"><div class="pw-inner" style="--pw-n:${cols.length}">
       <div class="pw-heads">${heads}</div>
@@ -1156,6 +1264,7 @@ const TAB_ALIASES = {
   tracking_health: "tracking", "tracking-health": "tracking",
   funnel: "funnels",
   ai: "geo", "ai-traffic": "geo", ai_traffic: "geo",
+  audience: "geo", sources: "geo",
 };
 const resolveTab = id => {
   const key = String(id || "").trim().toLowerCase().replace(/\s+/g, "_");
@@ -1510,20 +1619,32 @@ const setIgnored = async (id, on, reason) => {
   persistIgnored();
   refreshAfterPlanChange();
 };
+async function withPlanBusy(fn) {
+  const busy = showPlanBusy();
+  try {
+    await fn();
+  } finally {
+    hidePlanBusy(busy);
+  }
+}
 function wirePlanActions(root){
   root.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
     const id = b.getAttribute("data-done");
     const row = DATA.plan.find(x => x.id === id);
     const ans = await askDone(row ? row.task : id); if (!ans) return;
-    await setDone(id, true, ans.note || "");
+    await withPlanBusy(() => setDone(id, true, ans.note || ""));
   });
-  root.querySelectorAll("[data-undo-done]").forEach(b => b.onclick = () => setDone(b.getAttribute("data-undo-done"), false));
+  root.querySelectorAll("[data-undo-done]").forEach(b => b.onclick = async () => {
+    await withPlanBusy(() => setDone(b.getAttribute("data-undo-done"), false));
+  });
   root.querySelectorAll("[data-ignore]").forEach(b => b.onclick = async () => {
     const id = b.getAttribute("data-ignore"); const t = DATA.plan.find(x => x.id === id);
     const ans = await askIgnore(t ? t.task : id); if (!ans) return;
-    await setIgnored(id, true, ans.reason);
+    await withPlanBusy(() => setIgnored(id, true, ans.reason));
   });
-  root.querySelectorAll("[data-undo-ign]").forEach(b => b.onclick = () => setIgnored(b.getAttribute("data-undo-ign"), false));
+  root.querySelectorAll("[data-undo-ign]").forEach(b => b.onclick = async () => {
+    await withPlanBusy(() => setIgnored(b.getAttribute("data-undo-ign"), false));
+  });
 }
 function wireRecommendedPlan(root){
   wirePlanActions(root);
@@ -1666,8 +1787,8 @@ R.overview = el => {
   </div>
   ${recommendedPlanHTML("overview")}
   <div class="grid g2">
-    <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyImpressions")}</h3><p class="note">${t("overviewWeeklyImprNote", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div></div><div class="chart"><canvas id="cImpr" role="img" aria-label="${t("ariaWeeklyImprChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
-    <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyClicks")}</h3><p class="note">${t("overviewWeeklyClicksNote")}</p></div></div><div class="chart"><canvas id="cClk" role="img" aria-label="${t("ariaWeeklyClicksChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
+    <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyImpressions")}</h3><p class="note">${t("overviewWeeklyImprNote", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div>${sourceBadge("gsc")}</div><div class="chart"><canvas id="cImpr" role="img" aria-label="${t("ariaWeeklyImprChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
+    <div class="panel"><div class="panel-h"><div><h3>${t("overviewWeeklyClicks")}</h3><p class="note">${t("overviewWeeklyClicksNote")}</p></div>${sourceBadge("gsc")}</div><div class="chart"><canvas id="cClk" role="img" aria-label="${t("ariaWeeklyClicksChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   </div>
   ${ms.length ? `<details class="panel ms-panel"><summary><h3>${t("overviewChartMarkersTitle", {n: ms.length})}</h3></summary>${milestoneLegendHTML(ms)}</details>` : ""}
   <div class="panel"><h3>${t("overviewDidChangeRegister")}</h3><p class="note">${isProductSite() ? t("overviewChangeNoteShop", {date: ch.change}) : tk("overviewChangeNoteService", {date: ch.change})}</p>
@@ -1732,13 +1853,13 @@ R.queries = el => {
   el.innerHTML = `<div><h2>${t("queriesTitle")} ${helpBtn("queries")}</h2><p class="lede">${t("queriesLede", {host: esc(SGC ? SGC.host : t("fallbackTheSite"))})}</p></div>
   ${tabNoteHTML("queries")}
   ${recommendedPlanHTML("queries", "queries")}
-  <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3><div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : tk("filterService")}</button><button aria-pressed="false" data-v="blog">${tk("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
+  <div class="panel"><div class="panel-h tools"><h3>${t("queriesStrikingTitle")} ${helpBtn("striking")}</h3>${sourceBadge("gsc")}<div class="filters"><input type="search" id="qS" placeholder="${t("filterQueriesPlaceholder")}" aria-label="${t("ariaFilterQueries")}"><div class="seg" id="qPg"><button aria-pressed="true" data-v="all">${t("filterAllPages")}</button><button aria-pressed="false" data-v="service">${product ? t("filterProduct") : tk("filterService")}</button><button aria-pressed="false" data-v="blog">${tk("filterBlog")}</button></div><div class="exp-row"><button type="button" class="btn" id="qCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><p class="note" style="margin:-4px 0 12px">${t("queriesStrikingNote")}</p><div id="qT"></div></div>
   ${serpHTML(DATA.serp)}
-  <div class="panel"><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p><div id="qC" style="margin-top:10px"></div></div>
+  <div class="panel"><div class="panel-h"><div><h3>${t("queriesConversationalTitle")}</h3><p class="note">${t("queriesConversationalNote")}</p></div>${sourceBadge("gsc")}</div><div id="qC" style="margin-top:10px"></div></div>
   <div>
-    <div class="panel"><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNoteFull")}</p><div class="seg" id="qMSeg" style="margin:8px 0"><button aria-pressed="true" data-v="gainers">${t("moversSegGainers")}</button><button aria-pressed="false" data-v="losers">${t("moversSegLosers")}</button><button aria-pressed="false" data-v="new">${t("moversSegNew")}</button><button aria-pressed="false" data-v="lost">${t("moversSegLost")}</button></div><div id="qM" style="margin-top:10px"></div></div>
+    <div class="panel"><div class="panel-h"><div><h3>${t("queriesMoversTitle")}</h3><p class="note">${t("queriesMoversNoteFull")}</p></div>${sourceBadge("gsc")}</div><div class="seg" id="qMSeg" style="margin:8px 0"><button aria-pressed="true" data-v="gainers">${t("moversSegGainers")}</button><button aria-pressed="false" data-v="losers">${t("moversSegLosers")}</button><button aria-pressed="false" data-v="new">${t("moversSegNew")}</button><button aria-pressed="false" data-v="lost">${t("moversSegLost")}</button></div><div id="qM" style="margin-top:10px"></div></div>
   </div>
-  ${(DATA.ctr_gaps && DATA.ctr_gaps.length) ? `<div class="panel"><h3>${t("ctrGapsTitle")}</h3><p class="note">${t("ctrGapsNote")}</p><div id="qGaps" style="margin-top:10px"></div></div>` : ""}`;
+  ${(DATA.ctr_gaps && DATA.ctr_gaps.length) ? `<div class="panel"><div class="panel-h"><div><h3>${t("ctrGapsTitle")}</h3><p class="note">${t("ctrGapsNote")}</p></div>${sourceBadge("gsc")}</div><div id="qGaps" style="margin-top:10px"></div></div>` : ""}`;
   const hubCol = product ? t("filterProduct") : t("colHub");
   const cols = [{k: "q", h: t("colQuery"), cls: "q"},
     {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
@@ -1922,7 +2043,7 @@ R.hubs = el => {
   };
   el.innerHTML = `<div><h2>${esc(tabLabel)} ${helpBtn("hubs")}</h2><p class="lede">${tk("hubsLede")}</p></div>
   ${tabNoteHTML("hubs")}${isContentSite() ? reachSummaryHTML() : ""}
-  <div class="panel"><div class="panel-h"><div><h3>${t("hubsWeeklyTitle")} ${helpBtn("hubs_chart")}</h3><p class="note">${t("hubsWeeklyNote")}</p></div><button type="button" class="btn" id="hubJpg" title="${t("btnTitleExportJpgChart")}">${t("btnExportJpg")}</button></div><div class="legend" style="margin:-4px 0 12px">${hubs.map(h => `<span><i style="background:var(${HUBC[h.key]})"></i>${esc(h.label)}</span>`).join("")}</div><div class="chart"><canvas id="hubC" role="img" aria-label="${t("ariaHubsChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
+  <div class="panel"><div class="panel-h"><div><h3>${t("hubsWeeklyTitle")} ${helpBtn("hubs_chart")}</h3><p class="note">${t("hubsWeeklyNote")}</p></div><div class="panel-h-end">${sourceBadge("gsc")}<button type="button" class="btn" id="hubJpg" title="${t("btnTitleExportJpgChart")}">${t("btnExportJpg")}</button></div></div><div class="legend" style="margin:-4px 0 12px">${hubs.map(h => `<span><i style="background:var(${HUBC[h.key]})"></i>${esc(h.label)}</span>`).join("")}</div><div class="chart"><canvas id="hubC" role="img" aria-label="${t("ariaHubsChart")}"></canvas><span class="chart-axis-tip" hidden></span></div></div>
   <div class="grid g2">${hubs.map(h => { const nbShare = h.i + h.legacy_i ? Math.round(h.nonbrand_i / (h.brand_i + h.nonbrand_i || 1) * 100) : 0;
     return `<div class="panel hubcard"><div class="hubhead"><h3 style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:2px;background:var(${HUBC[h.key]});display:inline-block"></i>${esc(h.label)}${helpBtn("hub_card")}</h3>
       <div class="stat-inline"><div><b>${fmt(h.i + h.legacy_i)}</b><span>${t("hubsStatImpr90d")}</span></div><div><b>${fmt(h.c)}</b><span>${t("legendClicks")}</span></div><div><b class="${nbShare < 30 ? "down" : "up"}">${fmt(nbShare)}%</b><span>${t("hubsStatNonBrand")}</span></div></div></div>
@@ -2189,7 +2310,7 @@ R.pages = el => {
   ${tabNoteHTML("pages")}
   ${recommendedPlanHTML("pages", "pages")}
   <div class="panel"><div class="stat-inline"><div><b>${fmt(blogI)}</b><span>${tk("pagesStatBlogImpr")}</span></div><div><b>${fmt(blogI ? Math.round(hobbyI / blogI * 100) : 0)}%</b><span>${tk("pagesStatHobbyistShare")}</span></div><div><b>${fmt(svc.reduce((a, b) => a + b.i, 0))}</b><span>${moneyImpr}</span></div><div><b>${fmt(P.length)}</b><span>${t("pagesStatSeenByGoogle")}</span></div></div></div>
-  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3><div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${tk("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${tk("filterHobbyist")}</button><button data-v="decaying" aria-pressed="false">${t("filterDecaying")}</button><button data-v="rising" aria-pressed="false">${t("filterRising")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>
+  <div class="panel"><div class="panel-h tools"><h3>${t("pagesAllTitle")} ${helpBtn("pages_table")}</h3>${sourceBadge("gsc")}<div class="filters"><div class="seg" id="pF"><button data-v="all" aria-pressed="true">${t("filterAll")}</button><button data-v="service" aria-pressed="false">${moneyBtn}</button><button data-v="blog" aria-pressed="false">${tk("filterBlog")}</button><button data-v="hobby" aria-pressed="false">${tk("filterHobbyist")}</button><button data-v="decaying" aria-pressed="false">${t("filterDecaying")}</button><button data-v="rising" aria-pressed="false">${t("filterRising")}</button></div><input type="search" id="pS" placeholder="${t("placeholderFilterUrls")}" aria-label="${t("ariaFilterUrls")}"><div class="exp-row"><button type="button" class="btn" id="pPagesCsv" title="${t("btnTitleExportCsvRows")}">${t("btnExportCsv")}</button></div></div></div><div id="pT"></div></div>
   ${(DATA.cannibalisation && DATA.cannibalisation.length) ? `<div class="panel"><h3>${t("cannibalTitle")}</h3><div id="pCann" style="margin-top:10px"></div></div>` : ""}`;
   const typeLabel = x => {
     if (isMoneyCls(x)) return shop ? t("typeProduct") : tk("typeService");
@@ -2251,8 +2372,29 @@ R.funnels = el => {
     sub: t("helpFunnelsSub"),
     rows: [
       [t("helpKeyWhatItShows"), isPurchaseSite() ? t("helpFunnelsWhatBodyShop") : (isCatalogMode() ? t("helpFunnelsWhatBodyCatalog") : tk("helpFunnelsWhatBodyService"))],
+      [t("monthlyTitle"), t("monthlyLede")],
       [t("helpKeyPaths"), t("helpFunnelsPathsBody")],
     ],
+  };
+  HELP.funnel_step_impressions = {
+    title: t("helpFunnelStepImpressionsTitle"),
+    sub: t("helpFunnelStepImpressionsSub"),
+    rows: [[t("helpKeyWhatItShows"), t("helpFunnelStepImpressionsBody")]],
+  };
+  HELP.funnel_step_clicks = {
+    title: t("helpFunnelStepClicksTitle"),
+    sub: t("helpFunnelStepClicksSub"),
+    rows: [[t("helpKeyWhatItShows"), t("helpFunnelStepClicksBody")]],
+  };
+  HELP.funnel_step_sessions = {
+    title: t("helpFunnelStepSessionsTitle"),
+    sub: t("helpFunnelStepSessionsSub"),
+    rows: [[t("helpKeyWhatItShows"), t("helpFunnelStepSessionsBody")]],
+  };
+  HELP.funnel_step_outcomes = {
+    title: isPurchaseSite() ? t("helpFunnelStepOutcomesTitleShop") : tk("helpFunnelStepOutcomesTitle"),
+    sub: isPurchaseSite() ? t("helpFunnelStepOutcomesSubShop") : tk("helpFunnelStepOutcomesSub"),
+    rows: [[t("helpKeyWhatItShows"), isPurchaseSite() ? t("helpFunnelStepOutcomesBodyShop") : tk("helpFunnelStepOutcomesBody")]],
   };
   const funnelOpts = {
     title: t("funnelSiteTitle"),
@@ -2268,11 +2410,11 @@ R.funnels = el => {
   const proxMode = DATA.proximity_mode || "";
   let pathFlow = "";
   if (DATA.path_edges_error) {
-    pathFlow = `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsPathsError")}</p></div>`;
+    pathFlow = `<div class="panel"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3>${sourceBadge("ga")}</div><p class="note">${t("funnelsPathsError")}</p></div>`;
   } else if (entries.length) {
-    pathFlow = pathwaysHTML(pg) || `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsNoNextHops")}</p></div>`;
+    pathFlow = pathwaysHTML(pg) || `<div class="panel"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3>${sourceBadge("ga")}</div><p class="note">${t("funnelsNoNextHops")}</p></div>`;
   } else {
-    pathFlow = `<div class="panel"><h3>${t("funnelsPathFlowTitle")}</h3><p class="note">${t("funnelsPathsPlaceholder")}</p></div>`;
+    pathFlow = `<div class="panel"><div class="panel-h"><h3>${t("funnelsPathFlowTitle")}</h3>${sourceBadge("ga")}</div><p class="note">${t("funnelsPathsPlaceholder")}</p></div>`;
   }
   // Leak list: exit rate = 1 - (onward sessions / incoming sessions).
   const bar = (pct, cls) => `<span class="mbar ${cls || ""}"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></span>`;
@@ -2282,26 +2424,46 @@ R.funnels = el => {
       const ex = Math.max(0, Math.min(1, 1 - (a.ratio || 0))) * 100;
       return `<tr><td><code>${esc(a.page || "")}</code></td><td class="n">${fmt(a.sessions || 0)}</td><td class="n mcell">${bar(ex, "is-crit")}<b>${fmt(ex, 0)}%</b></td></tr>`;
     }).join("");
-    leakPanel = `<div class="panel"><h3>${t("funnelsAbandonTitle")}</h3><p class="note">${t("funnelsAbandonNote")}</p><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th><th class="n">${t("funnelsExitRate")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    leakPanel = `<div class="panel"><div class="panel-h"><div><h3>${t("funnelsAbandonTitle")}</h3><p class="note">${t("funnelsAbandonNote")}</p></div>${sourceBadge("ga")}</div><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th><th class="n">${t("funnelsExitRate")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   let proxPanel = "";
   if (prox.length) {
     const max = Math.max(1, ...prox.map(p => p.to_target || p.sessions || 0));
     const proxRows = prox.map(p => { const v = p.to_target || p.sessions || 0; return `<tr><td><code>${esc(p.page || "")}</code></td><td class="n mcell">${bar(v / max * 100, "is-good")}<b>${fmt(v)}</b></td></tr>`; }).join("");
     const proxNote = proxMode === "events" ? t("funnelsProximityEventsNote") : t("funnelsProximityPathsNote");
-    proxPanel = `<div class="panel"><h3>${t("funnelsProximityTitle")}</h3><p class="note">${proxNote}</p><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${proxRows}</tbody></table></div>`;
+    proxPanel = `<div class="panel"><div class="panel-h"><div><h3>${t("funnelsProximityTitle")}</h3><p class="note">${proxNote}</p></div>${sourceBadge("ga")}</div><table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${proxRows}</tbody></table></div>`;
   } else {
-    proxPanel = `<div class="panel"><h3>${t("funnelsProximityTitle")}</h3><p class="note">${t("funnelsProximityPlaceholder")}</p></div>`;
+    proxPanel = `<div class="panel"><div class="panel-h"><h3>${t("funnelsProximityTitle")}</h3>${sourceBadge("ga")}</div><p class="note">${t("funnelsProximityPlaceholder")}</p></div>`;
   }
+  const months = (DATA.monthly || []).slice(-12);
+  const monthlyPanel = months.length
+    ? `<div class="panel"><div class="panel-h"><div><h3>${t("monthlyTitle")}</h3><p class="note">${t("monthlyLede")}</p></div>${sourceBadge("gsc")}</div><div class="chart sm"><canvas id="fnM" role="img" aria-label="${esc(t("monthlyTitle"))}"></canvas></div></div>`
+    : "";
   el.innerHTML = `<div><h2>${t("tabFunnels")} ${helpBtn("funnels")}</h2><p class="lede">${funnelsLede}</p></div>
   ${tabNoteHTML("funnels")}
   ${siteFunnel || `<div class="panel"><p class="note">${t("funnelsEmptyFunnel")}</p></div>`}
+  ${monthlyPanel}
   ${pathFlow}
   <div class="grid g2 funnels-pair">${leakPanel || ""}${proxPanel}</div>`;
+  const mc = $("#fnM");
+  if (mc && typeof Chart !== "undefined") {
+    const base = baseOpts();
+    const c = new Chart(mc, {
+      data: {labels: months.map(m => m.m || ""), datasets: [
+        {type: "bar", label: t("colImpr"), data: months.map(m => m.i || 0), backgroundColor: cssv("--s1") + "aa", borderRadius: 4, yAxisID: "y", order: 2},
+        {type: "line", label: t("colClicks"), data: months.map(m => m.c || 0), borderColor: cssv("--good"), backgroundColor: cssv("--good"), borderWidth: 2, pointRadius: 2.5, tension: .3, yAxisID: "y1", order: 1},
+      ]},
+      options: baseOpts({
+        plugins: Object.assign({}, base.plugins, {legend: {display: true, position: "bottom", labels: {color: cssv("--ink-2"), boxWidth: 10, boxHeight: 10, font: {size: 11}}}}),
+        scales: Object.assign({}, base.scales, {y1: Object.assign({}, base.scales.y, {position: "right", grid: {display: false}})}),
+      }),
+    });
+    charts.push(c);
+  }
   wireHelp(el);
 };
 
-/* ---------- AUDIENCE (tab id: geo) ---------- */
+/* ---------- SOURCES (tab id: geo) ---------- */
 R.geo = el => {
   const spam = DATA.spam || [];
   HELP.geo = {
@@ -2311,7 +2473,6 @@ R.geo = el => {
       [t("helpKeyChannelsSources"), t("helpTrackingChannelsBody")],
       [t("helpKeyWhereSearchersAre"), t("helpTrackingWhereBody")],
       [t("tabAiTraffic"), t("helpAiTrafficWhatBody") + " " + t("helpAiTrafficNotCitationsBody")],
-      [t("monthlyTitle"), t("monthlyLede")],
     ],
   };
   // AI tools (referrals) — compact stat strip + table, or a one-line empty state.
@@ -2329,7 +2490,7 @@ R.geo = el => {
   const sessTot = totals.sessions != null ? totals.sessions : rows.reduce((a, s) => a + (Number(s.sessions != null ? s.sessions : s.s) || 0), 0);
   const engTot = totals.engaged != null ? totals.engaged : rows.reduce((a, s) => a + (Number(s.engaged != null ? s.engaged : s.e) || 0), 0);
   const keTot = totals.key_events != null ? totals.key_events : rows.reduce((a, s) => a + (Number(s.key_events != null ? s.key_events : s.k) || 0), 0);
-  const aiPanel = `<div class="panel"><div class="panel-h"><div><h3>${t("aiTrafficPanelTitle")}</h3><p class="note">${t("aiTrafficLede")}</p></div></div>
+  const aiPanel = `<div class="panel"><div class="panel-h"><div><h3>${t("aiTrafficPanelTitle")}</h3><p class="note">${t("aiTrafficLede")}</p></div>${sourceBadge("ga")}</div>
     ${rows.length || sessTot ? `<div class="stat-inline" style="margin:12px 0"><div><b>${fmt(sessTot)}</b><span>${t("colSessions")}</span>${totals.prior_sessions != null ? delta(sessTot, totals.prior_sessions) : ""}</div><div><b>${fmt(engTot)}</b><span>${t("colEngaged")}</span></div><div><b>${fmt(keTot)}</b><span>${t("colKeyEvents")}</span></div></div>` : ""}
     ${rows.length ? `<table><thead><tr><th>${t("colSource")}</th><th class="n">${t("colSessions")}</th><th class="n">${t("colEngaged")}</th><th class="n">${t("colKeyEvents")}</th></tr></thead><tbody>${body}</tbody></table>` : `<p class="note">${t("aiTrafficEmpty")}</p>`}</div>`;
   // Devices (GSC)
@@ -2340,44 +2501,24 @@ R.geo = el => {
     return `<tr><td>${esc(String(name).toLowerCase().replace(/^\w/, m => m.toUpperCase()))}</td><td class="n">${fmt(i)}</td><td class="n">${fmt(c)}</td></tr>`;
   }).join("");
   const devicesPanel = devices
-    ? `<div class="panel"><h3>${t("devicesTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${devices}</tbody></table></div>`
-    : "";
-  const months = (DATA.monthly || []).slice(-12);
-  const monthlyPanel = months.length
-    ? `<div class="panel"><h3>${t("monthlyTitle")}</h3><p class="note">${t("monthlyLede")}</p><div class="chart sm"><canvas id="auM" role="img" aria-label="${esc(t("monthlyTitle"))}"></canvas></div></div>`
+    ? `<div class="panel"><div class="panel-h"><h3>${t("devicesTitle")}</h3>${sourceBadge("gsc")}</div><table><thead><tr><th></th><th class="n">${esc(t("colImpr"))}</th><th class="n">${esc(t("colClicks"))}</th></tr></thead><tbody>${devices}</tbody></table></div>`
     : "";
   el.innerHTML = `<div><h2>${t("tabAudience")} ${helpBtn("geo")}</h2><p class="lede">${t("audienceLede")}</p></div>
   ${tabNoteHTML("geo")}
-  ${monthlyPanel}
-  <div class="panel"><h3>${t("trackingChannelsTitle")}</h3><div id="auC" style="margin-top:8px"></div></div>
+  <div class="panel"><div class="panel-h"><h3>${t("trackingChannelsTitle")}</h3>${sourceBadge("ga")}</div><div id="auC" style="margin-top:8px"></div></div>
   <div class="grid g2">
-    <div class="panel"><h3>${t("trackingTopSourcesTitle")}</h3><div id="auS" style="margin-top:8px"></div></div>
-    <div class="panel"><h3>${t("trackingWhereSearchers")}</h3><div id="auG" style="margin-top:8px"></div></div>
+    <div class="panel"><div class="panel-h"><h3>${t("trackingTopSourcesTitle")}</h3>${sourceBadge("ga")}</div><div id="auS" style="margin-top:8px"></div></div>
+    <div class="panel"><div class="panel-h"><h3>${t("trackingWhereSearchers")}</h3>${sourceBadge("gsc")}</div><div id="auG" style="margin-top:8px"></div></div>
   </div>
   <div class="grid g2">${aiPanel}${devicesPanel}</div>`;
   table($("#auC"), [{k: "ch", h: t("colChannel")}, {k: "s", h: t("colSessions"), n: 1}, {k: t("chipSpam"), h: t("colOfWhichSpam"), n: 1, f: x => x.spam ? `<span class="down">${fmt(x.spam)}</span>` : "–"}, {k: "e", h: t("colEngaged"), n: 1}, {k: "k", h: t("colKeyEvents"), n: 1}], DATA.channels || [], {sort: "s"});
   table($("#auS"), [{k: "src", h: t("colSource"), f: x => esc(x.src) + (spam.some(s => s.src === x.src) ? ` <span class="chip hobby">${t("chipSpam")}</span>` : "")}, {k: "med", h: t("sevMedium")}, {k: "s", h: t("colSessions"), n: 1}, {k: "e", h: t("colEngaged"), n: 1}], DATA.sources || [], {sort: "s"});
   table($("#auG"), [
-    {k: "country", h: t("colCountry"), f: x => esc(String(x.country).toUpperCase())},
+    {k: "country", h: t("colCountry"), f: x => `<span class="chip">${countryBadgeInner(x.country)}</span>`},
     {k: "i", h: t("colImpr"), n: 1, f: x => fmt(x.i) + cipArrow(x.i, x.pi, true)},
     {k: "c", h: t("colClicks"), n: 1, f: x => fmt(x.c) + cipArrow(x.c, x.pc, true)},
     {k: "p", h: t("colPos"), n: 1, f: x => fmt(x.p) + cipArrow(x.p, x.pp, false)},
   ], DATA.gsc_countries || [], {sort: "i"});
-  const mc = $("#auM");
-  if (mc && typeof Chart !== "undefined") {
-    const base = baseOpts();
-    const c = new Chart(mc, {
-      data: {labels: months.map(m => m.m || ""), datasets: [
-        {type: "bar", label: t("colImpr"), data: months.map(m => m.i || 0), backgroundColor: cssv("--s1") + "aa", borderRadius: 4, yAxisID: "y", order: 2},
-        {type: "line", label: t("colClicks"), data: months.map(m => m.c || 0), borderColor: cssv("--good"), backgroundColor: cssv("--good"), borderWidth: 2, pointRadius: 2.5, tension: .3, yAxisID: "y1", order: 1},
-      ]},
-      options: baseOpts({
-        plugins: Object.assign({}, base.plugins, {legend: {display: true, position: "bottom", labels: {color: cssv("--ink-2"), boxWidth: 10, boxHeight: 10, font: {size: 11}}}}),
-        scales: Object.assign({}, base.scales, {y1: Object.assign({}, base.scales.y, {position: "right", grid: {display: false}})}),
-      }),
-    });
-    charts.push(c);
-  }
   wireHelp(el);
 };
 
@@ -2451,7 +2592,7 @@ R.tracking = el => {
   }).join("");
   const hasAnyEvents = leadRows.length || otherGa.length;
   const trackingOk = leadRows.length > 0;
-  const spamPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h"><h3>${t("trackingReferralSpamTitle")}</h3><span class="pill ${DATA.spam_acknowledged ? "p-good" : (spam.length ? "p-crit" : "p-good")}">${DATA.spam_acknowledged ? t("statusHandled") : (spam.length ? t("statusPolluted") : t("statusClean"))}</span></div>
+  const spamPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h"><h3>${t("trackingReferralSpamTitle")}</h3><div class="panel-h-end">${sourceBadge("ga")}<span class="pill ${DATA.spam_acknowledged ? "p-good" : (spam.length ? "p-crit" : "p-good")}">${DATA.spam_acknowledged ? t("statusHandled") : (spam.length ? t("statusPolluted") : t("statusClean"))}</span></div></div>
     ${DATA.spam_acknowledged ? `<p>${t("trackingSpamHandledBody")}</p>` : (spam.length ? `<p>${t("trackingSpamPollutedBody", {spam: fmt(spam.reduce((a, b) => a + b.s, 0)), tot: fmt(tot), domains: spam.map(s => `<code>${esc(s.src)}</code>`).join(", ")})}</p>` : `<p>${t("trackingNoSpam")}</p>`)}</div>`;
   const deadRaw = Array.isArray(DATA.dead_paths) ? DATA.dead_paths.slice() : [];
   const probeRe = /wp-login|xmlrpc|\.env|phpmyadmin|wp-config|\.git|\.well-known|cgi-bin/i;
@@ -2462,7 +2603,7 @@ R.tracking = el => {
     return (Number(b.sessions) || 0) - (Number(a.sessions) || 0);
   });
   const deadRows = deadRaw.map(d => `<tr><td><code>${esc(d.page || "")}</code></td><td class="n">${fmt(d.sessions || 0)}</td></tr>`).join("");
-  const deadPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h tools"><h3>${t("trackingDeadPathsTitle")}</h3>${deadRaw.length ? `<button type="button" class="btn" id="deadCsv" title="${t("btnTitleExportCsvRows")}">${t("trackingDeadPathsCsv")}</button>` : ""}</div>
+  const deadPanel = `<div class="panel" style="margin-top:8px"><div class="panel-h tools"><h3>${t("trackingDeadPathsTitle")}</h3><div class="panel-h-end">${sourceBadge("ga")}${deadRaw.length ? `<button type="button" class="btn" id="deadCsv" title="${t("btnTitleExportCsvRows")}">${t("trackingDeadPathsCsv")}</button>` : ""}</div></div>
     <p class="note">${t("trackingDeadPathsLede")}</p>
     ${deadRaw.length ? `<table><thead><tr><th>${t("colPage")}</th><th class="n">${t("colSessions")}</th></tr></thead><tbody>${deadRows}</tbody></table>` : `<p class="note">${t("trackingDeadPathsEmpty")}</p>`}</div>`;
   const checkMeta = (code) => {
@@ -2513,7 +2654,7 @@ R.tracking = el => {
     return `<tr><td><code>${esc(path)}</code></td><td class="n">${fmt(err)}</td><td class="n">${fmt(warn)}</td></tr>`;
   }).join("");
   const sitemapsPanel = smaps
-    ? `<div class="panel"><h3>${t("sitemapsTitle")}</h3><table><thead><tr><th></th><th class="n">${esc(t("colErrors"))}</th><th class="n">${esc(t("colWarnings"))}</th></tr></thead><tbody>${smaps}</tbody></table></div>`
+    ? `<div class="panel"><div class="panel-h"><h3>${t("sitemapsTitle")}</h3>${sourceBadge("gsc")}</div><table><thead><tr><th></th><th class="n">${esc(t("colErrors"))}</th><th class="n">${esc(t("colWarnings"))}</th></tr></thead><tbody>${smaps}</tbody></table></div>`
     : "";
   const trackingLede = shop
     ? t("trackingLedeShop")
@@ -2522,7 +2663,7 @@ R.tracking = el => {
   ${tabNoteHTML("tracking")}
   ${checklist}
   <div class="grid g2">
-    <div class="panel"><div class="panel-h"><h3>${outTitle} ${helpBtn("tracking_out_events")}</h3><span class="pill ${trackingOk ? "p-good" : "p-crit"}">${trackingOk ? t("kindTracking") : t("statusNotTracking")}</span></div>
+    <div class="panel"><div class="panel-h"><h3>${outTitle} ${helpBtn("tracking_out_events")}</h3><div class="panel-h-end">${sourceBadge("ga")}<span class="pill ${trackingOk ? "p-good" : "p-crit"}">${trackingOk ? t("kindTracking") : t("statusNotTracking")}</span></div></div>
       ${hasAnyEvents ? `<table><thead><tr><th>${esc(t("colEvent"))}</th><th>${esc(t("colPage"))}</th><th>${esc(t("colDate"))}</th><th class="n">${esc(t("colCount"))}</th></tr></thead><tbody>${leadRowsHtml}${otherRowsHtml}</tbody></table>` :
       `<p>${outEmpty}</p>${DATA.ga_errors && DATA.ga_errors.length ? `<p class="note">${t("trackingGa4ErrorsPrefix")} ${DATA.ga_errors.map(esc).join("; ")}</p>` : ""}`}</div>
     <div>${spamPanel}${deadPanel}${sitemapsPanel}</div>

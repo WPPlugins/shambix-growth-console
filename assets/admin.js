@@ -923,11 +923,34 @@
         if (primary) setTimeout(() => { try { primary.focus(); } catch (e) {} }, 30);
       }
     };
+    let dashBusy = null;
+    const closeDashBusy = () => {
+      if (!dashBusy) return;
+      if (dashBusy.parentNode) dashBusy.remove();
+      dashBusy = null;
+    };
+    const openDashBusy = () => {
+      closeDashBusy();
+      const wrap = document.createElement("div");
+      wrap.className = "sgc-dash-busy";
+      wrap.setAttribute("role", "status");
+      wrap.setAttribute("aria-live", "polite");
+      wrap.setAttribute("aria-busy", "true");
+      wrap.innerHTML = `<div class="sgc-dash-busy-backdrop" aria-hidden="true"></div><span class="sgc-dash-busy-mark" aria-hidden="true"></span>`;
+      document.body.appendChild(wrap);
+      dashBusy = wrap;
+    };
     window.addEventListener("message", (ev) => {
       if (ev.origin !== window.location.origin) return;
       if (ev.source !== frame.contentWindow) return;
       const d = ev.data;
-      if (!d || d.type !== "sgc-modal") return;
+      if (!d) return;
+      if (d.type === "sgc-busy") {
+        if (d.action === "open") openDashBusy();
+        else if (d.action === "close") closeDashBusy();
+        return;
+      }
+      if (d.type !== "sgc-modal") return;
       if (d.action === "open" && d.id && typeof d.html === "string") {
         openDashModal(d.id, d.html, d.theme);
       } else if (d.action === "close" && dashModal && d.id === dashModal.id) {

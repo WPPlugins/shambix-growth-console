@@ -1505,7 +1505,7 @@ class SHAMGRCO_Builder {
 		$ai_p28_f = class_exists( 'SHAMGRCO_Insights' )
 			? SHAMGRCO_Insights::filter_ai_sources( $ai_p28_raw )
 			: array();
-		// Audience sources ($src, ~90d) can include AI hosts that fell out of the L28 top-N cut.
+		// Sources tab hosts ($src, ~90d) can include AI hosts that fell out of the L28 top-N cut.
 		// Supplement missing hosts only (no double-count when the same source is already in L28).
 		if ( class_exists( 'SHAMGRCO_Insights' ) && ! empty( $src ) ) {
 			$seen_ai = array();

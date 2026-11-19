@@ -240,6 +240,14 @@ body.admin-bar .sgc-dash-modal-panel{max-height:calc(100vh - 80px);max-height:ca
 .sgc-dash-modal-panel .help-list .hv b{color:var(--sgc-dm-ink)}
 @media (max-width:520px){.sgc-dash-modal-panel .help-list li{grid-template-columns:1fr;gap:2px}}
 
+/* Plan Done / Ignore save: diamond spinner over WP admin (hosted from dashboard iframe) */
+.sgc-dash-busy{position:fixed;inset:0;z-index:100210;display:flex;align-items:center;justify-content:center;pointer-events:all}
+body.admin-bar .sgc-dash-busy{padding-top:32px;box-sizing:border-box}
+.sgc-dash-busy-backdrop{position:absolute;inset:0;background:rgba(10,12,16,.45);backdrop-filter:blur(2px)}
+.sgc-dash-busy-mark{position:relative;width:40px;height:40px;flex:none;background:#fff;border-radius:8px;transform:rotate(45deg);animation:sgc-dash-busy-spin 1.15s linear infinite;box-shadow:0 6px 28px rgba(0,0,0,.35);z-index:1}
+.sgc-dash-busy-mark::after{content:"";position:absolute;inset:11px;background:#c4121d;border-radius:3px}
+@keyframes sgc-dash-busy-spin{to{transform:rotate(405deg)}}
+
 /* ---- brand header + promo footer (all Growth Console admin pages) ---- */
 .sgc-brandbar{margin:10px 0 18px;border-radius:12px;background:linear-gradient(100deg,#c4121d,#8a0f16 60%,#5c0a10);color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;box-shadow:0 6px 20px rgba(140,15,22,.22);width:100%;box-sizing:border-box}
 .sgc-bb-title{display:flex;align-items:center;gap:12px;min-width:0}
