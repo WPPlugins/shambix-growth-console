@@ -980,12 +980,16 @@ class SHAMGRCO_Collector {
 			'organic_landing_p28' => array( array( 'landingPagePlusQueryString' ), array( 'sessions', 'engagedSessions' ), $P28, 500, 'sessions', $org_filter ),
 			// Append-only (integer cursor). Sitewide pageReferrer→pagePath for Funnels tab.
 			'path_edges_l28'      => array( array( 'pageReferrer', 'pagePath' ), array( 'sessions', 'engagedSessions', 'keyEvents' ), $L28, 500, 'sessions', null ),
+			// Always append (stable cursor). Fetch skipped when not a purchase site.
+			'revenue_l28'         => array( array(), array( 'purchaseRevenue' ), $L28, 1, null, null ),
+			'revenue_p28'         => array( array(), array( 'purchaseRevenue' ), $P28, 1, null, null ),
 		);
 		$keys = array_keys( $jobs );
 		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
 		if ( 0 === $cur ) {
 			$w['ga4'] = array();
 		}
+		$fetch_revenue = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_purchase_site();
 		$outcome_blob  = SHAMGRCO_Settings::normalize_ga4_outcome_events( SHAMGRCO_Settings::get( 'ga4_outcome_events' ) );
 		$outcome_leads = $outcome_blob['leads'];
 		$outcome_purch = $outcome_blob['purchases'];
@@ -994,6 +998,14 @@ class SHAMGRCO_Collector {
 		while ( $cur < count( $keys ) ) {
 			$k = $keys[ $cur ];
 			$a = $jobs[ $k ];
+			if ( ( 'revenue_l28' === $k || 'revenue_p28' === $k ) && ! $fetch_revenue ) {
+				$w['ga4'][ $k ] = array();
+				$cur++;
+				if ( time() >= $deadline ) {
+					break;
+				}
+				continue;
+			}
 			$r = $g->ga4_report( $a[0], $a[1], $a[2], $a[3], $a[4], isset( $a[5] ) ? $a[5] : null );
 			if ( is_wp_error( $r ) ) {
 				$w['ga4'][ $k . '_error' ] = substr( $r->get_error_message(), 0, 200 );
@@ -1046,6 +1058,636 @@ class SHAMGRCO_Collector {
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Purchase-site Woo sales series into kpi_work['woo']. Soft-skip (return true) when not purchase / Woo off.
+	 *
+	 * @param array $job
+	 * @param int   $deadline
+	 * @return bool
+	 */
+	public static function step_woo_sales( &$job, $deadline ) {
+		$purchase = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_purchase_site();
+		if ( ! $purchase || ! class_exists( 'WooCommerce' ) ) {
+			return true;
+		}
+		$w    = self::work();
+		$L28  = isset( $w['ranges']['last28'] ) ? $w['ranges']['last28'] : array( self::d( 30 ), self::d( 3 ) );
+		$P28  = isset( $w['ranges']['prev28'] ) ? $w['ranges']['prev28'] : array( self::d( 58 ), self::d( 31 ) );
+		$L90  = isset( $w['ranges']['last90'] ) ? $w['ranges']['last90'] : array( self::d( 93 ), self::d( 3 ) );
+		$subs = array( 'init', 'revenue', 'products', 'categories', 'countries', 'status' );
+		$cur  = isset( $job['cursor'] ) ? (int) $job['cursor'] : 0;
+		if ( 0 === $cur || empty( $w['woo'] ) || ! is_array( $w['woo'] ) ) {
+			$w['woo'] = array(
+				'currency'  => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : '',
+				'source'    => 'skipped',
+				'error'     => null,
+				'generated' => self::today()->format( 'Y-m-d' ),
+				'daily'     => array(),
+				'last28'    => array( 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0, 'aov' => null ),
+				'prev28'    => array( 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0, 'aov' => null ),
+				'top_products_l28'  => array(),
+				'low_products_l28'  => array(),
+				'top_categories_l28'=> array(),
+				'countries_l28'     => array(),
+				'by_status_l28'     => array(),
+			);
+		}
+		$analytics = self::woo_analytics_available();
+		while ( $cur < count( $subs ) ) {
+			$phase = $subs[ $cur ];
+			if ( 'init' === $phase ) {
+				// Tentative until revenue phase sets the real source (analytics | orders_fallback | empty_import).
+				$w['woo']['source'] = $analytics ? 'analytics' : 'orders_fallback';
+				$cur++;
+			} elseif ( 'revenue' === $phase ) {
+				$rev = self::woo_collect_revenue( $L28, $P28, $L90, $analytics );
+				if ( is_wp_error( $rev ) ) {
+					// Should be rare after fallthrough; keep empty_import signal for the UI.
+					$w['woo']['error']  = substr( $rev->get_error_message(), 0, 200 );
+					$w['woo']['source'] = 'empty_import';
+				} else {
+					foreach ( array( 'daily', 'last28', 'prev28', 'source' ) as $rk ) {
+						if ( isset( $rev[ $rk ] ) ) {
+							$w['woo'][ $rk ] = $rev[ $rk ];
+						}
+					}
+				}
+				$cur++;
+			} elseif ( 'products' === $phase ) {
+				$prods = self::woo_collect_products( $L28, $analytics );
+				if ( ! is_wp_error( $prods ) ) {
+					$w['woo']['top_products_l28'] = isset( $prods['top'] ) ? $prods['top'] : array();
+					$w['woo']['low_products_l28'] = isset( $prods['low'] ) ? $prods['low'] : array();
+				}
+				$cur++;
+			} elseif ( 'categories' === $phase ) {
+				$cats = self::woo_collect_categories( $L28, $analytics );
+				if ( ! is_wp_error( $cats ) ) {
+					$w['woo']['top_categories_l28'] = $cats;
+				}
+				$cur++;
+			} elseif ( 'countries' === $phase ) {
+				$w['woo']['countries_l28'] = self::woo_collect_countries( $L28 );
+				$cur++;
+			} elseif ( 'status' === $phase ) {
+				$w['woo']['by_status_l28'] = self::woo_collect_status( $L28 );
+				$cur++;
+			} else {
+				$cur++;
+			}
+			self::save_work( $w );
+			if ( time() >= $deadline ) {
+				break;
+			}
+		}
+		$job['cursor'] = $cur;
+		self::save_work( $w );
+		if ( $cur >= count( $subs ) ) {
+			unset( $job['cursor'] );
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * @return bool
+	 */
+	private static function woo_analytics_available() {
+		return class_exists( '\Automattic\WooCommerce\Admin\API\Reports\Revenue\Query' )
+			&& class_exists( '\Automattic\WooCommerce\Admin\API\Reports\Products\Query' );
+	}
+
+	/**
+	 * @param array $range [start, end] Y-m-d
+	 * @return array{after:string,before:string}
+	 */
+	private static function woo_analytics_bounds( $range ) {
+		$start = isset( $range[0] ) ? (string) $range[0] : self::d( 30 );
+		$end   = isset( $range[1] ) ? (string) $range[1] : self::d( 3 );
+		return array(
+			'after'  => $start . 'T00:00:00',
+			'before' => $end . 'T23:59:59',
+		);
+	}
+
+	/**
+	 * @param array $L28
+	 * @param array $P28
+	 * @param array $L90
+	 * @param bool  $analytics
+	 * @return array|WP_Error
+	 */
+	private static function woo_collect_revenue( $L28, $P28, $L90, $analytics ) {
+		if ( $analytics ) {
+			$daily = self::woo_analytics_daily( $L90 );
+			// Empty or Analytics error → orders fallback (do not hard-fail the Sales step).
+			if ( ! is_wp_error( $daily ) && $daily ) {
+				$last = class_exists( 'SHAMGRCO_Insights' )
+					? SHAMGRCO_Insights::woo_window_totals( $daily, $L28[0], $L28[1] )
+					: array( 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0, 'aov' => null );
+				$prev = class_exists( 'SHAMGRCO_Insights' )
+					? SHAMGRCO_Insights::woo_window_totals( $daily, $P28[0], $P28[1] )
+					: array( 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0, 'aov' => null );
+				return array(
+					'source' => 'analytics',
+					'daily'  => $daily,
+					'last28' => $last,
+					'prev28' => $prev,
+				);
+			}
+		}
+		$last  = self::woo_orders_window_totals( $L28 );
+		$prev  = self::woo_orders_window_totals( $P28 );
+		$daily = self::woo_orders_daily( $L90 );
+		$empty = ( empty( $last['orders'] ) && empty( $prev['orders'] ) && ! $daily );
+		return array(
+			'source' => $empty ? 'empty_import' : 'orders_fallback',
+			'daily'  => $daily,
+			'last28' => $last,
+			'prev28' => $prev,
+		);
+	}
+
+	/**
+	 * @param array $range
+	 * @return array|WP_Error
+	 */
+	private static function woo_analytics_daily( $range ) {
+		$b = self::woo_analytics_bounds( $range );
+		try {
+			$q = new \Automattic\WooCommerce\Admin\API\Reports\Revenue\Query(
+				array(
+					'after'    => $b['after'],
+					'before'   => $b['before'],
+					'interval' => 'day',
+					'fields'   => array( 'orders_count', 'num_items_sold', 'net_revenue', 'gross_sales', 'refunds' ),
+				)
+			);
+			$data = $q->get_data();
+		} catch ( Exception $e ) {
+			return new WP_Error( 'shamgrco_woo_analytics', $e->getMessage() );
+		}
+		$intervals = array();
+		if ( is_object( $data ) && ! empty( $data->intervals ) && is_array( $data->intervals ) ) {
+			$intervals = $data->intervals;
+		} elseif ( is_array( $data ) && ! empty( $data['intervals'] ) && is_array( $data['intervals'] ) ) {
+			$intervals = $data['intervals'];
+		}
+		$out = array();
+		foreach ( $intervals as $iv ) {
+			$iv = (array) $iv;
+			$sub = isset( $iv['subtotals'] ) ? (array) $iv['subtotals'] : array();
+			$d   = '';
+			if ( ! empty( $iv['date_start'] ) ) {
+				$d = substr( (string) $iv['date_start'], 0, 10 );
+			} elseif ( ! empty( $iv['interval'] ) ) {
+				$d = substr( (string) $iv['interval'], 0, 10 );
+			}
+			if ( ! $d ) {
+				continue;
+			}
+			$out[] = array(
+				'd'       => $d,
+				'orders'  => isset( $sub['orders_count'] ) ? (int) $sub['orders_count'] : 0,
+				'net'     => isset( $sub['net_revenue'] ) ? (float) $sub['net_revenue'] : 0.0,
+				'gross'   => isset( $sub['gross_sales'] ) ? (float) $sub['gross_sales'] : 0.0,
+				'refunds' => isset( $sub['refunds'] ) ? (float) $sub['refunds'] : 0.0,
+				'items'   => isset( $sub['num_items_sold'] ) ? (int) $sub['num_items_sold'] : 0,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Page wc_get_orders in small batches (never one giant dump). Caps pages per call.
+	 *
+	 * @param array $range  [start, end] Y-m-d.
+	 * @param array $args   Extra wc_get_orders args (status default paid-ish).
+	 * @param int   $per_page
+	 * @param int   $max_pages
+	 * @return array<object>
+	 */
+	private static function woo_orders_batched( $range, $args = array(), $per_page = 100, $max_pages = 5 ) {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+		$start = isset( $range[0] ) ? (string) $range[0] : '';
+		$end   = isset( $range[1] ) ? (string) $range[1] : '';
+		if ( ! $start || ! $end ) {
+			return array();
+		}
+		$per_page  = max( 1, min( 100, (int) $per_page ) );
+		$max_pages = max( 1, min( 10, (int) $max_pages ) );
+		$base      = array_merge(
+			array(
+				'status'       => array( 'wc-completed', 'wc-processing', 'wc-on-hold' ),
+				'date_created' => $start . '...' . $end,
+				'return'       => 'objects',
+				'orderby'      => 'date',
+				'order'        => 'DESC',
+			),
+			$args
+		);
+		$out = array();
+		for ( $page = 1; $page <= $max_pages; $page++ ) {
+			$batch = wc_get_orders(
+				array_merge(
+					$base,
+					array(
+						'limit' => $per_page,
+						'page'  => $page,
+					)
+				)
+			);
+			if ( ! is_array( $batch ) || ! $batch ) {
+				break;
+			}
+			foreach ( $batch as $o ) {
+				$out[] = $o;
+			}
+			if ( count( $batch ) < $per_page ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * @param array $range
+	 * @return array{orders:int,net:float,gross:float,refunds:float,items:int,aov:?float}
+	 */
+	private static function woo_orders_window_totals( $range ) {
+		$empty = array( 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0, 'aov' => null );
+		$orders = self::woo_orders_batched( $range, array(), 100, 5 );
+		if ( ! $orders ) {
+			return $empty;
+		}
+		$n = 0;
+		$net = 0.0;
+		$gross = 0.0;
+		$items = 0;
+		foreach ( $orders as $o ) {
+			if ( ! is_object( $o ) || ! method_exists( $o, 'get_total' ) ) {
+				continue;
+			}
+			$n++;
+			$total = (float) $o->get_total();
+			$refunded = method_exists( $o, 'get_total_refunded' ) ? (float) $o->get_total_refunded() : 0.0;
+			$net   += max( 0.0, $total - $refunded );
+			$gross += $total;
+			if ( method_exists( $o, 'get_item_count' ) ) {
+				$items += (int) $o->get_item_count();
+			}
+		}
+		$blob = array(
+			'orders'  => $n,
+			'net'     => round( $net, 2 ),
+			'gross'   => round( $gross, 2 ),
+			'refunds' => round( $gross - $net, 2 ),
+			'items'   => $items,
+			'aov'     => null,
+		);
+		if ( class_exists( 'SHAMGRCO_Insights' ) ) {
+			$blob['aov'] = SHAMGRCO_Insights::woo_aov( $n, $net );
+		}
+		return $blob;
+	}
+
+	/**
+	 * Lightweight daily buckets via orders fallback (capped / batched).
+	 *
+	 * @param array $range
+	 * @return array
+	 */
+	private static function woo_orders_daily( $range ) {
+		$orders = self::woo_orders_batched( $range, array(), 100, 5 );
+		if ( ! $orders ) {
+			return array();
+		}
+		$by = array();
+		foreach ( $orders as $o ) {
+			if ( ! is_object( $o ) || ! method_exists( $o, 'get_date_created' ) ) {
+				continue;
+			}
+			$dt = $o->get_date_created();
+			$d  = $dt ? $dt->date( 'Y-m-d' ) : '';
+			if ( ! $d ) {
+				continue;
+			}
+			if ( ! isset( $by[ $d ] ) ) {
+				$by[ $d ] = array( 'd' => $d, 'orders' => 0, 'net' => 0.0, 'gross' => 0.0, 'refunds' => 0.0, 'items' => 0 );
+			}
+			$total = method_exists( $o, 'get_total' ) ? (float) $o->get_total() : 0.0;
+			$refunded = method_exists( $o, 'get_total_refunded' ) ? (float) $o->get_total_refunded() : 0.0;
+			$by[ $d ]['orders']++;
+			$by[ $d ]['gross'] += $total;
+			$by[ $d ]['net']   += max( 0.0, $total - $refunded );
+			$by[ $d ]['items'] += method_exists( $o, 'get_item_count' ) ? (int) $o->get_item_count() : 0;
+		}
+		ksort( $by );
+		$out = array();
+		foreach ( $by as $row ) {
+			$row['net']     = round( $row['net'], 2 );
+			$row['gross']   = round( $row['gross'], 2 );
+			$row['refunds'] = round( $row['gross'] - $row['net'], 2 );
+			$out[]          = $row;
+		}
+		return $out;
+	}
+
+	/**
+	 * @param array $L28
+	 * @param bool  $analytics
+	 * @return array{top:array,low:array}|WP_Error
+	 */
+	private static function woo_collect_products( $L28, $analytics ) {
+		$rows = array();
+		if ( $analytics && class_exists( '\Automattic\WooCommerce\Admin\API\Reports\Products\Query' ) ) {
+			$b = self::woo_analytics_bounds( $L28 );
+			try {
+				$q = new \Automattic\WooCommerce\Admin\API\Reports\Products\Query(
+					array(
+						'after'         => $b['after'],
+						'before'        => $b['before'],
+						'orderby'       => 'items_sold',
+						'order'         => 'desc',
+						'per_page'      => 25,
+						'extended_info' => true,
+					)
+				);
+				$data = $q->get_data();
+			} catch ( Exception $e ) {
+				$data = null;
+			}
+			$list = array();
+			if ( is_object( $data ) && ! empty( $data->data ) && is_array( $data->data ) ) {
+				$list = $data->data;
+			} elseif ( is_array( $data ) && ! empty( $data['data'] ) ) {
+				$list = $data['data'];
+			}
+			foreach ( $list as $row ) {
+				$row = (array) $row;
+				$ext = isset( $row['extended_info'] ) ? (array) $row['extended_info'] : array();
+				$pid = isset( $row['product_id'] ) ? (int) $row['product_id'] : 0;
+				$path = '';
+				if ( $pid && function_exists( 'get_permalink' ) ) {
+					$permalink = get_permalink( $pid );
+					$path      = $permalink ? self::path( $permalink ) : '';
+				}
+				$rows[] = array(
+					'id'   => $pid,
+					'name' => isset( $ext['name'] ) ? (string) $ext['name'] : ( isset( $row['name'] ) ? (string) $row['name'] : '' ),
+					'path' => $path,
+					'qty'  => isset( $row['items_sold'] ) ? (int) $row['items_sold'] : 0,
+					'net'  => isset( $row['net_revenue'] ) ? (float) $row['net_revenue'] : 0.0,
+				);
+			}
+		}
+		if ( ! $rows ) {
+			$rows = self::woo_orders_product_rows( $L28 );
+		}
+		if ( ! class_exists( 'SHAMGRCO_Insights' ) ) {
+			return array( 'top' => array_slice( $rows, 0, 10 ), 'low' => array() );
+		}
+		return array(
+			'top' => SHAMGRCO_Insights::woo_rank_list( $rows, 'qty', true, 10 ),
+			'low' => SHAMGRCO_Insights::woo_rank_list( $rows, 'qty', false, 10 ),
+		);
+	}
+
+	/**
+	 * Aggregate line items from batched orders (no PII).
+	 *
+	 * @param array $L28
+	 * @return array
+	 */
+	private static function woo_orders_product_rows( $L28 ) {
+		$orders = self::woo_orders_batched( $L28, array(), 100, 3 );
+		$agg    = array();
+		foreach ( $orders as $o ) {
+			if ( ! is_object( $o ) || ! method_exists( $o, 'get_items' ) ) {
+				continue;
+			}
+			foreach ( $o->get_items() as $item ) {
+				if ( ! is_object( $item ) || ! method_exists( $item, 'get_product_id' ) ) {
+					continue;
+				}
+				$pid = (int) $item->get_product_id();
+				if ( $pid < 1 ) {
+					continue;
+				}
+				if ( ! isset( $agg[ $pid ] ) ) {
+					$agg[ $pid ] = array(
+						'id'   => $pid,
+						'name' => method_exists( $item, 'get_name' ) ? (string) $item->get_name() : '',
+						'path' => '',
+						'qty'  => 0,
+						'net'  => 0.0,
+					);
+					if ( function_exists( 'get_permalink' ) ) {
+						$permalink = get_permalink( $pid );
+						$agg[ $pid ]['path'] = $permalink ? self::path( $permalink ) : '';
+					}
+				}
+				$agg[ $pid ]['qty'] += method_exists( $item, 'get_quantity' ) ? (int) $item->get_quantity() : 0;
+				$agg[ $pid ]['net'] += method_exists( $item, 'get_total' ) ? (float) $item->get_total() : 0.0;
+			}
+		}
+		return array_values( $agg );
+	}
+
+	/**
+	 * @param array $L28
+	 * @param bool  $analytics
+	 * @return array
+	 */
+	private static function woo_collect_categories( $L28, $analytics ) {
+		$rows = array();
+		if ( $analytics && class_exists( '\Automattic\WooCommerce\Admin\API\Reports\Categories\Query' ) ) {
+			$b = self::woo_analytics_bounds( $L28 );
+			try {
+				$q = new \Automattic\WooCommerce\Admin\API\Reports\Categories\Query(
+					array(
+						'after'         => $b['after'],
+						'before'        => $b['before'],
+						'orderby'       => 'items_sold',
+						'order'         => 'desc',
+						'per_page'      => 15,
+						'extended_info' => true,
+					)
+				);
+				$data = $q->get_data();
+			} catch ( Exception $e ) {
+				$data = null;
+			}
+			$list = array();
+			if ( is_object( $data ) && ! empty( $data->data ) && is_array( $data->data ) ) {
+				$list = $data->data;
+			} elseif ( is_array( $data ) && ! empty( $data['data'] ) ) {
+				$list = $data['data'];
+			}
+			foreach ( $list as $row ) {
+				$row = (array) $row;
+				$ext = isset( $row['extended_info'] ) ? (array) $row['extended_info'] : array();
+				$cid = isset( $row['category_id'] ) ? (int) $row['category_id'] : 0;
+				$path = '';
+				if ( $cid && function_exists( 'get_term_link' ) ) {
+					$link = get_term_link( $cid, 'product_cat' );
+					if ( ! is_wp_error( $link ) ) {
+						$path = self::path( $link );
+					}
+				}
+				$rows[] = array(
+					'id'   => $cid,
+					'name' => isset( $ext['name'] ) ? (string) $ext['name'] : '',
+					'path' => $path,
+					'qty'  => isset( $row['items_sold'] ) ? (int) $row['items_sold'] : 0,
+					'net'  => isset( $row['net_revenue'] ) ? (float) $row['net_revenue'] : 0.0,
+				);
+			}
+		}
+		if ( ! $rows ) {
+			$rows = self::woo_orders_category_rows( $L28 );
+		}
+		if ( class_exists( 'SHAMGRCO_Insights' ) ) {
+			return SHAMGRCO_Insights::woo_rank_list( $rows, 'qty', true, 10 );
+		}
+		return array_slice( $rows, 0, 10 );
+	}
+
+	/**
+	 * Category rollup from order line items (product_cat terms). No PII.
+	 *
+	 * @param array $L28
+	 * @return array
+	 */
+	private static function woo_orders_category_rows( $L28 ) {
+		$orders = self::woo_orders_batched( $L28, array(), 100, 3 );
+		$agg    = array();
+		foreach ( $orders as $o ) {
+			if ( ! is_object( $o ) || ! method_exists( $o, 'get_items' ) ) {
+				continue;
+			}
+			foreach ( $o->get_items() as $item ) {
+				if ( ! is_object( $item ) || ! method_exists( $item, 'get_product_id' ) ) {
+					continue;
+				}
+				$pid = (int) $item->get_product_id();
+				if ( $pid < 1 ) {
+					continue;
+				}
+				$qty = method_exists( $item, 'get_quantity' ) ? (int) $item->get_quantity() : 0;
+				$net = method_exists( $item, 'get_total' ) ? (float) $item->get_total() : 0.0;
+				$terms = function_exists( 'wp_get_post_terms' )
+					? wp_get_post_terms( $pid, 'product_cat', array( 'fields' => 'all' ) )
+					: array();
+				if ( is_wp_error( $terms ) || ! is_array( $terms ) || ! $terms ) {
+					continue;
+				}
+				foreach ( $terms as $term ) {
+					if ( ! is_object( $term ) || empty( $term->term_id ) ) {
+						continue;
+					}
+					$cid = (int) $term->term_id;
+					if ( ! isset( $agg[ $cid ] ) ) {
+						$path = '';
+						if ( function_exists( 'get_term_link' ) ) {
+							$link = get_term_link( $cid, 'product_cat' );
+							if ( ! is_wp_error( $link ) ) {
+								$path = self::path( $link );
+							}
+						}
+						$agg[ $cid ] = array(
+							'id'   => $cid,
+							'name' => isset( $term->name ) ? (string) $term->name : '',
+							'path' => $path,
+							'qty'  => 0,
+							'net'  => 0.0,
+						);
+					}
+					$agg[ $cid ]['qty'] += $qty;
+					$agg[ $cid ]['net'] += $net;
+				}
+			}
+		}
+		return array_values( $agg );
+	}
+
+	/**
+	 * Shipping-country rollup from recent paid orders (no PII stored).
+	 *
+	 * @param array $L28
+	 * @return array
+	 */
+	private static function woo_collect_countries( $L28 ) {
+		$orders = self::woo_orders_batched( $L28, array(), 100, 4 );
+		$by     = array();
+		foreach ( $orders as $o ) {
+			if ( ! is_object( $o ) ) {
+				continue;
+			}
+			$code = '';
+			if ( method_exists( $o, 'get_shipping_country' ) ) {
+				$code = (string) $o->get_shipping_country();
+			}
+			if ( '' === $code && method_exists( $o, 'get_billing_country' ) ) {
+				$code = (string) $o->get_billing_country();
+			}
+			$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', $code ) );
+			if ( strlen( $code ) < 2 ) {
+				continue;
+			}
+			$code = substr( $code, 0, 2 );
+			if ( ! isset( $by[ $code ] ) ) {
+				$by[ $code ] = array( 'country' => $code, 'orders' => 0, 'net' => 0.0 );
+			}
+			$by[ $code ]['orders']++;
+			$total = method_exists( $o, 'get_total' ) ? (float) $o->get_total() : 0.0;
+			$refunded = method_exists( $o, 'get_total_refunded' ) ? (float) $o->get_total_refunded() : 0.0;
+			$by[ $code ]['net'] += max( 0.0, $total - $refunded );
+		}
+		$rows = array_values( $by );
+		if ( class_exists( 'SHAMGRCO_Insights' ) ) {
+			return SHAMGRCO_Insights::woo_countries_cap( $rows, 10 );
+		}
+		return array_slice( $rows, 0, 10 );
+	}
+
+	/**
+	 * Coarse order-status counts for tracking_checks (not shown on Sales UI).
+	 *
+	 * @param array $L28
+	 * @return array<string,int>
+	 */
+	private static function woo_collect_status( $L28 ) {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+		$start = isset( $L28[0] ) ? (string) $L28[0] : '';
+		$end   = isset( $L28[1] ) ? (string) $L28[1] : '';
+		$statuses = array( 'completed', 'processing', 'on-hold', 'refunded', 'cancelled', 'failed' );
+		$out = array();
+		foreach ( $statuses as $st ) {
+			$found = wc_get_orders(
+				array(
+					'status'       => array( 'wc-' . $st ),
+					'date_created' => $start . '...' . $end,
+					'limit'        => 1,
+					'paginate'     => true,
+					'return'       => 'ids',
+				)
+			);
+			$total = 0;
+			if ( is_object( $found ) && isset( $found->total ) ) {
+				$total = (int) $found->total;
+			} elseif ( is_array( $found ) && isset( $found['total'] ) ) {
+				$total = (int) $found['total'];
+			}
+			$out[ $st ] = $total;
+		}
+		return $out;
 	}
 
 	public static function step_kpi_commit( &$job ) {

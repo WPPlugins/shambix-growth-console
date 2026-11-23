@@ -462,7 +462,8 @@ class SHAMGRCO_Help {
 					<dt><?php esc_html_e( 'Keyword opportunities', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Keyword ideas scored for demand and fit with your money pages. Filter and export as needed.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Content', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Pages Google showed recently, with flags for hobbyist traffic that rarely converts.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Sources', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Where visitors come from: channels, top sources, countries, devices, and visits referred from AI tools such as ChatGPT or Perplexity (referral attribution, not whether the tools cite your pages). Monthly search trend lives on Funnels.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), referral spam, dead GA paths (404s / probes) with CSV export, sitemaps, and a tracking checklist with plain-language checks (click vs session ratio, outcomes, spam, Direct share, and similar). Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Sales', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'On active selling shops only: WooCommerce net revenue, orders, average order value, top and low products, categories, and shipping countries (not searcher countries). Overview also shows Revenue and Avg order value after Refresh. No credits for the visuals.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), referral spam, dead GA paths (404s / probes) with CSV export, sitemaps, and a tracking checklist with plain-language checks (click vs session ratio, outcomes, spam, Direct share, Woo vs GA4 order mismatch on selling shops, and similar). Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list by priority. View or Edit icons open the live page or WordPress editor (posts, pages, and categories when editable). With an SEO plugin active, content tasks also show a reminder chip. Mark Done (optional note) or Ignore; export or print when you want.', 'shambix-growth-console' ); ?></dd>
 				</dl>
 			</section>
@@ -685,62 +686,11 @@ class SHAMGRCO_Help {
 				<p><?php
 					printf(
 						/* translators: 1: Privacy URL, 2: Terms URL */
-						wp_kses_post( __( 'Full details: <a href="%1$s" target="_blank" rel="noopener">Privacy Policy</a> · <a href="%2$s" target="_blank" rel="noopener">Terms of Use</a>', 'shambix-growth-console' ) ),
+						wp_kses_post( __( 'Full details (processors and service terms): <a href="%1$s" target="_blank" rel="noopener">Privacy Policy</a> · <a href="%2$s" target="_blank" rel="noopener">Terms of Use</a>', 'shambix-growth-console' ) ),
 						esc_url( class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::legal_url( 'privacy' ) : 'https://growthcloud.shambix.com/privacy' ),
 						esc_url( class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::legal_url( 'terms' ) : 'https://growthcloud.shambix.com/terms' )
 					);
 				?></p>
-				<p class="description"><?php esc_html_e( 'Service terms (also listed in readme.txt External services):', 'shambix-growth-console' ); ?></p>
-				<ul class="ul-disc">
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'Google APIs: <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( 'https://developers.google.com/terms' ),
-							esc_url( 'https://policies.google.com/privacy' )
-						);
-					?></li>
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'Growth Cloud: <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::legal_url( 'terms' ) : 'https://growthcloud.shambix.com/terms' ),
-							esc_url( class_exists( 'SHAMGRCO_Cloud' ) ? SHAMGRCO_Cloud::legal_url( 'privacy' ) : 'https://growthcloud.shambix.com/privacy' )
-						);
-					?></li>
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'Anthropic: <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( 'https://www.anthropic.com/legal/consumer-terms' ),
-							esc_url( 'https://www.anthropic.com/legal/privacy' )
-						);
-					?></li>
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'DataForSEO (optional): <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( 'https://dataforseo.com/terms-of-service' ),
-							esc_url( 'https://dataforseo.com/privacy-policy' )
-						);
-					?></li>
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'YouTube (Help video): <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( 'https://www.youtube.com/t/terms' ),
-							esc_url( 'https://policies.google.com/privacy' )
-						);
-					?></li>
-					<li><?php
-						printf(
-							/* translators: 1: Terms URL, 2: Privacy URL */
-							wp_kses_post( __( 'Bing autocomplete (keyword research): <a href="%1$s" target="_blank" rel="noopener">Terms</a> · <a href="%2$s" target="_blank" rel="noopener">Privacy</a>', 'shambix-growth-console' ) ),
-							esc_url( 'https://www.microsoft.com/servicesagreement' ),
-							esc_url( 'https://privacy.microsoft.com/privacystatement' )
-						);
-					?></li>
-				</ul>
 			</section>
 			<?php if ( class_exists( 'SHAMGRCO_Admin' ) ) { SHAMGRCO_Admin::brand_footer(); } ?>
 		</div>

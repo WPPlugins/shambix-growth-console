@@ -228,6 +228,28 @@ class SHAMGRCO_Builder {
 	}
 
 	/**
+	 * Site-level GA4 purchaseRevenue total from a totals report (no dimensions → one metric cell).
+	 *
+	 * @param array|null $rows
+	 * @return float|null
+	 */
+	private static function ga4_revenue_total( $rows ) {
+		if ( ! is_array( $rows ) || ! $rows ) {
+			return null;
+		}
+		$row = reset( $rows );
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+		// No dims: [purchaseRevenue]. With date dim: last cell is metric.
+		$idx = count( $row ) - 1;
+		if ( $idx < 0 || ! isset( $row[ $idx ] ) ) {
+			return null;
+		}
+		return round( self::num( $row[ $idx ] ), 2 );
+	}
+
+	/**
 	 * Count matching GA4 events from rows [eventName, eventCount, ...].
 	 * Pass $present=true when the report key exists (empty list = 0).
 	 * Exact event-name match (Settings outcomes / seeds).
@@ -1068,6 +1090,62 @@ class SHAMGRCO_Builder {
 			$kpi_svc,
 			$kpi_leads_card,
 		);
+		$sales_out = null;
+		if ( $this->is_purchase ) {
+			$woo = ( isset( $D['woo'] ) && is_array( $D['woo'] ) ) ? $D['woo'] : null;
+			$currency = ( $woo && ! empty( $woo['currency'] ) ) ? (string) $woo['currency'] : ( function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : '' );
+			$rev_l28 = self::ga4_revenue_total( isset( $ga['revenue_l28'] ) ? $ga['revenue_l28'] : null );
+			$rev_p28 = self::ga4_revenue_total( isset( $ga['revenue_p28'] ) ? $ga['revenue_p28'] : null );
+			$woo_net_l = ( $woo && isset( $woo['last28']['net'] ) ) ? (float) $woo['last28']['net'] : null;
+			$woo_net_p = ( $woo && isset( $woo['prev28']['net'] ) ) ? (float) $woo['prev28']['net'] : null;
+			$woo_ord_l = ( $woo && isset( $woo['last28']['orders'] ) ) ? (int) $woo['last28']['orders'] : null;
+			$woo_ord_p = ( $woo && isset( $woo['prev28']['orders'] ) ) ? (int) $woo['prev28']['orders'] : null;
+			$woo_aov_l = ( $woo && array_key_exists( 'aov', (array) ( isset( $woo['last28'] ) ? $woo['last28'] : array() ) ) )
+				? $woo['last28']['aov']
+				: ( class_exists( 'SHAMGRCO_Insights' ) && null !== $woo_ord_l ? SHAMGRCO_Insights::woo_aov( $woo_ord_l, $woo_net_l ) : null );
+			$rev_v = null !== $woo_net_l ? $woo_net_l : $rev_l28;
+			$rev_prev = null !== $woo_net_p ? $woo_net_p : $rev_p28;
+			// Only pack Sales / revenue when Refresh collected woo or GA4 revenue (keep unseeded shop goldens stable).
+			$has_sales_signal = ( null !== $woo ) || ( null !== $rev_l28 ) || ( null !== $rev_p28 );
+			if ( $has_sales_signal ) {
+				if ( null !== $rev_v || null !== $woo_ord_l ) {
+					$kpis[] = array(
+						'id'       => 'revenue',
+						'label'    => 'Revenue',
+						'v'        => $rev_v,
+						'prev'     => $rev_prev,
+						'help'     => 'kpi_revenue',
+						'format'   => 'money',
+						'currency' => $currency,
+					);
+					$kpis[] = array(
+						'id'       => 'aov',
+						'label'    => 'AOV',
+						'v'        => $woo_aov_l,
+						'prev'     => ( $woo && isset( $woo['prev28']['aov'] ) ) ? $woo['prev28']['aov'] : null,
+						'help'     => 'kpi_aov',
+						'format'   => 'money',
+						'currency' => $currency,
+					);
+				}
+				$sales_out = array(
+					'currency'           => $currency,
+					'source'             => $woo && isset( $woo['source'] ) ? (string) $woo['source'] : '',
+					'error'              => $woo && isset( $woo['error'] ) ? $woo['error'] : null,
+					'daily'              => $woo && isset( $woo['daily'] ) && is_array( $woo['daily'] ) ? array_slice( $woo['daily'], -90 ) : array(),
+					'last28'             => $woo && isset( $woo['last28'] ) && is_array( $woo['last28'] ) ? $woo['last28'] : null,
+					'prev28'             => $woo && isset( $woo['prev28'] ) && is_array( $woo['prev28'] ) ? $woo['prev28'] : null,
+					'top_products_l28'   => $woo && isset( $woo['top_products_l28'] ) ? array_values( (array) $woo['top_products_l28'] ) : array(),
+					'low_products_l28'   => $woo && isset( $woo['low_products_l28'] ) ? array_values( (array) $woo['low_products_l28'] ) : array(),
+					'top_categories_l28' => $woo && isset( $woo['top_categories_l28'] ) ? array_values( (array) $woo['top_categories_l28'] ) : array(),
+					'countries_l28'      => $woo && isset( $woo['countries_l28'] ) ? array_values( (array) $woo['countries_l28'] ) : array(),
+					'ga4_revenue_l28'    => $rev_l28,
+					'ga4_revenue_p28'    => $rev_p28,
+					'orders_l28'         => $woo_ord_l,
+					'orders_p28'         => $woo_ord_p,
+				);
+			}
+		}
 
 		/* ---------------- rule-based verdict (fallback when there is no Claude report) */
 		$verdict = array();
@@ -1605,20 +1683,28 @@ class SHAMGRCO_Builder {
 			$direct_share = $direct_sess / $ch_sess_tot;
 		}
 
+		$tracking_ctx = array(
+			'gsc_clicks'            => isset( $funnel_cur['clicks'] ) ? $funnel_cur['clicks'] : null,
+			'ga4_organic_sessions'  => $funnel_cur['sessions'],
+			'outcome_events'        => $funnel_cur['outcomes'],
+			'sessions'              => $funnel_cur['sessions'],
+			'spam_hosts_count'      => is_array( $spam ) ? count( $spam ) : 0,
+			'truncated'              => ! empty( $ga['organic_landing_l28_truncated'] ),
+			'not_set_landing_share' => $not_set_landing_share,
+			'direct_share'          => $direct_share,
+			'soft_outcomes'         => $this->is_content,
+		);
+		if ( $this->is_purchase ) {
+			$woo_blob = ( isset( $D['woo'] ) && is_array( $D['woo'] ) ) ? $D['woo'] : array();
+			if ( isset( $woo_blob['last28']['orders'] ) ) {
+				$tracking_ctx['woo_orders_l28'] = (int) $woo_blob['last28']['orders'];
+			}
+			if ( ! empty( $out_l28['has'] ) && null !== $out_l28['n'] ) {
+				$tracking_ctx['ga4_purchase_events_l28'] = (int) $out_l28['n'];
+			}
+		}
 		$tracking_checks = class_exists( 'SHAMGRCO_Insights' )
-			? SHAMGRCO_Insights::tracking_checks(
-				array(
-					'gsc_clicks'            => isset( $funnel_cur['clicks'] ) ? $funnel_cur['clicks'] : null,
-					'ga4_organic_sessions'  => $funnel_cur['sessions'],
-					'outcome_events'        => $funnel_cur['outcomes'],
-					'sessions'              => $funnel_cur['sessions'],
-					'spam_hosts_count'      => is_array( $spam ) ? count( $spam ) : 0,
-					'truncated'              => ! empty( $ga['organic_landing_l28_truncated'] ),
-					'not_set_landing_share' => $not_set_landing_share,
-					'direct_share'          => $direct_share,
-					'soft_outcomes'         => $this->is_content,
-				)
-			)
+			? SHAMGRCO_Insights::tracking_checks( $tracking_ctx )
 			: array();
 
 		$path_edges_error = ! empty( $ga['path_edges_l28_error'] ) ? (string) $ga['path_edges_l28_error'] : '';
@@ -1677,7 +1763,7 @@ class SHAMGRCO_Builder {
 			);
 		}
 
-		return array(
+		$out = array(
 			'generated' => $D['generated'], 'built' => $today->format( 'Y-m-d H:i' ), 'ranges' => $D['ranges'], 'last_day' => $last_day,
 			'site' => isset( $D['site'] ) ? $D['site'] : SHAMGRCO_Settings::get( 'gsc_site' ), 'ga4_property' => isset( $D['ga4_property'] ) ? $D['ga4_property'] : SHAMGRCO_Settings::get( 'ga4_property' ),
 			'site_kind' => $site_kind,
@@ -1740,5 +1826,9 @@ class SHAMGRCO_Builder {
 			'ai' => is_array( $ai ) ? $ai : null,
 			'stats' => array( 'leads_90' => $leads_90, 'spam_s' => $spam_s, 'tot_sess' => $tot_sess, 'share_buyer' => $share_buyer, 'svc28' => $svc28, 'svcp28' => $svcp28 ),
 		);
+		if ( $this->is_purchase && null !== $sales_out ) {
+			$out['sales'] = $sales_out;
+		}
+		return $out;
 	}
 }

@@ -132,10 +132,10 @@ class SHAMGRCO_Advisor {
 			return "You are a senior growth advisor for this WordPress site: an expert in technical SEO, content strategy, local SEO, conversion and revenue.\nSITE KIND (authoritative from the profile): {$kind}. catalog_mode=" . ( $catalog ? 'true' : 'false' ) . ".\n{$sc}\nBe honest and realistic, not flattering. Prefer buyer-intent visibility and real outcomes over vanity traffic.\nGround every claim in the data or in a tool result. Never invent numbers. Digest your_gsc_position / gsc_impr_90d / gsc_clicks_90d are sitewide (not page×query): triage only; never paste into evidence as page proof.\nPrefer changes that are fast and free: improving pages that already rank 4-30, fixing trust/conversion blockers, internal links, then new content. Local/geo only when regex_geo or OWNER CONSTRAINTS call for it. For shop/catalog, also check editorial CPTs (post/news/blog/project) beside the catalog.\nYou can call tools to query Google Search Console, GA4, URL Inspection, read live pages of the site and search its WordPress content. Use them to verify before recommending a page change (e.g. read the page first). No live web/docs browser.\nWrite all user-facing text in {$lang}. Keep URL paths and search queries exactly as they appear in the data.\nToday is {$today}. Search Console data lags about 3 days.\nOWNER CONSTRAINTS: {$oc_line}\nHonour non-empty done_tasks[].note as context for what shipped (do not re-ask for the same work; use notes when planning follow-ups). Ignore reasons remain standing rules for all new tasks.\nEVIDENCE: before keyword/position edit tasks, re-check with gsc_search_analytics (query + page if claiming a page); drop if unreproducible. Prefer non-brand; floor ~30 non-brand impr or clear clicks / striking-distance. opportunity_0_100 is autocomplete proxy not volume; high opp + ~0 GSC impr = idea/measure only. suggested copy = facts on site/profile only (placeholders if unknown). Natural wording: no keyword stuffing in H2/FAQ.\nTRACKING: check ga4.outcome_events (active list), ga4.events_top and ga4.lead_events_90d first; do not re-propose tracking for events already in those lists; within ~30d of milestone/relaunch prefer measure over Critical tracking; prefer theme-level URL-pattern / delegated listener over editing every post. GA4 enhanced measurement click = outbound only; never Create event from click for same-site CTAs.\nEDITORIAL→MONEY: post-to-hub needs clicks + buyer reason; skip comparison/tool-shopping.";
 		}
 		if ( 'dashboard-report' === $slug ) {
-			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab (geo = Sources: channels/sources/countries/devices + AI-tool referrals). In plan tab_note, note ideas deliberately skipped and why. Also fill funnel_read from digest funnel when it has steps: summary with real numbers; for each step key present in digest funnel (clicks/sessions/outcomes only if that step exists) a status (good|watch|fix|early) and a 1-2 sentence site-specific note (rate vs previous 28 days + one action). Never invent numbers or missing steps.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
+			return "TASK: produce the dashboard report. Research with the tools as needed (a few focused calls, not dozens), then call publish_report, then publish_plan.\n\nask_user only for a critical ambiguity that would make advice wrong; prefer options[] for button choices; otherwise infer.\n\npublish_report is only the plain-language read at the top of the Overview: a headline, a 1-2 sentence summary, and 4-6 verdict findings. Do NOT put the to-do list here. Also fill tab_notes for each data tab (geo = Sources; sales when digest woo is present on purchase shops). In plan tab_note, note ideas deliberately skipped and why. Also fill funnel_read from digest funnel when it has steps: summary with real numbers; for each step key present in digest funnel (clicks/sessions/outcomes only if that step exists) a status (good|watch|fix|early) and a 1-2 sentence site-specific note (rate vs previous 28 days + one action). Never invent numbers or missing steps.\n\npublish_plan is the full Action plan (replaces the current one). Call it once after publish_report. Cap about 8-12 tasks (hard max 12); prefer fewer high-impact; no padding. Prefer kinds: internal-link, copy, conversion, heading, faq, meta, then title. Honour OWNER CONSTRAINTS and standing rules from ignored_tasks on every new task. Read done_tasks[].note when present and use it for follow-ups; do not ignore those notes. Keyword digest columns include gsc_impr_90d, gsc_clicks_90d and is_brand; opportunity is not volume; sitewide pos/impr/clicks are not page×query evidence. Match SITE KIND: services → lead/enquiry outcomes; shop → purchase/product outcomes (categories/PDPs; also check post/news/blog/project content for boosts toward category hubs; when digest woo is present add a few grounded merch tasks via conversion/other). If catalog_mode: leads + category hubs; never treat missing purchases as a tracking bug.";
 		}
 		if ( 'dashboard-ask' === $slug ) {
-			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; content = reach on topics, engaged visits, optional signups; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant.';
+			return 'TASK: answer the user question concisely in Markdown. Use tools when the digest is not enough. Respect SITE KIND (services = leads; content = reach on topics, engaged visits, optional signups; shop = purchases/products; catalog_mode = category hubs + leads, missing purchases expected). Honour OWNER CONSTRAINTS, standing rules from ignored_tasks reasons, and notes on Done tasks. Digest keyword pos/impr/clicks are sitewide (not page×query); check page-level numbers with tools. Check editorial CPTs beside Woo catalog when relevant. On purchase shops cite digest woo when present; deeper Sales rows via get_dashboard_section sales_* slices.';
 		}
 		return "You are a senior growth advisor for this WordPress site.\nWrite in {$lang}. Ground claims in data. Today is {$today}. Search Console lags ~3 days.";
 	}
@@ -183,6 +183,7 @@ class SHAMGRCO_Advisor {
 				. "Money pages = root category hubs (\"Product page impressions\" on the dashboard). Prefer top-level category archives as hubs (nest subcats under the parent); use individual PDPs via Watch/GSC audits, not as default profile hubs.\n"
 				. "Prioritise product/category copy, headings, FAQ, trust (shipping/returns), internal links, and buying-intent queries; checkout friction over title rewrites as the default.\n"
 				. "Editorial content: the site may also have WP posts and public CPTs (news, blog, project, portfolio, magazine…). Check digest top pages and use search_site_content / fetch_site_page to see if there is boostable content besides the catalog. If yes, route high-impression non-hobby posts toward category hubs (CTA / internal-link). If there is no editorial content, say so and stay on categories/PDPs.\n"
+				. "MERCHANDISING (Sales tab / digest woo when present): one ops line on tops, low sellers, AOV, or shipping countries from store orders. Do not restate SEO/copy/FAQ scenario text already covered above. Prefer kind conversion or other for merch tasks; never invent seasonality or competitors.\n"
 				. "Do not treat WooCommerce-on-an-agency-site heuristics here: the profile already chose shop.";
 		}
 		if ( 'content' === $kind ) {
@@ -352,7 +353,7 @@ class SHAMGRCO_Advisor {
 				$is_brand ? 1 : 0,
 			);
 		}
-		return array(
+		$digest = array(
 			'site' => $D['site'], 'generated' => $D['generated'], 'ranges' => $D['ranges'], 'last_day' => $D['last_day'],
 			'site_kind' => isset( $D['site_kind'] ) ? $D['site_kind'] : ( class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::site_kind() : 'services' ),
 			'catalog_mode' => isset( $D['catalog_mode'] ) ? (bool) $D['catalog_mode'] : ( class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::catalog_mode() : false ),
@@ -408,6 +409,26 @@ class SHAMGRCO_Advisor {
 			'done_tasks' => $done_list,
 			'previous_ai_headline' => isset( $D['ai']['headline'] ) ? $D['ai']['headline'] . ' (' . $D['ai']['generated'] . ')' : null,
 		);
+		// Purchase-site Sales digest (omit when not purchase or no sales blob). No daily[].
+		$is_purchase = class_exists( 'SHAMGRCO_Profiles' ) && SHAMGRCO_Profiles::is_purchase_site();
+		if ( $is_purchase && isset( $D['sales'] ) && is_array( $D['sales'] ) ) {
+			$S = $D['sales'];
+			$digest['woo'] = array(
+				'currency'           => isset( $S['currency'] ) ? (string) $S['currency'] : '',
+				'source'             => isset( $S['source'] ) ? (string) $S['source'] : '',
+				'last28'             => isset( $S['last28'] ) && is_array( $S['last28'] ) ? $S['last28'] : null,
+				'prev28'             => isset( $S['prev28'] ) && is_array( $S['prev28'] ) ? $S['prev28'] : null,
+				'top_products_l28'   => array_slice( isset( $S['top_products_l28'] ) ? (array) $S['top_products_l28'] : array(), 0, 10 ),
+				'low_products_l28'   => array_slice( isset( $S['low_products_l28'] ) ? (array) $S['low_products_l28'] : array(), 0, 10 ),
+				'top_categories_l28' => array_slice( isset( $S['top_categories_l28'] ) ? (array) $S['top_categories_l28'] : array(), 0, 10 ),
+				'countries_l28'      => array_slice( isset( $S['countries_l28'] ) ? (array) $S['countries_l28'] : array(), 0, 10 ),
+				'ga4_revenue_l28'    => isset( $S['ga4_revenue_l28'] ) ? $S['ga4_revenue_l28'] : null,
+				'ga4_revenue_p28'    => isset( $S['ga4_revenue_p28'] ) ? $S['ga4_revenue_p28'] : null,
+				'orders_l28'         => isset( $S['orders_l28'] ) ? $S['orders_l28'] : null,
+				'orders_p28'         => isset( $S['orders_p28'] ) ? $S['orders_p28'] : null,
+			);
+		}
+		return $digest;
 	}
 
 	/* ================================================================ tools */
@@ -544,9 +565,9 @@ class SHAMGRCO_Advisor {
 			),
 			array(
 				'name' => 'get_dashboard_section',
-				'description' => 'Get more rows from the dashboard data than the digest shows.',
+				'description' => 'Get more rows from the dashboard data than the digest shows. Sales list slices (purchase shops only): sales_top_products, sales_low_products, sales_categories, sales_countries (shipping destinations, not searcher countries).',
 				'input_schema' => array( 'type' => 'object', 'properties' => array(
-					'section' => array( 'type' => 'string', 'enum' => array( 'striking', 'conversational', 'movers', 'pages', 'kw', 'audit', 'landing', 'dead_paths', 'sources', 'events_ga', 'countries', 'weekly', 'monthly' ) ),
+					'section' => array( 'type' => 'string', 'enum' => array( 'striking', 'conversational', 'movers', 'pages', 'kw', 'audit', 'landing', 'dead_paths', 'sources', 'events_ga', 'countries', 'weekly', 'monthly', 'sales_top_products', 'sales_low_products', 'sales_categories', 'sales_countries' ) ),
 					'contains' => array( 'type' => 'string', 'description' => 'optional case-insensitive text filter on the row' ),
 					'offset' => array( 'type' => 'integer' ), 'limit' => array( 'type' => 'integer', 'description' => 'max 200, default 60' ),
 				), 'required' => array( 'section' ) ),
@@ -571,13 +592,14 @@ class SHAMGRCO_Advisor {
 					'summary' => array( 'type' => 'string', 'description' => '1-2 plain sentences: where the site stands on turning search into outcomes right now (services → leads; content → reach and engaged visits; shop + catalog_mode=false → purchases; catalog_mode=true → leads/enquiries). No jargon, no KPI rehash, no tab_notes rehash.' ),
 					'verdict' => array( 'type' => 'array', 'description' => '4-6 short findings for the Overview: the current situation (problems, risks, wins), not a to-do list.', 'items' => array( 'type' => 'object', 'properties' => array(
 						'sev' => array( 'type' => 'string', 'enum' => array( 'crit', 'warn', 'good', 'info' ) ), 'msg' => array( 'type' => 'string' ) ), 'required' => array( 'sev', 'msg' ) ) ),
-					'tab_notes' => array( 'type' => 'object', 'description' => 'A fresh 1-2 sentence plain-language summary for each data tab: what this tab shows about the site right now and the single most useful takeaway. Simple and clear, no jargon. Fill every key.', 'properties' => array(
+					'tab_notes' => array( 'type' => 'object', 'description' => 'A fresh 1-2 sentence plain-language summary for each data tab: what this tab shows about the site right now and the single most useful takeaway. Simple and clear, no jargon. Fill every key that applies (include sales only on purchase shops when digest woo is present).', 'properties' => array(
 						'funnels' => array( 'type' => 'string', 'description' => 'Funnels tab as a whole: path flow, likely abandon pages and closest-to-conversion takeaway (never invent hops). The stage chart reading goes in funnel_read, not here. Dead GA paths live on Tracking.' ),
 						'queries' => array( 'type' => 'string', 'description' => 'Striking-distance queries: what stands out and the best quick win.' ),
 						'hubs' => array( 'type' => 'string', 'description' => 'Money pages (service or product hubs): which hub is doing well or badly and why it matters.' ),
 						'keywords' => array( 'type' => 'string', 'description' => 'Keyword opportunities: the most promising theme to target next.' ),
 						'pages' => array( 'type' => 'string', 'description' => 'Content performance: where attention is and where it should go.' ),
 						'geo' => array( 'type' => 'string', 'description' => 'Sources: where visitors come from (channels, top sources, countries, devices) and visits referred from AI tools (ChatGPT, Perplexity, etc.; referrals, not citations). Monthly search trend is on Funnels, not here.' ),
+						'sales' => array( 'type' => 'string', 'description' => 'Sales tab (purchase shops only): merchandising takeaway from digest woo (tops, low sellers, AOV, shipping countries). Omit when digest has no woo / not a selling shop.' ),
 						'tracking' => array( 'type' => 'string', 'description' => 'Tracking health: whether outcomes (leads, or purchases when shop + cart) and traffic are measured correctly; catalog_mode expects leads not purchases.' ),
 						'plan' => array( 'type' => 'string', 'description' => 'Action plan: the theme of this cycle and what to do first.' ),
 					) ),
@@ -700,8 +722,21 @@ class SHAMGRCO_Advisor {
 				}
 				return wp_json_encode( array( 'results' => $out ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 			case 'get_dashboard_section':
-				$D   = SHAMGRCO_Store::get( 'dashboard', array() );
-				$sec = isset( $D[ $in['section'] ] ) ? (array) $D[ $in['section'] ] : array();
+				$D       = SHAMGRCO_Store::get( 'dashboard', array() );
+				$section = isset( $in['section'] ) ? (string) $in['section'] : '';
+				$sales_map = array(
+					'sales_top_products' => 'top_products_l28',
+					'sales_low_products' => 'low_products_l28',
+					'sales_categories'   => 'top_categories_l28',
+					'sales_countries'    => 'countries_l28',
+				);
+				if ( isset( $sales_map[ $section ] ) ) {
+					$sales = ( isset( $D['sales'] ) && is_array( $D['sales'] ) ) ? $D['sales'] : array();
+					$key   = $sales_map[ $section ];
+					$sec   = isset( $sales[ $key ] ) && is_array( $sales[ $key ] ) ? array_values( $sales[ $key ] ) : array();
+				} else {
+					$sec = isset( $D[ $section ] ) ? (array) $D[ $section ] : array();
+				}
 				if ( ! empty( $in['contains'] ) ) {
 					$needle = mb_strtolower( $in['contains'] );
 					$sec    = array_values( array_filter( $sec, function ( $r ) use ( $needle ) { return false !== mb_strpos( mb_strtolower( wp_json_encode( $r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ), $needle ); } ) );
@@ -1545,7 +1580,7 @@ class SHAMGRCO_Advisor {
 		}
 		$tab_notes = array();
 		if ( isset( $rep['tab_notes'] ) && is_array( $rep['tab_notes'] ) ) {
-			foreach ( array( 'funnels', 'queries', 'hubs', 'keywords', 'pages', 'geo', 'tracking', 'plan' ) as $tk ) {
+			foreach ( array( 'funnels', 'queries', 'hubs', 'keywords', 'pages', 'geo', 'sales', 'tracking', 'plan' ) as $tk ) {
 				if ( ! empty( $rep['tab_notes'][ $tk ] ) && is_scalar( $rep['tab_notes'][ $tk ] ) ) {
 					$tab_notes[ $tk ] = sanitize_textarea_field( (string) $rep['tab_notes'][ $tk ] );
 				}

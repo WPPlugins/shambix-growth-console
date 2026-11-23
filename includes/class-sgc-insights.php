@@ -518,12 +518,16 @@ class SHAMGRCO_Insights {
 		return array_slice( $out, 0, self::CANNIBAL_CAP );
 	}
 
+	/** Relative gap (Woo orders vs GA4 purchase events) that triggers a tracking warn. */
+	const WOO_GA4_ORDERS_MISMATCH = 0.25;
+
 	/**
 	 * Tracking checklist items (codes + severity). No English sentences.
 	 *
 	 * @param array $ctx Keys: gsc_clicks, ga4_organic_sessions, not_set_landing_share,
 	 *                   direct_share, outcome_events, sessions, spam_hosts_count, truncated (bool).
 	 *                   soft_outcomes (bool: blog / editorial, zero goals is a warning not an error).
+	 *                   woo_orders_l28, ga4_purchase_events_l28 (ints; purchase sites only).
 	 * @return array<int,array{code:string,severity:string}>
 	 */
 	public static function tracking_checks( $ctx ) {
@@ -561,7 +565,227 @@ class SHAMGRCO_Insights {
 		if ( $spam > 0 ) {
 			$checks[] = array( 'code' => 'referral_spam', 'severity' => 'warn' );
 		}
+		if ( array_key_exists( 'woo_orders_l28', $ctx ) && array_key_exists( 'ga4_purchase_events_l28', $ctx ) ) {
+			$gap = self::woo_ga4_orders_gap(
+				isset( $ctx['woo_orders_l28'] ) ? $ctx['woo_orders_l28'] : null,
+				isset( $ctx['ga4_purchase_events_l28'] ) ? $ctx['ga4_purchase_events_l28'] : null
+			);
+			if ( null !== $gap && $gap >= self::WOO_GA4_ORDERS_MISMATCH ) {
+				$checks[] = array( 'code' => 'woo_ga4_orders_mismatch', 'severity' => 'warn' );
+			}
+		}
 		return $checks;
+	}
+
+	/**
+	 * Average order value from order count and net revenue.
+	 *
+	 * @param int|float $orders
+	 * @param int|float $net
+	 * @return float|null Null when no orders.
+	 */
+	public static function woo_aov( $orders, $net ) {
+		$orders = (int) $orders;
+		if ( $orders < 1 ) {
+			return null;
+		}
+		return round( (float) $net / $orders, 2 );
+	}
+
+	/**
+	 * Sum daily woo rows into a period totals blob (orders, net, gross, refunds, items, aov).
+	 *
+	 * @param array  $daily Rows with d, orders, net (and optional gross, refunds, items).
+	 * @param string $start Y-m-d inclusive.
+	 * @param string $end   Y-m-d inclusive.
+	 * @return array{orders:int,net:float,gross:float,refunds:float,items:int,aov:?float}
+	 */
+	public static function woo_window_totals( $daily, $start, $end ) {
+		$daily = is_array( $daily ) ? $daily : array();
+		$start = substr( (string) $start, 0, 10 );
+		$end   = substr( (string) $end, 0, 10 );
+		$orders = 0;
+		$net    = 0.0;
+		$gross  = 0.0;
+		$refunds = 0.0;
+		$items  = 0;
+		foreach ( $daily as $r ) {
+			if ( ! is_array( $r ) || empty( $r['d'] ) ) {
+				continue;
+			}
+			$d = substr( (string) $r['d'], 0, 10 );
+			if ( $d < $start || $d > $end ) {
+				continue;
+			}
+			$orders  += isset( $r['orders'] ) ? (int) $r['orders'] : 0;
+			$net     += isset( $r['net'] ) ? (float) $r['net'] : 0.0;
+			$gross   += isset( $r['gross'] ) ? (float) $r['gross'] : 0.0;
+			$refunds += isset( $r['refunds'] ) ? (float) $r['refunds'] : 0.0;
+			$items   += isset( $r['items'] ) ? (int) $r['items'] : 0;
+		}
+		return array(
+			'orders'  => $orders,
+			'net'     => round( $net, 2 ),
+			'gross'   => round( $gross, 2 ),
+			'refunds' => round( $refunds, 2 ),
+			'items'   => $items,
+			'aov'     => self::woo_aov( $orders, $net ),
+		);
+	}
+
+	/**
+	 * Rank product/category rows by a numeric key; cap length. Strips PII-ish keys.
+	 *
+	 * @param array  $rows
+	 * @param string $sort_key e.g. qty|net
+	 * @param bool   $desc     True = top sellers; false = low sellers.
+	 * @param int    $cap
+	 * @return array
+	 */
+	public static function woo_rank_list( $rows, $sort_key = 'qty', $desc = true, $cap = 10 ) {
+		$rows = is_array( $rows ) ? $rows : array();
+		$sort_key = (string) $sort_key;
+		$cap      = max( 1, (int) $cap );
+		$out      = array();
+		foreach ( $rows as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$clean = self::woo_scrub_row( $r );
+			if ( empty( $clean ) ) {
+				continue;
+			}
+			$out[] = $clean;
+		}
+		usort(
+			$out,
+			static function ( $a, $b ) use ( $sort_key, $desc ) {
+				$av = isset( $a[ $sort_key ] ) ? (float) $a[ $sort_key ] : 0.0;
+				$bv = isset( $b[ $sort_key ] ) ? (float) $b[ $sort_key ] : 0.0;
+				if ( $av === $bv ) {
+					$an = isset( $a['net'] ) ? (float) $a['net'] : 0.0;
+					$bn = isset( $b['net'] ) ? (float) $b['net'] : 0.0;
+					return $desc ? ( $bn <=> $an ) : ( $an <=> $bn );
+				}
+				return $desc ? ( $bv <=> $av ) : ( $av <=> $bv );
+			}
+		);
+		return array_slice( $out, 0, $cap );
+	}
+
+	/**
+	 * Cap shipping-country rollup (code, orders, net). No PII.
+	 *
+	 * @param array $rows
+	 * @param int   $cap
+	 * @return array
+	 */
+	public static function woo_countries_cap( $rows, $cap = 10 ) {
+		$rows = is_array( $rows ) ? $rows : array();
+		$cap  = max( 1, (int) $cap );
+		$out  = array();
+		foreach ( $rows as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$code = isset( $r['country'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $r['country'] ) ) : '';
+			if ( strlen( $code ) < 2 ) {
+				$code = isset( $r['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $r['code'] ) ) : '';
+			}
+			if ( strlen( $code ) < 2 || strlen( $code ) > 3 ) {
+				continue;
+			}
+			$out[] = array(
+				'country' => substr( $code, 0, 3 ),
+				'orders'  => isset( $r['orders'] ) ? (int) $r['orders'] : 0,
+				'net'     => isset( $r['net'] ) ? round( (float) $r['net'], 2 ) : 0.0,
+			);
+		}
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				if ( $a['orders'] !== $b['orders'] ) {
+					return $b['orders'] <=> $a['orders'];
+				}
+				return $b['net'] <=> $a['net'];
+			}
+		);
+		return array_slice( $out, 0, $cap );
+	}
+
+	/**
+	 * Relative gap between Woo paid orders and GA4 purchase event counts.
+	 * Null when either side missing or both zero (nothing to compare).
+	 *
+	 * @param int|null $woo_orders
+	 * @param int|null $ga4_purchases
+	 * @return float|null 0..1+ relative gap vs the larger side.
+	 */
+	public static function woo_ga4_orders_gap( $woo_orders, $ga4_purchases ) {
+		if ( null === $woo_orders || null === $ga4_purchases ) {
+			return null;
+		}
+		$w = (int) $woo_orders;
+		$g = (int) $ga4_purchases;
+		if ( $w < 0 || $g < 0 ) {
+			return null;
+		}
+		$max = max( $w, $g );
+		if ( $max < 1 ) {
+			return null;
+		}
+		return abs( $w - $g ) / (float) $max;
+	}
+
+	/**
+	 * Keep only safe merchandising fields (no email/phone/address/name of customers).
+	 *
+	 * @param array $r
+	 * @return array
+	 */
+	public static function woo_scrub_row( $r ) {
+		$r = is_array( $r ) ? $r : array();
+		$deny = array(
+			'email', 'billing_email', 'customer_email', 'phone', 'billing_phone',
+			'address', 'billing_address', 'shipping_address', 'first_name', 'last_name',
+			'billing_first_name', 'billing_last_name', 'customer_id', 'customer_ip', 'ip',
+		);
+		foreach ( $deny as $k ) {
+			unset( $r[ $k ] );
+		}
+		$out = array();
+		foreach ( array( 'id', 'product_id', 'category_id', 'name', 'title', 'path', 'qty', 'quantity', 'net', 'orders', 'items', 'country', 'code' ) as $k ) {
+			if ( array_key_exists( $k, $r ) ) {
+				$out[ $k ] = $r[ $k ];
+			}
+		}
+		if ( isset( $out['quantity'] ) && ! isset( $out['qty'] ) ) {
+			$out['qty'] = (int) $out['quantity'];
+			unset( $out['quantity'] );
+		}
+		if ( isset( $out['title'] ) && ! isset( $out['name'] ) ) {
+			$out['name'] = (string) $out['title'];
+			unset( $out['title'] );
+		}
+		if ( isset( $out['product_id'] ) && ! isset( $out['id'] ) ) {
+			$out['id'] = (int) $out['product_id'];
+		}
+		if ( isset( $out['id'] ) ) {
+			$out['id'] = (int) $out['id'];
+		}
+		if ( isset( $out['qty'] ) ) {
+			$out['qty'] = (int) $out['qty'];
+		}
+		if ( isset( $out['net'] ) ) {
+			$out['net'] = round( (float) $out['net'], 2 );
+		}
+		if ( isset( $out['name'] ) ) {
+			$out['name'] = substr( (string) $out['name'], 0, 200 );
+		}
+		if ( isset( $out['path'] ) ) {
+			$out['path'] = substr( (string) $out['path'], 0, 300 );
+		}
+		return $out;
 	}
 
 	/**

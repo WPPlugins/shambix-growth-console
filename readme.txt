@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.5.26
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,24 +16,20 @@ Most SEO tools are too complex and too generic: you don't know how to set up the
 
 Giving up means missing out on better rankings, more visitors, more customers and more sales.
 
-With the Shambix Growth Console, we aim to give everyone a tool they can finally understand and put to use:
+> **Promo through 31 Dec 2026** 30% off AI credit packs! At checkout use code `SGC30PROMO` (one-time discount per purchase).
 
-* First it studies your website specifically: what you sell (services or products), your content, your business and much more.
-* Then it reads all your Google Analytics and Google Search Console data for you.
+With the Shambix Growth Console, we aim to give everyone an all in one SEO and growth tool they can finally understand and put to use:
+
+* First it understands your website: what your site does, what you write about or sell (services, products etc.), all your content, your business or activity, who is your audience, and much more.
+* Then it reads and explains in simple terms, all your Google Analytics and Google Search Console data for you.
 * It looks at what people actually search for on Google, specifically for your kind of site.
 * It gives you an easy to understand summary: how things are going for your website, what is working and what isn't.
 * It gives you an easy to follow action plan: a step by step of exactly what to do, how and where to improve things.
-* It can check things regularly for you and give you an updated summary, or you can get a fresh one only when you need it, with a single click.
+* It shows you regular updates, or you can get a fresh one only when you need it, with a single click.
 
-It's like having an SEO expert at your service 24/7, a complete game-changer.
+> It's like having an SEO expert at your service 24/7, a complete game-changer.
 
-**What is free and what is not:** the dashboard with your Google data, Refresh and keyword research are free to use. The AI part (learning your site, the summary, the action plan, custom advice and Ask) runs on prepaid Growth Cloud credits. You need a few credits once, so the AI can learn your site; after that you can keep using Refresh and Keywords for free, and spend credits only when you want advice.
-
-See it in action:
-
-https://youtu.be/Vj9ejDnz504
-
-== What you get ==
+== What this plugin can do for you ==
 
 * It tells you which pages, posts and products are working and why, which ones aren't, and what you should change exactly.
 * It knows if a change you made 2 weeks ago is actually bringing more people to your website.
@@ -43,17 +39,11 @@ https://youtu.be/Vj9ejDnz504
 
 ... this and much more.
 
-== Features ==
+**What is free and what is not:** the dashboard with your latest Google data, charts and stats are always free to use. The AI parts (initial site profile or re-profiling, live custom advice based on data, the action plan, or the "Ask AI" live chat feature) need AI credits. You need a few credits once, so the AI can learn your site; after that you can keep using Refresh and Keywords for free, and spend credits only when you want custom AI advice.
 
-* **Dashboard**: Overview (key numbers, where things stand, top open tasks), Funnels (organic search stage funnel, monthly Search Console trend, path-flow chart), Search queries, Service pages, Product pages or Topics (by site kind), Keyword opportunities, Content, Sources (channels, sources, countries, devices, AI-tool visits), Tracking health (events, spam, dead GA paths, sitemaps) and the full Action plan.
-* **Action plan with concrete edits**: current text → suggested text, grouped by priority. Mark items Done or Ignore, export to CSV or print.
-* **Keyword opportunities**: what you already rank for, what you are missing, with filters and CSV export (Content and Striking distance tables export too; hub chart can export as JPG).
-* **One-click Refresh**: pulls Search Console, Google Analytics (GA4), sitemaps and an on-page audit. It runs in small resumable steps, so it works on cheap shared hosting too. No Python or Node needed.
-* **Profiles**: the AI learns your site once (Build with AI) before the first Refresh. Use separate profiles if, for example, your Blog and your Shop need different treatment.
-* **Ask**: ask the AI questions about your own data.
-* **Automatic refresh**: optional daily or weekly update of the default profile.
-* **WooCommerce aware**, light and dark theme, and a summary widget on the WordPress dashboard.
-* **Google Trends / SERP (optional)**: add your own DataForSEO login in Settings if you want a trend column and a weekly who-Google-showed panel (billed on your DataForSEO account, not Growth Cloud). Everything else works without it.
+See it in action:
+
+https://youtu.be/Vj9ejDnz504
 
 == Compatible with ==
 
@@ -65,7 +55,7 @@ Works on any WordPress site. When these are installed, profiling detects them au
 * **SEO:** Yoast SEO, Rank Math, All in One SEO, SEOPress
 * **Builders / fields:** Elementor, Advanced Custom Fields (ACF)
 
-**Content types:** built-in Pages and Posts, plus other public custom post types on the site (for example news, blog, project, portfolio, product). Scheduled content items are included; drafts are not included in analysis.
+**Content types:** built-in Pages and Posts, any public custom post types (for example news, blog, project, portfolio, product) and custom taxonomies. Scheduled content items are also included in analysis; drafts are not.
 
 == Installation ==
 
@@ -109,7 +99,7 @@ Packs start at €5 for 100 credits. Current prices are on https://growthcloud.s
 
 = Where do I get a Growth Cloud API key / credits? =
 
-Only from the official Growth Cloud portal: https://growthcloud.shambix.com/ — create an account, add your WordPress site, copy the `sgc_…` key into Settings, and buy credits there. No other website is authorized to sell Growth Cloud credits or issue site API keys for this plugin. Credits or keys bought elsewhere will not be honored or credited. If you see another site claiming to sell them, treat it as fraudulent and report it to info@shambix.com.
+Only from the official Growth Cloud portal at https://growthcloud.shambix.com/. Create an account, add your WordPress site, copy the `sgc_…` key into Settings, and buy credits there. No other website is authorized to sell Growth Cloud credits or issue site API keys for this plugin. Credits or keys bought elsewhere will not be honored or credited. If you see another site claiming to sell them, treat it as fraudulent and report it to info@shambix.com.
 
 = Do I need Python or Node on the server? =
 
@@ -121,7 +111,7 @@ No. Keyword opportunities use autocomplete + your Search Console positions. Add 
 
 = Does it work with WooCommerce? =
 
-Yes. Profiling inventories product categories (highest-count first, soft cap 200, skips Uncategorized junk; not every product). Shop profiles use category archives as money hubs. Ask AI can advise on a specific product page; use Watch this page under Ask to pin that URL for audits without making it a hub (profile stays ready).
+Yes. Profiling inventories product categories (highest-count first, soft cap 200, skips Uncategorized junk; not every product). Shop profiles use category archives as money hubs. Active selling shops (not catalog mode) also get a Sales tab and Overview revenue after Refresh (local WooCommerce data, no extra API keys). Ask AI can advise on a specific product page; use Watch this page under Ask to pin that URL for audits without making it a hub (profile stays ready).
 
 = Why is Refresh disabled? =
 
@@ -129,16 +119,13 @@ The active profile must be **ready** (AI Build or Recheck completed). Open Profi
 
 == External services ==
 
-This plugin may contact the following third-party services. By connecting an account or saving credentials in Settings you consent to those calls.
+This plugin may contact third-party services when you connect accounts or save credentials in Settings. Full details (what is sent, processors, and links to each service Terms and Privacy) are in the Growth Cloud legal pages:
 
-* Google OAuth + Search Console API + Analytics Data API + Analytics Admin API — used when you click Connect with Google (or when an optional operator service-account hatch is configured). Purpose: pull Search Console and Analytics reports for the dashboard, Refresh, and AI digests. Data sent: OAuth tokens and report query parameters for your selected properties (site URLs, date ranges, dimensions). No visitor PII is intentionally included. The bundled Google OAuth client ID is an application identifier for the OAuth consent flow, not a remote script or stylesheet. Google: [Terms](https://developers.google.com/terms) · [Privacy](https://policies.google.com/privacy) · [API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)
-* Growth Cloud (Shambix) — when you save a site API key (`sgc_…`). Purpose: prepaid AI (profile / report / ask) and credit balance. Data sent: AI message payloads, digests of search/lead metrics on advice jobs; profile Build/Recheck sends site inventory + page fetches only. Growth Cloud may forward those AI jobs to Anthropic for completion. Credits are prepaid in the **only official portal**: https://growthcloud.shambix.com/ (register sites, API keys, and credit purchases there only). Credits or keys from any other portal or reseller will not be honored. [Terms](https://growthcloud.shambix.com/terms) · [Privacy](https://growthcloud.shambix.com/privacy)
-* Anthropic Claude API — used by Growth Cloud to complete AI jobs for keyed sites (see Growth Cloud above). Separately, advanced / operator installs may supply an Anthropic API key via a WordPress filter so WordPress posts directly to Anthropic; normal Growth Cloud installs do not call Anthropic from WordPress. [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) · [Privacy](https://www.anthropic.com/legal/privacy)
-* DataForSEO — only if you paste DataForSEO login/password in Settings (optional Google Trends enrich and weekly SERP snapshot on Refresh). Billed on your DataForSEO account. Data sent: keywords / locale for Trends; search queries / locale for SERP. [Terms](https://dataforseo.com/terms-of-service) · [Privacy](https://dataforseo.com/privacy-policy)
-* Google and Bing public autocomplete endpoints — from your host IP during keyword research. The keyword being researched is sent. Google: [Terms](https://policies.google.com/terms) · [Privacy](https://policies.google.com/privacy). Bing: [Terms](https://www.microsoft.com/servicesagreement) · [Privacy](https://privacy.microsoft.com/privacystatement)
-* YouTube — Help may embed an overview video from youtube-nocookie.com (and link to youtube.com). No account data is sent; the browser loads the embed. [Terms](https://www.youtube.com/t/terms) · [Privacy](https://policies.google.com/privacy)
+* [Privacy Policy](https://growthcloud.shambix.com/privacy)
+* [Terms of Use](https://growthcloud.shambix.com/terms)
 
-Language flags shown in the dashboard are SVG files bundled inside this plugin (no CDN). Chart.js and dashboard CSS/JS are bundled locally under assets/.
+In short: Google (Search Console / Analytics OAuth and reports), Growth Cloud at https://growthcloud.shambix.com/ (prepaid AI; may use Anthropic), optional DataForSEO (Trends / SERP), public Google and Bing autocomplete during keyword research, and an optional Help video from YouTube.
+
 
 == Screenshots ==
 
@@ -149,6 +136,15 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 5. Profiles: the AI learns your site once (Build / Recheck with AI).
 
 == Changelog ==
+
+= 1.6.0 =
+* Selling shops: new Sales tab (WooCommerce net revenue, orders, average order value, top and low products, categories, shipping countries) plus Overview Revenue / Avg order value after Refresh. Visuals use no credits.
+* Tracking: warns when last-28 Woo order counts and GA4 purchase events disagree by about 25% or more.
+* Ask AI: Sales tab suggestion buttons open Ask with grounded questions from your store data.
+
+= 1.5.26 =
+* External services in the readme now points to Growth Cloud Privacy and Terms for full processor details (short summary kept in the plugin).
+* Promo: 30% off AI credit packs through 31 Dec 2026 with code SGC30PROMO at checkout (one-time per purchase).
 
 = 1.5.24 =
 * Dashboard: Funnels now spells out organic search vs all-channel paths, keeps Monthly search on Funnels, and renames Audience to Sources (with country flags and clear GSC/GA badges on data panels).
@@ -301,9 +297,12 @@ Language flags shown in the dashboard are SVG files bundled inside this plugin (
 * Keyword cache: default 30 days (min 14); age by researched_at (not rematch writes); seed/modifier fingerprint re-runs autocomplete; GSC positions rematch every Refresh.
 
 = 1.1.x =
-* Initial self-hosted PHP dashboard with AI advisor and resumable jobs.
+* Initial release.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Selling shops get a Sales tab and Revenue / Avg order value on Overview after Refresh. Run Refresh once to fill store data.
 
 = 1.5.6 =
 Since baseline stays hidden until about a month after install (when the current last-28 window is fully after the Activated milestone).

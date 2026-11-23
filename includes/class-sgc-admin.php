@@ -380,6 +380,8 @@ class SHAMGRCO_Admin {
 					'buyer'    => '#1baf7a',
 					'svc'      => '#0b6e99',
 					'leads'    => '#7c5cbf',
+					'revenue'  => '#1baf7a',
+					'aov'      => '#0b6e99',
 				);
 				foreach ( $kpis as $k ) {
 					$id    = isset( $k['id'] ) ? (string) $k['id'] : '';
@@ -387,7 +389,7 @@ class SHAMGRCO_Admin {
 					$v     = array_key_exists( 'v', $k ) ? $k['v'] : null;
 					$prev  = array_key_exists( 'prev', $k ) ? $k['prev'] : null;
 					$spark = isset( $k['spark'] ) && is_array( $k['spark'] ) ? $k['spark'] : array();
-					$disp  = self::widget_fmt( $v );
+					$disp  = self::widget_fmt_kpi( $k );
 					$delta = self::widget_delta( $v, $prev );
 					$color = isset( $colors[ $id ] ) ? $colors[ $id ] : '#2a78d6';
 					$alarm = ! empty( $k['alarm'] );
@@ -480,11 +482,27 @@ class SHAMGRCO_Admin {
 			'buyer'    => __( 'Buyer-intent impressions', 'shambix-growth-console' ),
 			'svc'      => __( 'Service page impressions', 'shambix-growth-console' ),
 			'leads'    => __( 'Tracked leads', 'shambix-growth-console' ),
+			'revenue'  => __( 'Revenue', 'shambix-growth-console' ),
+			'aov'      => __( 'Avg order value', 'shambix-growth-console' ),
 		);
 		if ( isset( $map[ $id ] ) ) {
 			return $map[ $id ];
 		}
 		return isset( $k['label'] ) ? (string) $k['label'] : $id;
+	}
+
+	/**
+	 * Format a KPI card for the WP dashboard widget (honours money format).
+	 *
+	 * @param array $k KPI row.
+	 * @return string
+	 */
+	private static function widget_fmt_kpi( $k ) {
+		$v = is_array( $k ) && array_key_exists( 'v', $k ) ? $k['v'] : null;
+		if ( is_array( $k ) && isset( $k['format'] ) && 'money' === $k['format'] ) {
+			return self::widget_fmt_money( $v, isset( $k['currency'] ) ? $k['currency'] : '' );
+		}
+		return self::widget_fmt( $v );
 	}
 
 	/**
@@ -501,6 +519,25 @@ class SHAMGRCO_Admin {
 			return class_exists( 'SHAMGRCO_Settings' ) ? SHAMGRCO_Settings::format_number( $v ) : number_format_i18n( (float) $v );
 		}
 		return (string) $v;
+	}
+
+	/**
+	 * Money display for widget revenue / AOV (number + ISO currency when present).
+	 *
+	 * @param mixed  $v
+	 * @param string $currency
+	 * @return string
+	 */
+	private static function widget_fmt_money( $v, $currency = '' ) {
+		if ( null === $v || '' === $v || ! is_numeric( $v ) ) {
+			return '–';
+		}
+		$num  = class_exists( 'SHAMGRCO_Settings' ) ? SHAMGRCO_Settings::format_number( $v, 2 ) : number_format_i18n( (float) $v, 2 );
+		$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $currency ) );
+		if ( 3 === strlen( $code ) ) {
+			return $num . ' ' . $code;
+		}
+		return $num;
 	}
 
 	/**

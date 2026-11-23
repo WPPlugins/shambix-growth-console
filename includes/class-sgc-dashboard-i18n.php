@@ -170,13 +170,13 @@ class SHAMGRCO_Dashboard_I18n {
 			'tabFunnels' => __( 'Funnels', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS + geo h2 (GEO v1 referrals) */
 			'tabAiTraffic' => __( 'AI traffic', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Tab label: where visits come from (channels, sources, countries, devices, AI tools) */
+			/* translators: Dashboard UI. Tab label: where visits come from (channels, sources, countries, devices, AI tools); internal id rem */
 			'tabAudience' => __( 'Sources', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Panel source badge: Search Console */
 			'sourceBadgeGsc' => __( 'GSC', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Panel source badge: Google Analytics */
 			'sourceBadgeGa' => __( 'GA', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Panel source badge: both Search Console and Analytics */
+			/* translators: Dashboard UI. Panel source badge: GSC + GA */
 			'sourceBadgeBoth' => __( 'GSC + GA', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. TABS + tracking h2 */
 			'tabTrackingHealth' => __( 'Tracking health', 'shambix-growth-console' ),
@@ -188,9 +188,9 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelStepImpressions' => __( 'Impressions', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Sitewide funnel step */
 			'funnelStepClicks' => __( 'Clicks', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Sitewide funnel outcomes (services); organic-only */
+			/* translators: Dashboard UI. Sitewide funnel outcomes (services) */
 			'funnelStepOutcomes' => __( 'Organic outcomes', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Sitewide funnel outcomes (shop); organic-only */
+			/* translators: Dashboard UI. Sitewide funnel outcomes (shop) */
 			'funnelStepPurchases' => __( 'Organic purchases', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Sitewide funnel note */
 			'funnelNoContactsSite' => __( 'Organic search visits arrived, but no organic tracked contacts yet in this window.', 'shambix-growth-console' ),
@@ -230,42 +230,6 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelsDropoffLabel' => __( '{pct} dropoff', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {x}. Funnel chart scale-break note */
 			'funnelsScaleBreak' => __( 'Impressions bar not to scale: impressions are {x}× clicks. Blue bars after that share one scale; % labels are the real step rates.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepImpressionsTitle' => __( 'Impressions', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepImpressionsSub' => __( 'Search Console, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepImpressionsBody' => __( 'How often your pages appeared in Google results, whether anyone clicked or not.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepClicksTitle' => __( 'Clicks', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepClicksSub' => __( 'Search Console, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepClicksBody' => __( 'Clicks from those Google results to your site. Paired with impressions for click-through rate.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepSessionsTitle' => __( 'Search visits', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepSessionsSub' => __( 'GA4 organic search sessions, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help */
-			'helpFunnelStepSessionsBody' => __( 'Google search visits Analytics recorded. Often lower than Search Console clicks (consent, blockers, tagging).', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (services) */
-			'helpFunnelStepOutcomesTitle' => __( 'Organic outcomes', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (services) */
-			'helpFunnelStepOutcomesSub' => __( 'GA4 Organic Search lead / enquiry events from Settings, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (services) */
-			'helpFunnelStepOutcomesBody' => __( 'Organic search visits that ended in a tracked contact or enquiry. Overview Tracked leads counts all channels (Direct, Referral, etc.); this column is organic-only.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (shop) */
-			'helpFunnelStepOutcomesTitleShop' => __( 'Organic purchases', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (shop) */
-			'helpFunnelStepOutcomesSubShop' => __( 'GA4 Organic Search purchase events from Settings, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (shop) */
-			'helpFunnelStepOutcomesBodyShop' => __( 'Organic search visits that ended in a tracked purchase. Overview Tracked purchases counts all channels; this column is organic-only.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (content) */
-			'helpFunnelStepOutcomesTitleContent' => __( 'Organic goals', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (content) */
-			'helpFunnelStepOutcomesSubContent' => __( 'GA4 Organic Search goal events from Settings, last 28 days.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnel column help (content) */
-			'helpFunnelStepOutcomesBodyContent' => __( 'Organic search visits that ended in a tracked goal such as a signup. Overview Tracked leads counts all channels; this column is organic-only.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}. Path flow bucket of smaller pages */
 			'funnelsOtherPages' => __( '{n} other pages', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Path flow column header */
@@ -306,7 +270,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelsLostConvLeads' => __( '{n} visits without a contact', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart */
 			'funnelsLostConvPurchases' => __( '{n} visits without a purchase', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart (content / goals) */
+			/* translators: Dashboard UI. Placeholders: {n}. Funnels stage chart; {n}=count (content / goals) */
 			'funnelsLostConvGoals' => __( '{n} visits without a goal', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Funnels stage chart */
 			'funnelsStatusGood' => __( 'OK', 'shambix-growth-console' ),
@@ -340,7 +304,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'aiTrafficPanelTitle' => __( 'Visits from AI tools', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. HELP.geo title (Sources tab) */
 			'helpAudienceTitle' => __( 'Sources', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. HELP.geo subtitle (Sources tab) */
+			/* translators: Dashboard UI. HELP.geo subtitle (Sources tab); monthly search moved to Funnels */
 			'helpAudienceSub' => __( 'Who reaches the site and from where. GA4 sessions (90 days) plus Search Console countries and devices.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. Sources panel: AI-tool referrals empty */
 			'aiTrafficEmpty' => __( 'No AI-tool referrals in this window yet. After Refresh, sources like chatgpt.com or perplexity.ai show here when present.', 'shambix-growth-console' ),
@@ -436,8 +400,6 @@ class SHAMGRCO_Dashboard_I18n {
 			'modalIgnoreBody' => __( 'AI will treat this as won\'t-do and avoid suggesting it again. Reason is optional.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. ignore textarea placeholder */
 			'modalIgnorePlaceholder' => __( 'Optional reason (e.g. out of scope, already covered elsewhere)', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Done / Ignore save busy overlay (screen reader) */
-			'planSaving' => __( 'Saving…', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. askDone modal h3 */
 			'modalDoneTitle' => __( 'Mark this task done?', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. askDone note */
@@ -803,7 +765,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'trackingTopSourcesTitle' => __( 'Top sources · 90 days', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. countries panel */
 			'trackingWhereSearchers' => __( 'Where searchers are · 90 days', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. events panel (GA badge on panel; do not repeat GA4 in title) */
+			/* translators: Dashboard UI. events panel */
 			'trackingGa4EventsTitle' => __( 'Events · 90 days', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. channels table */
 			'colChannel' => __( 'Channel', 'shambix-growth-console' ),
@@ -1387,7 +1349,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpSerpTitle' => __( 'Who Google showed', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. help */
 			'helpSerpBody' => __( 'Live SERP domains for a few of this site\'s searches when DataForSEO is configured. Refreshed about weekly. Not a competitor score.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. Funnels tab monthly GSC chart */
+			/* translators: Dashboard UI. Tracking monthly GSC table */
 			'monthlyTitle' => __( 'Monthly search', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. monthly panel lede */
 			'monthlyLede' => __( 'Impressions and clicks by calendar month (Search Console).', 'shambix-growth-console' ),
@@ -1467,7 +1429,7 @@ class SHAMGRCO_Dashboard_I18n {
 			'funnelsLedeServiceContent' => __( 'Organic search toward visits on your posts (and goals if you track them), monthly Search Console trend, plus on-site page journeys from all channels.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. funnels help body, content */
 			'helpFunnelsWhatBodyServiceContent' => __( 'Stage chart: Search Console impressions/clicks, then GA4 Organic Search visits and organic goals (Overview Tracked leads counts all channels). Monthly search is Search Console. Path panels are on-site journeys from all channels.', 'shambix-growth-console' ),
-			/* translators: Dashboard UI. funnel step label, content; organic-only */
+			/* translators: Dashboard UI. funnel step label, content */
 			'funnelStepOutcomesContent' => __( 'Organic goals', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. funnel empty note, content */
 			'funnelNoContactsSiteContent' => __( 'Organic search visits arrived, but no organic goal events are tracked yet. Add newsletter or lead event names in Settings if you want them here.', 'shambix-growth-console' ),
@@ -1521,6 +1483,134 @@ class SHAMGRCO_Dashboard_I18n {
 			'helpStrikingPageHubServiceContent' => __( 'The URL Google currently shows, edit <b>that</b> page, don’t create a duplicate. Hub names the topic when it maps to one.', 'shambix-growth-console' ),
 			/* translators: Dashboard UI. aria label, content */
 			'ariaServiceHubContent' => __( 'Topic hub', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepClicksBody' => __( 'Clicks from those Google results to your site. Paired with impressions for click-through rate.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepClicksSub' => __( 'Search Console, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepClicksTitle' => __( 'Clicks', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepImpressionsBody' => __( 'How often your pages appeared in Google results, whether anyone clicked or not.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepImpressionsSub' => __( 'Search Console, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepImpressionsTitle' => __( 'Impressions', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesBody' => __( 'Organic search visits that ended in a tracked contact or enquiry. Overview Tracked leads counts all channels (Direct, Referral, etc.); this column is organic-only.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesBodyContent' => __( 'Organic search visits that ended in a tracked goal such as a signup. Overview Tracked leads counts all channels; this column is organic-only.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesBodyShop' => __( 'Organic search visits that ended in a tracked purchase. Overview Tracked purchases counts all channels; this column is organic-only.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesSub' => __( 'GA4 Organic Search lead / enquiry events from Settings, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesSubContent' => __( 'GA4 Organic Search goal events from Settings, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesSubShop' => __( 'GA4 Organic Search purchase events from Settings, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesTitle' => __( 'Organic outcomes', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesTitleContent' => __( 'Organic goals', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepOutcomesTitleShop' => __( 'Organic purchases', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepSessionsBody' => __( 'Google search visits Analytics recorded. Often lower than Search Console clicks (consent, blockers, tagging).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepSessionsSub' => __( 'GA4 organic search sessions, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'helpFunnelStepSessionsTitle' => __( 'Search visits', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Panel source badge / synced from PHP */
+			'planSaving' => __( 'Saving…', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Purchase-site Sales tab label */
+			'tabSales' => __( 'Sales', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales tab lede */
+			'salesLede' => __( 'Store sales from WooCommerce for the last 28 days, with a light GA4 revenue check.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales tab gate empty */
+			'salesEmptyNotPurchase' => __( 'Sales is only available on active selling shops (not catalog mode).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales empty before first Refresh */
+			'salesEmptyRefresh' => __( 'No sales data yet. Run Refresh after WooCommerce is active on a selling shop.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales empty_import / error */
+			'salesEmptyImport' => __( 'WooCommerce Analytics has little or no sales history. Import historical orders in WooCommerce, then Refresh.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales KPI panel */
+			'salesOverviewTitle' => __( 'Last 28 days', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales KPI */
+			'salesNetRevenue' => __( 'Net revenue', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales KPI / country table */
+			'salesOrders' => __( 'Orders', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales KPI */
+			'salesAov' => __( 'Avg order value', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales spark aria-label */
+			'salesRevenueTrend' => __( 'Daily net revenue trend', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales panel */
+			'salesTopProducts' => __( 'Top products', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales panel */
+			'salesLowProducts' => __( 'Low sellers', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales panel */
+			'salesTopCategories' => __( 'Top categories', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales countries panel + HELP */
+			'salesCountriesTitle' => __( 'Shipping countries', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales countries sub / HELP */
+			'salesCountriesSub' => __( 'Where orders shipped (WooCommerce), not where searchers are.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales table */
+			'colProduct' => __( 'Product', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales table */
+			'colCategory' => __( 'Category', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales table */
+			'colQty' => __( 'Qty', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales table */
+			'colNet' => __( 'Net', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.kpi_revenue + kpiLabel */
+			'helpKpiRevenueTitle' => __( 'Revenue', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_revenue sub */
+			'helpKpiRevenueSub' => __( 'Store net revenue (Woo) or GA4 purchase revenue, last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_revenue What it shows */
+			'helpKpiRevenueShows' => __( 'Prefers WooCommerce net sales when available; otherwise GA4 purchase revenue for the same window.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_revenue Why */
+			'helpKpiRevenueWhy' => __( 'Search and traffic only matter if they turn into money. Compare with the prior 28 days after each Refresh.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.kpi_aov + kpiLabel */
+			'helpKpiAovTitle' => __( 'Avg order value', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_aov sub */
+			'helpKpiAovSub' => __( 'Net revenue divided by orders in the last 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_aov What it shows */
+			'helpKpiAovShows' => __( 'Average WooCommerce order value (net / orders) vs the prior 28 days.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. kpi_aov Why */
+			'helpKpiAovWhy' => __( 'Rising visits with a falling average order value can mean discounting or a mix shift toward cheaper products.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales title */
+			'helpSalesTitle' => __( 'Sales', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales sub */
+			'helpSalesSub' => __( 'WooCommerce store sales for selling shops, refreshed with your dashboard data.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales What it shows */
+			'helpSalesShows' => __( 'Net revenue, orders, average order value, top and low products, categories, and shipping countries from WooCommerce (plus a light GA4 revenue check).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales / sales_countries row key */
+			'helpSalesShipping' => __( 'Shipping vs search', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales shipping body */
+			'helpSalesShippingBody' => __( 'Countries here are order shipping destinations from WooCommerce. Sources → countries still show where Google searchers are (Search Console).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. HELP.sales what to do */
+			'helpSalesWhatToDo' => __( 'Use top and low sellers with Sources and Funnels to decide what to promote, fix, or retire. Ask AI on this tab for merchandising ideas grounded in your data.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks code */
+			'check_woo_ga4_orders_mismatch_title' => __( 'Woo orders and GA4 purchases disagree', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. tracking_checks fix */
+			'check_woo_ga4_orders_mismatch_fix' => __( 'Last-28 WooCommerce order count and GA4 purchase events differ by about 25% or more. Confirm checkout fires the purchase event names in Settings, and that refunded or excluded test orders are not skewing one side.', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales Ask suggestion panel */
+			'salesAskTitle' => __( 'Ask about sales', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales Ask panel note */
+			'salesAskLede' => __( 'Opens Ask AI with a grounded question from your store data (uses credits).', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {cat}. Sales Ask button; {cat} = category or hub name */
+			'salesAskCatLabel' => __( 'Boost {cat}', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {cat}. Sales Ask prefill; {cat} */
+			'salesAskCatQ' => __( 'Looking at Sales and Product pages for “{cat}”, what should I promote or fix first to grow purchases?', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {country}. Sales Ask button; {country} = ISO shipping code */
+			'salesAskCountryLabel' => __( 'Ship to {country}', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {country}. Sales Ask prefill; Woo shipping destination */
+			'salesAskCountryQ' => __( 'Orders ship to {country}. What trust, shipping, or merchandising changes would help grow sales there without inventing new markets?', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {country}. Sales Ask button when only GSC searcher countries exist */
+			'salesAskSearchCountryLabel' => __( 'Searchers in {country}', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Placeholders: {country}. Sales Ask prefill; Search Console country, not order shipping */
+			'salesAskSearchCountryQ' => __( 'Searchers in {country} (Search Console, not order shipping). What merchandising or trust changes would help convert that demand without inventing new markets?', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales Ask button */
+			'salesAskCompetitorLabel' => __( 'Competitor check', 'shambix-growth-console' ),
+			/* translators: Dashboard UI. Sales Ask prefill; honest no-web caveat */
+			'salesAskCompetitorQ' => __( 'Based only on my digest and live pages (you cannot browse the web), what merchandising gaps vs typical shops in my categories should I watch?', 'shambix-growth-console' ),
 		);
 	}
 }

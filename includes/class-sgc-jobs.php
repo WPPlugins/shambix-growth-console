@@ -19,7 +19,7 @@ class SHAMGRCO_Jobs {
 	private static $run_guard = null;
 
 	const PIPELINES = array(
-		'refresh' => array( 'init', 'gsc_daily', 'gsc_slices', 'gsc_svc_daily', 'gsc_buyer_daily', 'gsc_inspect', 'gsc_sitemaps', 'ga4', 'kpi_commit', 'audit', 'keywords', 'build' ),
+		'refresh' => array( 'init', 'gsc_daily', 'gsc_slices', 'gsc_svc_daily', 'gsc_buyer_daily', 'gsc_inspect', 'gsc_sitemaps', 'ga4', 'woo_sales', 'kpi_commit', 'audit', 'keywords', 'build' ),
 		'ai'      => array( 'build', 'ai_start', 'ai_turn', 'build' ),
 		'rebuild' => array( 'build' ),
 		'ask'     => array( 'ask_turn' ),
@@ -36,6 +36,7 @@ class SHAMGRCO_Jobs {
 			'gsc_inspect'     => __( 'URL Inspection', 'shambix-growth-console' ),
 			'gsc_sitemaps'  => __( 'Sitemaps', 'shambix-growth-console' ),
 			'ga4'           => __( 'GA4 reports', 'shambix-growth-console' ),
+			'woo_sales'     => __( 'WooCommerce sales', 'shambix-growth-console' ),
 			'kpi_commit'    => __( 'Saving data', 'shambix-growth-console' ),
 			'audit'         => __( 'On-page audit', 'shambix-growth-console' ),
 			'keywords'      => __( 'Keyword research', 'shambix-growth-console' ),
@@ -875,6 +876,8 @@ class SHAMGRCO_Jobs {
 				return SHAMGRCO_Collector::step_gsc_sitemaps( $job );
 			case 'ga4':
 				return SHAMGRCO_Collector::step_ga4( $job, $deadline );
+			case 'woo_sales':
+				return SHAMGRCO_Collector::step_woo_sales( $job, $deadline );
 			case 'kpi_commit':
 				return SHAMGRCO_Collector::step_kpi_commit( $job );
 			case 'audit':

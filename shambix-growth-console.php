@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Shambix Growth Console
  * Description:       SEO made understandable: AI reads your Google Search Console and Analytics data, then tells you what works and exactly what to change.
- * Version:           1.5.26
+ * Version:           1.6.1
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Shambix
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHAMGRCO_VERSION', '1.5.26' );
+define( 'SHAMGRCO_VERSION', '1.6.1' );
 define( 'SHAMGRCO_FILE', __FILE__ );
 define( 'SHAMGRCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SHAMGRCO_URL', plugin_dir_url( __FILE__ ) );
@@ -43,7 +43,7 @@ foreach (
 /**
  * Public Google OAuth client ID (Web application). Must match Worker GOOGLE_OAUTH_CLIENT_ID.
  * This is an OAuth application identifier for Connect with Google (API service), not a remote JS/CSS/image URL.
- * Documented under readme.txt == External services ==.
+ * Documented in Growth Cloud Privacy / Terms (readme External services points there).
  */
 if ( ! defined( 'SHAMGRCO_GOOGLE_CLIENT_ID' ) ) {
 	// Split so automated "offloaded asset" scanners do not treat the client id as a CDN URL.

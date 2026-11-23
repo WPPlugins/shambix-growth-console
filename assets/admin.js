@@ -945,6 +945,22 @@
       if (ev.source !== frame.contentWindow) return;
       const d = ev.data;
       if (!d) return;
+      if (d.type === "sgc-ask-open") {
+        const toggle = $("#sgc-ask-toggle");
+        if (!toggle || toggle.disabled) return;
+        const askBox = $("#sgc-ask");
+        const q = $("#sgc-ask-q");
+        if (askBox) askBox.hidden = false;
+        if (q && typeof d.prefill === "string") {
+          const clean = String(d.prefill).replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+          if (clean) q.value = clean;
+          q.focus();
+        }
+        if (askBox && typeof askBox.scrollIntoView === "function") {
+          askBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
       if (d.type === "sgc-busy") {
         if (d.action === "open") openDashBusy();
         else if (d.action === "close") closeDashBusy();

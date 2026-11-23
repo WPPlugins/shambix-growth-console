@@ -115,6 +115,20 @@ const fmt = (n, decimals) => {
   if (Number.isInteger(x)) return x.toLocaleString(numLocale());
   return x.toLocaleString(numLocale(), { maximumFractionDigits: 2 });
 };
+/** Currency display for Sales / revenue KPIs. Falls back to fmt + code suffix. */
+const fmtMoney = (n, currency) => {
+  if (n == null || n === "") return "–";
+  const x = Number(n);
+  if (!Number.isFinite(x)) return "–";
+  const code = String(currency || "").trim().toUpperCase();
+  if (code.length === 3) {
+    try {
+      return x.toLocaleString(numLocale(), { style: "currency", currency: code, maximumFractionDigits: 2 });
+    } catch (e) { /* invalid currency code */ }
+  }
+  return code ? `${fmt(x, 2)} ${code}` : fmt(x, 2);
+};
+const kpiValue = (k) => (k && k.format === "money") ? fmtMoney(k.v, k.currency) : fmt(k.v);
 function delta(v, p, goodUp = true, label = t("deltaVsPrior")){ if (p == null || !Number.isFinite(Number(p)) || Number(p) === 0) return Number(p) === 0 && v ? `<span class="delta up">${t("deltaNew")}</span>` : `<span class="delta flat">${t("deltaNoPrior")}</span>`;
   const vn = Number(v), pn = Number(p);
   if (!Number.isFinite(vn)) return `<span class="delta flat">${t("deltaNoPrior")}</span>`;
@@ -175,6 +189,8 @@ function kpiLabel(k){
     kpi_leads: "helpKpiLeadsTitle",
     kpi_leads_shop: "helpKpiLeadsShopTitle",
     kpi_leads_content: "helpKpiLeadsContentTitle",
+    kpi_revenue: "helpKpiRevenueTitle",
+    kpi_aov: "helpKpiAovTitle",
   };
   const byId = {
     clicks: "helpKpiClicksTitle",
@@ -183,6 +199,8 @@ function kpiLabel(k){
     buyer: "helpKpiBuyerTitle",
     svc: (typeof isProductSite === "function" && isProductSite()) ? "helpKpiSvcShopTitle" : "helpKpiSvcTitle",
     leads: (typeof isPurchaseSite === "function" && isPurchaseSite()) ? "helpKpiLeadsShopTitle" : "helpKpiLeadsTitle",
+    revenue: "helpKpiRevenueTitle",
+    aov: "helpKpiAovTitle",
   };
   const key = byHelp[help] || byId[id];
   if (key) {
@@ -517,6 +535,22 @@ const HELP = {
   kpi_leads_shop: {title: t("helpKpiLeadsShopTitle"), sub: t("helpKpiLeadsShopSub"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiLeadsShopShows")],
     [t("helpKeyWhyItMatters"), t("helpKpiLeadsShopWhy")],
+  ]},
+  kpi_revenue: {title: t("helpKpiRevenueTitle"), sub: t("helpKpiRevenueSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiRevenueShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiRevenueWhy")],
+  ]},
+  kpi_aov: {title: t("helpKpiAovTitle"), sub: t("helpKpiAovSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpKpiAovShows")],
+    [t("helpKeyWhyItMatters"), t("helpKpiAovWhy")],
+  ]},
+  sales: {title: t("helpSalesTitle"), sub: t("helpSalesSub"), rows: [
+    [t("helpKeyWhatItShows"), t("helpSalesShows")],
+    [t("helpSalesShipping"), t("helpSalesShippingBody")],
+    [t("planWhatToDoSummary"), t("helpSalesWhatToDo")],
+  ]},
+  sales_countries: {title: t("salesCountriesTitle"), sub: t("salesCountriesSub"), rows: [
+    [t("helpSalesShipping"), t("helpSalesShippingBody")],
   ]},
   kpi_buyer_content: {title: t("helpKpiBuyerContentTitle"), sub: t("helpKpiBuyerSubContent"), rows: [
     [t("helpKeyWhatItShows"), t("helpKpiBuyerContentShows")],
@@ -1251,6 +1285,7 @@ const TABS = [
   {id: "pages", label: t("tabContent"), cnt: DATA.pages.length},
   {id: "geo", label: t("tabAudience")},
   {id: "tracking", label: t("tabTrackingHealth")},
+  ...(isPurchaseSite() ? [{id: "sales", label: t("tabSales")}] : []),
   {id: "plan", label: t("tabActionPlan"), cnt: DATA.plan.length},
 ];
 /** Friendly hashes → canonical tab ids (admin.php?page=shamgrco#action_plan). */
@@ -1265,6 +1300,7 @@ const TAB_ALIASES = {
   funnel: "funnels",
   ai: "geo", "ai-traffic": "geo", ai_traffic: "geo",
   audience: "geo", sources: "geo",
+  sales: "sales", woo: "sales", woo_sales: "sales", "woo-sales": "sales",
 };
 const resolveTab = id => {
   const key = String(id || "").trim().toLowerCase().replace(/\s+/g, "_");
@@ -1773,7 +1809,7 @@ R.overview = el => {
   ${cloudBanner}
   ${incompleteBanner}
   <div class="glance"><h2>${t("overviewAtAGlance")}</h2><span class="note">${glanceNote}</span></div>
-  <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${fmt(k.v)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
+  <div class="kpis">${DATA.kpis.map((k, i) => `<div class="kpi ${k.alarm ? "alarm" : ""}"><div class="l">${esc(kpiLabel(k))}${helpBtn(k.help || ("kpi_" + (k.id || "")))}</div><div class="v">${kpiValue(k)}</div>${k.adj > 0 ? `<div class="kpi-adj note">${esc(t(Number(k.adj) === 1 ? "kpiTestsExcludedOne" : "kpiTestsExcluded", {n: k.adj}))}</div>` : ""}${k.prev !== null && k.prev !== undefined ? delta(k.v, k.prev) : '<span class="delta flat">&nbsp;</span>'}${Array.isArray(k.spark) && k.spark.length > 1 ? `<canvas id="sp${i}" aria-label="${t("aria16WeekTrend")}"></canvas>` : ""}</div>`).join("")}</div>
   <div class="panel"><h3>${t("overviewWhoSearches")}</h3><p class="note">${isContentSite() ? t("overviewQueryMixNoteContent") : (intentGlossMode() === "buy" ? t("overviewQueryMixNoteShop") : (intentGlossMode() === "inquire" ? t("overviewQueryMixNoteCatalog") : t("overviewQueryMixNoteService")))}</p>
     <div class="split" style="margin:12px 0" role="img" aria-label="${t("ariaQueryMix")}">${MIX.map(([k, l, c]) => `<span title="${l}: ${fmt(mix[k]?.i || 0)}" style="width:${(mix[k]?.i || 0) / mt * 100}%;background:var(${c})"></span>`).join("")}</div>
     <div class="legend">${MIX.map(([k, l, c]) => `<span><i style="background:var(${c})"></i>${l} <b>${fmt((mix[k]?.i || 0) / mt * 100, 1)}%</b> <span class="note">(${fmt(mix[k]?.c || 0)} ${t("legendClicks")})</span></span>`).join("")}</div></div>
@@ -2521,6 +2557,133 @@ R.geo = el => {
   ], DATA.gsc_countries || [], {sort: "i"});
   wireHelp(el);
 };
+
+/* ---------- SALES (purchase sites) ---------- */
+R.sales = el => {
+  if (!isPurchaseSite()) {
+    el.innerHTML = `<div><h2>${t("tabSales")}</h2><p class="lede">${t("salesEmptyNotPurchase")}</p></div>`;
+    return;
+  }
+  const S = DATA.sales || null;
+  const cur = (S && S.currency) || "";
+  const money = (n) => fmtMoney(n, cur);
+  let emptyMsg = "";
+  if (!S || (!S.last28 && !(S.top_products_l28 || []).length && !(S.daily || []).length)) {
+    emptyMsg = t("salesEmptyRefresh");
+  } else if (S.source === "empty_import" || S.error) {
+    emptyMsg = t("salesEmptyImport");
+  }
+  const l28 = (S && S.last28) || {};
+  const p28 = (S && S.prev28) || {};
+  const sparkVals = (S && Array.isArray(S.daily) ? S.daily : []).map(d => Number(d.net) || 0);
+  const kpiStrip = `<div class="stat-inline" style="margin:12px 0">
+    <div><b>${money(l28.net != null ? l28.net : S && S.ga4_revenue_l28)}</b><span>${t("salesNetRevenue")}</span>${p28.net != null ? delta(l28.net, p28.net) : ""}</div>
+    <div><b>${fmt(l28.orders != null ? l28.orders : S && S.orders_l28)}</b><span>${t("salesOrders")}</span>${p28.orders != null ? delta(l28.orders, p28.orders) : ""}</div>
+    <div><b>${money(l28.aov)}</b><span>${t("salesAov")}</span>${p28.aov != null ? delta(l28.aov, p28.aov) : ""}</div>
+  </div>`;
+  const prodCols = [
+    {k: "name", h: t("colProduct"), f: r => {
+      const label = esc(r.name || ("#" + (r.id || "")));
+      return r.path ? `<a href="${esc(pageViewUrl(r.path) || r.path)}" target="_blank" rel="noopener">${label}</a>` : label;
+    }},
+    {k: "qty", h: t("colQty"), n: true},
+    {k: "net", h: t("colNet"), n: true, f: r => money(r.net)},
+  ];
+  const catCols = [
+    {k: "name", h: t("colCategory"), f: r => {
+      const label = esc(r.name || ("#" + (r.id || "")));
+      return r.path ? `<a href="${esc(pageViewUrl(r.path) || r.path)}" target="_blank" rel="noopener">${label}</a>` : label;
+    }},
+    {k: "qty", h: t("colQty"), n: true},
+    {k: "net", h: t("colNet"), n: true, f: r => money(r.net)},
+  ];
+  const countryCols = [
+    {k: "country", h: t("colCountry"), f: r => `<span class="chip">${countryBadgeInner(r.country || r.code || "")}</span>`},
+    {k: "orders", h: t("salesOrders"), n: true},
+    {k: "net", h: t("colNet"), n: true, f: r => money(r.net)},
+  ];
+  el.innerHTML = `<div><h2>${t("tabSales")} ${helpBtn("sales")}</h2><p class="lede">${t("salesLede")}</p></div>
+  ${tabNoteHTML("sales")}
+  ${emptyMsg ? `<div class="panel"><p class="note">${esc(emptyMsg)}</p></div>` : ""}
+  <div class="panel"><div class="panel-h"><h3>${t("salesOverviewTitle")}</h3></div>${kpiStrip}${sparkVals.length > 1 ? `<canvas id="salesSpark" height="60" aria-label="${t("salesRevenueTrend")}"></canvas>` : ""}</div>
+  <div class="grid g2">
+    <div class="panel"><div class="panel-h"><h3>${t("salesTopProducts")}</h3></div><div id="salesTopP"></div></div>
+    <div class="panel"><div class="panel-h"><h3>${t("salesLowProducts")}</h3></div><div id="salesLowP"></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel"><div class="panel-h"><h3>${t("salesTopCategories")}</h3></div><div id="salesCats"></div></div>
+    <div class="panel"><div class="panel-h"><h3>${t("salesCountriesTitle")} ${helpBtn("sales_countries")}</h3><p class="note">${t("salesCountriesSub")}</p></div><div id="salesCountries"></div></div>
+  </div>
+  <div id="salesAskBox"></div>`;
+  if (sparkVals.length > 1) spark($("#salesSpark"), sparkVals, "--c1");
+  table($("#salesTopP"), prodCols, (S && S.top_products_l28) || [], {limit: 10, nofooter: true});
+  table($("#salesLowP"), prodCols, (S && S.low_products_l28) || [], {limit: 10, nofooter: true});
+  table($("#salesCats"), catCols, (S && S.top_categories_l28) || [], {limit: 10, nofooter: true});
+  table($("#salesCountries"), countryCols, (S && S.countries_l28) || [], {limit: 10, nofooter: true});
+  renderSalesAskBox($("#salesAskBox"), S);
+};
+
+/** Grounded Ask suggestions for the Sales tab (prefer woo tops; else hubs / countries). */
+function salesAskSuggestions(S){
+  const out = [];
+  const cats = (S && Array.isArray(S.top_categories_l28) ? S.top_categories_l28 : []).filter(r => r && (r.name || r.path));
+  const hubs = (DATA.hubs || []).filter(h => h && h.key !== "home" && h.label);
+  const ship = (S && Array.isArray(S.countries_l28) ? S.countries_l28 : []).filter(r => r && (r.country || r.code));
+  const gscC = (DATA.gsc_countries || []).filter(r => r && r.country);
+  const catName = cats.length ? String(cats[0].name || cats[0].path) : (hubs.length ? String(hubs[0].label) : "");
+  if (catName) {
+    out.push({
+      q: t("salesAskCatQ", {cat: catName}),
+      label: t("salesAskCatLabel", {cat: catName}),
+    });
+  }
+  // Shipping copy only for Woo shipping countries; GSC searchers get separate search-demand copy.
+  if (ship.length) {
+    const cc = String(ship[0].country || ship[0].code).toUpperCase();
+    out.push({
+      q: t("salesAskCountryQ", {country: cc}),
+      label: t("salesAskCountryLabel", {country: cc}),
+    });
+  } else if (gscC.length) {
+    const cc = String(gscC[0].country).toUpperCase();
+    out.push({
+      q: t("salesAskSearchCountryQ", {country: cc}),
+      label: t("salesAskSearchCountryLabel", {country: cc}),
+    });
+  }
+  if (out.length) {
+    out.push({
+      q: t("salesAskCompetitorQ"),
+      label: t("salesAskCompetitorLabel"),
+    });
+  }
+  return out.slice(0, 3);
+}
+function openAskFromDashboard(prefill){
+  const text = String(prefill || "").replace(/\s+/g, " ").trim().slice(0, 500);
+  try {
+    window.parent.postMessage({ type: "sgc-ask-open", prefill: text }, window.location.origin);
+  } catch (e) { /* parent may be unavailable in standalone */ }
+}
+function renderSalesAskBox(el, S){
+  if (!el) return;
+  const items = salesAskSuggestions(S);
+  if (!items.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `<div class="panel"><div class="panel-h"><h3>${t("salesAskTitle")}</h3><p class="note">${t("salesAskLede")}</p></div>
+    <div class="chk-filters" style="margin-top:8px" role="group" aria-label="${t("salesAskTitle")}">${items.map((it, i) =>
+      `<button type="button" class="btn" data-sales-ask="${i}">${esc(it.label)}</button>`
+    ).join("")}</div></div>`;
+  el.querySelectorAll("[data-sales-ask]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.getAttribute("data-sales-ask"));
+      if (!Number.isFinite(i) || !items[i]) return;
+      openAskFromDashboard(items[i].q);
+    };
+  });
+}
 
 /* ---------- TRACKING ---------- */
 R.tracking = el => {
