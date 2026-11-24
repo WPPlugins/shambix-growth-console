@@ -143,7 +143,7 @@
 .sgc-badge-ok{background:#edfaef;color:#00a32a}
 .sgc-badge-fail{background:#fcf0f1;color:#d63638}
 .sgc-badge-warn{background:#fcf9e8;color:#996800}
-.sgc-section-status{display:flex;align-items:flex-start;gap:8px;margin:.35em 0 1em;padding:8px 12px;border-radius:4px;border:1px solid transparent;max-width:52rem;line-height:1.45}
+.sgc-section-status{display:flex;align-items:flex-start;gap:8px;margin:.35em 0 1em;padding:8px 12px;border-radius:4px;border:1px solid transparent;max-width:none;width:100%;box-sizing:border-box;line-height:1.45}
 .sgc-section-status-mark{flex:0 0 auto;font-weight:700;width:1.1em;text-align:center}
 .sgc-section-status-label{flex:0 0 auto}
 .sgc-section-status-detail{color:inherit;opacity:.92}
@@ -154,9 +154,9 @@
 .sgc-section-status.is-fail{background:#fcf0f1;border-color:#f0a0a5;color:#b32d2e}
 .sgc-profile-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* Sticky profile flash: custom banner (not WP .notice) so hide-notices plugins cannot auto-close it. */
-#sgc-profile-flash-host{display:block!important;visibility:visible!important;opacity:1!important;margin:0 0 14px}
+#sgc-profile-flash-host{display:block!important;visibility:visible!important;opacity:1!important;margin:0 0 14px;max-width:none;width:100%;box-sizing:border-box}
 #sgc-profile-flash-host:empty{display:none!important;margin:0}
-.sgc-profile-flash{position:relative;display:block!important;visibility:visible!important;opacity:1!important;margin:12px 0 0;max-width:52rem;padding:12px 40px 12px 14px;border:1px solid transparent;border-left-width:4px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04);line-height:1.45}
+.sgc-profile-flash{position:relative;display:block!important;visibility:visible!important;opacity:1!important;margin:12px 0 0;max-width:none;width:100%;box-sizing:border-box;padding:12px 40px 12px 14px;border:1px solid transparent;border-left-width:4px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04);line-height:1.45}
 .sgc-profile-flash.is-ok{background:#edfaef;border-color:#68de7c;color:#0a7a32}
 .sgc-profile-flash.is-err{background:#fcf0f1;border-color:#f0a0a5;color:#b32d2e}
 .sgc-profile-flash-title{font-size:14px;font-weight:600;margin:0 0 .5em}
@@ -296,6 +296,16 @@ body.admin-bar .sgc-dash-busy{padding-top:32px;box-sizing:border-box}
 .sgc-bb-acct-line{margin:0;padding:8px 14px;font-size:13px;line-height:1.45}
 .sgc-bb-acct-line a{color:#2271b1;text-decoration:none}
 .sgc-bb-acct-line a:hover{text-decoration:underline}
+.sgc-bb-usage{list-style:none;margin:0 0 4px;padding:0 14px 6px;border-top:1px solid #f0f0f1}
+.sgc-bb-usage[hidden]{display:none!important}
+.sgc-bb-usage-item{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f6f7f7;font-size:12.5px;line-height:1.4;color:#3c434a}
+.sgc-bb-usage-item:last-child{border-bottom:0}
+.sgc-bb-usage-main{min-width:0;flex:1 1 auto}
+.sgc-bb-usage-when{color:#646970;margin-right:.35em}
+.sgc-bb-usage-amt{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sgc-bb-usage-amt.is-credit{color:#0a7a32}
+.sgc-bb-usage-amt.is-debit{color:#1d2327}
+.sgc-bb-usage-note{padding:8px 0 2px;font-size:12.5px;color:#646970}
 .sgc-bb-linkish{margin:0;padding:0;border:0;background:none;color:#2271b1;font:inherit;cursor:pointer;text-decoration:none}
 .sgc-bb-linkish:hover{text-decoration:underline}
 .sgc-guide-dialog{border:none;padding:0;max-width:min(520px,94vw);border-radius:12px;background:transparent;z-index:100100}

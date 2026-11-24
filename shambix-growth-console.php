@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Shambix Growth Console
  * Description:       SEO made understandable: AI reads your Google Search Console and Analytics data, then tells you what works and exactly what to change.
- * Version:           1.6.2
+ * Version:           1.6.3
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Shambix
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHAMGRCO_VERSION', '1.6.2' );
+define( 'SHAMGRCO_VERSION', '1.6.3' );
 define( 'SHAMGRCO_FILE', __FILE__ );
 define( 'SHAMGRCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SHAMGRCO_URL', plugin_dir_url( __FILE__ ) );
@@ -157,8 +157,67 @@ if ( $shamgrco_missing_classes ) {
 }
 unset( $shamgrco_includes, $shamgrco_missing, $shamgrco_inc, $path, $shamgrco_required_classes, $shamgrco_missing_classes, $shamgrco_class );
 
-// Translations: Text Domain + Domain Path in the header; WP 6.7+ loads /languages via JIT
-// (load_plugin_textdomain is discouraged by Plugin Check / WP.org).
+/**
+ * Bundled /languages translations (e.g. it_IT).
+ * WP 6.7 JIT often only looks under WP_LANG_DIR/plugins (translate.wordpress.org).
+ * Point the registry at our Domain Path and prefer readable plugin files without
+ * calling load_plugin_textdomain (discouraged by Plugin Check / WP.org).
+ */
+add_action(
+	'plugins_loaded',
+	static function () {
+		$path = SHAMGRCO_DIR . 'languages';
+		if ( isset( $GLOBALS['wp_textdomain_registry'] ) && is_object( $GLOBALS['wp_textdomain_registry'] )
+			&& method_exists( $GLOBALS['wp_textdomain_registry'], 'set_custom_path' ) ) {
+			$GLOBALS['wp_textdomain_registry']->set_custom_path( 'shambix-growth-console', $path );
+		}
+	},
+	1
+);
+
+add_filter(
+	'load_translation_file',
+	static function ( $file, $domain, $locale = '' ) {
+		if ( 'shambix-growth-console' !== $domain || ! is_string( $locale ) || '' === $locale ) {
+			return $file;
+		}
+		$base = SHAMGRCO_DIR . 'languages/shambix-growth-console-' . $locale;
+		foreach ( array( $base . '.l10n.php', $base . '.mo' ) as $candidate ) {
+			if ( is_readable( $candidate ) ) {
+				return $candidate;
+			}
+		}
+		return $file;
+	},
+	10,
+	3
+);
+
+add_action(
+	'init',
+	static function () {
+		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+		if ( ! is_string( $locale ) || '' === $locale ) {
+			return;
+		}
+		$base = SHAMGRCO_DIR . 'languages/shambix-growth-console-' . $locale;
+		$file = '';
+		if ( is_readable( $base . '.l10n.php' ) ) {
+			$file = $base . '.l10n.php';
+		} elseif ( is_readable( $base . '.mo' ) ) {
+			$file = $base . '.mo';
+		}
+		if ( ! $file ) {
+			return;
+		}
+		// Prefer our bundled file over an empty/partial language-pack stub.
+		if ( function_exists( 'unload_textdomain' ) ) {
+			unload_textdomain( 'shambix-growth-console', true );
+		}
+		load_textdomain( 'shambix-growth-console', $file );
+	},
+	0
+);
 
 add_action(
 	'plugins_loaded',

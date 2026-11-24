@@ -70,6 +70,7 @@ class SHAMGRCO_Settings {
 		add_action( 'wp_ajax_shamgrco_list_google_properties', array( __CLASS__, 'ajax_list_google_properties' ) );
 		add_action( 'wp_ajax_shamgrco_test_cloud', array( __CLASS__, 'ajax_test_cloud' ) );
 		add_action( 'wp_ajax_shamgrco_cloud_status', array( __CLASS__, 'ajax_cloud_status' ) );
+		add_action( 'wp_ajax_shamgrco_cloud_usage', array( __CLASS__, 'ajax_cloud_usage' ) );
 		add_action( 'admin_post_shamgrco_google_oauth_start', array( __CLASS__, 'oauth_start' ) );
 		add_action( 'admin_post_shamgrco_google_oauth_cb', array( __CLASS__, 'oauth_callback' ) );
 		add_action( 'admin_post_shamgrco_google_oauth_disconnect', array( __CLASS__, 'oauth_disconnect' ) );
@@ -2363,6 +2364,46 @@ class SHAMGRCO_Settings {
 		$force = ! empty( $_POST['force'] );
 		$st    = SHAMGRCO_Cloud::ui_status( $force );
 		wp_send_json_success( $st );
+	}
+
+	/** Recent Cloud credit ledger rows for the header account panel. */
+	public static function ajax_cloud_usage() {
+		check_ajax_referer( 'shamgrco_admin', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'forbidden', 403 );
+		}
+		if ( ! class_exists( 'SHAMGRCO_Cloud' ) ) {
+			wp_send_json_error( __( 'Cloud unavailable', 'shambix-growth-console' ) );
+		}
+		$force = ! empty( $_POST['force'] );
+		$limit = isset( $_POST['limit'] ) ? absint( wp_unslash( $_POST['limit'] ) ) : 5;
+		if ( $limit < 1 ) {
+			$limit = 5;
+		}
+		$had = false;
+		if ( class_exists( 'SHAMGRCO_Log' ) ) {
+			SHAMGRCO_Log::set_activity_override( '' );
+			$had = true;
+		}
+		try {
+			$out = SHAMGRCO_Cloud::usage_recent( $limit, $force );
+			if ( null === $out ) {
+				wp_send_json_success( array( 'events' => array(), 'key_set' => false ) );
+			}
+			if ( is_wp_error( $out ) ) {
+				wp_send_json_error( $out->get_error_message() );
+			}
+			wp_send_json_success(
+				array(
+					'events'  => isset( $out['events'] ) ? $out['events'] : array(),
+					'key_set' => true,
+				)
+			);
+		} finally {
+			if ( $had ) {
+				SHAMGRCO_Log::clear_activity_override();
+			}
+		}
 	}
 
 	/**

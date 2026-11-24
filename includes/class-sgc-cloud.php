@@ -9,6 +9,7 @@ defined( 'ABSPATH' ) || exit;
 class SHAMGRCO_Cloud {
 	const OPT_KEY = 'cloud_api_key';
 	const ME_TRANSIENT = 'shamgrco_cloud_me';
+	const USAGE_TRANSIENT = 'shamgrco_cloud_usage';
 	const ATTEST_OPT = 'shamgrco_cloud_attest';
 
 	/** Production Worker URL (override via SHAMGRCO_CLOUD_API_URL in wp-config for operator staging). */
@@ -28,6 +29,7 @@ class SHAMGRCO_Cloud {
 
 	public static function invalidate_account_cache() {
 		delete_transient( self::ME_TRANSIENT );
+		delete_transient( self::USAGE_TRANSIENT );
 	}
 
 	/**
@@ -47,6 +49,8 @@ class SHAMGRCO_Cloud {
 		}
 		$hit['balance'] = (int) $balance;
 		set_transient( self::ME_TRANSIENT, $hit, 5 * MINUTE_IN_SECONDS );
+		// Balance moved → recent usage list is stale.
+		delete_transient( self::USAGE_TRANSIENT );
 	}
 
 	/**
@@ -540,6 +544,147 @@ class SHAMGRCO_Cloud {
 				|| false !== strpos( strtolower( $res->get_error_message() ), 'timeout' );
 		}
 		return in_array( (int) $code, array( 408, 429, 500, 502, 503, 504 ), true );
+	}
+
+	/**
+	 * Customer-facing label for a Cloud usage_events.kind (+ optional purpose meta).
+	 *
+	 * @param string $kind
+	 * @param string $purpose Optional meta.purpose (profile|analysis|ask).
+	 * @return string
+	 */
+	public static function usage_kind_label( $kind, $purpose = '' ) {
+		$kind = sanitize_key( (string) $kind );
+		$purpose = strtolower( trim( (string) $purpose ) );
+		$labels = array(
+			'stripe_topup'         => __( 'Credit purchase', 'shambix-growth-console' ),
+			'credit_transfer_in'   => __( 'Transfer in', 'shambix-growth-console' ),
+			'credit_transfer_out'  => __( 'Transfer out', 'shambix-growth-console' ),
+			'ai_profile'           => __( 'Profiling', 'shambix-growth-console' ),
+			'ai_analysis'          => __( 'Analysis', 'shambix-growth-console' ),
+			'ai_ask'               => __( 'Ask AI', 'shambix-growth-console' ),
+			'ai_messages'          => __( 'AI usage', 'shambix-growth-console' ),
+		);
+		if ( 'ai_messages' === $kind && $purpose && isset( $labels[ 'ai_' . $purpose ] ) ) {
+			return $labels[ 'ai_' . $purpose ];
+		}
+		return isset( $labels[ $kind ] ) ? $labels[ $kind ] : $kind;
+	}
+
+	/**
+	 * Whether this usage kind adds credits (vs debit).
+	 *
+	 * @param string $kind
+	 * @return bool
+	 */
+	public static function usage_kind_is_credit( $kind ) {
+		return in_array( sanitize_key( (string) $kind ), array( 'stripe_topup', 'credit_transfer_in' ), true );
+	}
+
+	/**
+	 * Normalize one Cloud usage event for the admin UI.
+	 *
+	 * @param array $ev Raw {kind,units,meta,created_at}.
+	 * @return array{kind:string,units:int,credit:bool,label:string,when:string,line:string}
+	 */
+	public static function format_usage_event( $ev ) {
+		if ( ! is_array( $ev ) ) {
+			$ev = array();
+		}
+		$kind = isset( $ev['kind'] ) ? (string) $ev['kind'] : '';
+		$units = isset( $ev['units'] ) ? (int) $ev['units'] : 0;
+		$meta = isset( $ev['meta'] ) ? $ev['meta'] : null;
+		if ( is_string( $meta ) ) {
+			$decoded = json_decode( $meta, true );
+			$meta = is_array( $decoded ) ? $decoded : array();
+		}
+		if ( ! is_array( $meta ) ) {
+			$meta = array();
+		}
+		$purpose = isset( $meta['purpose'] ) ? (string) $meta['purpose'] : '';
+		$label = self::usage_kind_label( $kind, $purpose );
+		$credit = self::usage_kind_is_credit( $kind );
+		$sign = $credit ? '+' : '-';
+		$when = '';
+		$raw_at = isset( $ev['created_at'] ) ? (string) $ev['created_at'] : '';
+		if ( $raw_at ) {
+			$ts = strtotime( $raw_at );
+			if ( $ts ) {
+				$when = function_exists( 'wp_date' ) ? wp_date( 'j M', $ts ) : gmdate( 'j M', $ts );
+			}
+		}
+		$amt = $sign . ( class_exists( 'SHAMGRCO_Settings' ) ? SHAMGRCO_Settings::format_number( abs( $units ) ) : (string) abs( $units ) );
+		$parts = array_filter( array( $when, $label, $amt ) );
+		return array(
+			'kind'  => sanitize_key( $kind ),
+			'units' => $units,
+			'credit' => $credit,
+			'label' => $label,
+			'when'  => $when,
+			'line'  => implode( ' · ', $parts ),
+		);
+	}
+
+	/**
+	 * Cached GET /v1/usage for the account panel (last N ledger rows).
+	 *
+	 * @param int  $limit Max rows (1–20, default 5).
+	 * @param bool $force Bypass transient.
+	 * @return array{events:array}|WP_Error|null null when Cloud key not set
+	 */
+	public static function usage_recent( $limit = 5, $force = false ) {
+		if ( ! self::enabled() ) {
+			return null;
+		}
+		$limit = (int) $limit;
+		if ( $limit < 1 ) {
+			$limit = 5;
+		}
+		if ( $limit > 20 ) {
+			$limit = 20;
+		}
+		if ( ! $force ) {
+			$hit = get_transient( self::USAGE_TRANSIENT );
+			if ( is_array( $hit ) && isset( $hit['events'] ) && (int) ( isset( $hit['limit'] ) ? $hit['limit'] : 0 ) === $limit ) {
+				return $hit;
+			}
+		}
+		$url = self::api_url() . '/v1/usage?limit=' . $limit;
+		$t0  = microtime( true );
+		$res = wp_remote_get(
+			$url,
+			array(
+				'timeout' => 20,
+				'headers' => self::bearer_headers(),
+			)
+		);
+		$ms = (int) round( ( microtime( true ) - $t0 ) * 1000 );
+		if ( is_wp_error( $res ) ) {
+			if ( class_exists( 'SHAMGRCO_Log' ) ) {
+				SHAMGRCO_Log::add( 'cloud', false, $res->get_error_code(), 'usage failed', null, $res->get_error_message(), array( 'ms' => $ms, 'method' => 'GET', 'url' => $url ) );
+			}
+			return $res;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $res );
+		$raw  = (string) wp_remote_retrieve_body( $res );
+		$body = json_decode( $raw, true );
+		if ( $code < 200 || $code >= 300 || ! is_array( $body ) ) {
+			$err = self::http_error( $code, is_array( $body ) ? $body : $raw, 'Cloud usage failed' );
+			if ( class_exists( 'SHAMGRCO_Log' ) ) {
+				SHAMGRCO_Log::add( 'cloud', false, $code, 'usage HTTP ' . $code, null, is_array( $body ) ? $body : self::summarize_http_body( $raw, $code ), array( 'ms' => $ms, 'method' => 'GET', 'url' => $url ) );
+			}
+			return $err;
+		}
+		$events = array();
+		foreach ( isset( $body['events'] ) && is_array( $body['events'] ) ? $body['events'] : array() as $row ) {
+			$events[] = self::format_usage_event( is_array( $row ) ? $row : array() );
+		}
+		$out = array(
+			'limit'  => $limit,
+			'events' => $events,
+		);
+		set_transient( self::USAGE_TRANSIENT, $out, 5 * MINUTE_IN_SECONDS );
+		return $out;
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: seo, search-console, google-analytics, ai, dashboard
 Requires at least: 6.7
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,8 +137,14 @@ In short: Google (Search Console / Analytics OAuth and reports), Growth Cloud at
 
 == Changelog ==
 
+= 1.6.2 =
+* Italian (and other bundled) plugin language: Settings, Profiles, Help, and the header menus follow your WordPress admin language again.
+* Header account menu: under Credits, shows the last 5 credit movements (what ran and how many credits).
+* Profiles: AI Recheck notices only for structural changes by site kind, not every new blog post.
+
 = 1.6.1 =
 * Profiles: AI Recheck notices only for structural changes (pages, products, key categories/topics by site kind), not every new blog post or editorial CPT.
+* Header account menu: under Credits, shows the last 5 credit movements (what ran and how many credits), like the Growth Cloud portal.
 
 = 1.6.0 =
 * Selling shops: new Sales tab (WooCommerce net revenue, orders, average order value, top and low products, categories, shipping countries) plus Overview Revenue / Avg order value after Refresh. Visuals use no credits.
@@ -304,8 +310,11 @@ In short: Google (Search Console / Analytics OAuth and reports), Growth Cloud at
 
 == Upgrade Notice ==
 
+= 1.6.2 =
+Plugin admin screens follow your WordPress language again when a translation is installed. Account menu shows recent credit use.
+
 = 1.6.1 =
-AI Recheck notices follow structural site changes only (by site kind), not every routine post.
+AI Recheck notices follow structural site changes only (by site kind), not every routine post. The account menu lists your last credit uses.
 
 = 1.6.0 =
 Selling shops get a Sales tab and Revenue / Avg order value on Overview after Refresh. Run Refresh once to fill store data.

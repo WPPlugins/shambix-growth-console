@@ -220,6 +220,7 @@
     if (j.cloud_balance != null) {
       paintCloudBalance(j.cloud_balance);
       pushCloudToFrame({ connected: true, balance: j.cloud_balance });
+      usageLoaded = false;
       const menu = $("#sgc-bb-account");
       const label = $("#sgc-bb-account-label");
       if (label && menu) {
@@ -666,6 +667,61 @@
     } catch (e) { /* ignore */ }
   }
 
+  let usageLoaded = false;
+  let usageLoading = false;
+  function paintUsageList(events, note) {
+    const list = $("#sgc-bb-usage");
+    if (!list) return;
+    if (note) {
+      list.hidden = false;
+      list.innerHTML = `<li class="sgc-bb-usage-note">${esc(note)}</li>`;
+      return;
+    }
+    const rows = Array.isArray(events) ? events.slice(0, 5) : [];
+    if (!rows.length) {
+      list.hidden = false;
+      list.innerHTML = `<li class="sgc-bb-usage-note">${esc(t("usageEmpty", "No recent credit activity"))}</li>`;
+      return;
+    }
+    list.hidden = false;
+    list.innerHTML = rows.map((ev) => {
+      const when = ev && ev.when ? String(ev.when) : "";
+      const label = ev && ev.label ? String(ev.label) : (ev && ev.kind ? String(ev.kind) : "");
+      const units = ev && ev.units != null ? Math.abs(Number(ev.units) || 0) : 0;
+      const credit = !!(ev && ev.credit);
+      const sign = credit ? "+" : "-";
+      const amtClass = credit ? "is-credit" : "is-debit";
+      return `<li class="sgc-bb-usage-item"><span class="sgc-bb-usage-main">${when ? `<span class="sgc-bb-usage-when">${esc(when)}</span>` : ""}${esc(label)}</span><span class="sgc-bb-usage-amt ${amtClass}">${esc(sign + String(units))}</span></li>`;
+    }).join("");
+  }
+  async function loadCreditUsage(force) {
+    const list = $("#sgc-bb-usage");
+    const menu = $("#sgc-bb-account");
+    if (!list || !menu) return;
+    if (menu.getAttribute("data-key-set") !== "1") {
+      list.hidden = true;
+      list.innerHTML = "";
+      return;
+    }
+    if (usageLoading) return;
+    if (usageLoaded && !force) return;
+    usageLoading = true;
+    paintUsageList(null, t("usageLoading", "Loading recent activity…"));
+    try {
+      const r = await post("shamgrco_cloud_usage", force ? { force: 1, limit: 5 } : { limit: 5 });
+      if (!r.success) {
+        paintUsageList(null, typeof r.data === "string" ? r.data : t("usageFailed", "Could not load recent activity"));
+        return;
+      }
+      usageLoaded = true;
+      paintUsageList((r.data && r.data.events) || []);
+    } catch (e) {
+      paintUsageList(null, t("usageFailed", "Could not load recent activity"));
+    } finally {
+      usageLoading = false;
+    }
+  }
+
   function paintAccountHeader(d) {
     const menu = $("#sgc-bb-account");
     const dot = $("#sgc-bb-account-dot");
@@ -709,6 +765,7 @@
     if (d.connected && d.balance != null) paintCloudBalance(d.balance);
     paintAccountHeader(d);
     pushCloudToFrame(d);
+    if (d.connected) usageLoaded = false;
     if (d.connected) {
       if (d.balance != null && Number(d.balance) <= 0) {
         paintSectionStatus(
@@ -1045,6 +1102,7 @@
         if (open) {
           placePanel(menu, panel);
           if (menu.id === "sgc-bb-tips") markTipsSeen();
+          if (menu.id === "sgc-bb-account") loadCreditUsage(false);
         } else {
           clearPanelPlace(panel);
         }

@@ -185,6 +185,9 @@ class SHAMGRCO_Admin {
 				'creditsFmt'       => /* translators: %s: credit balance */ __( 'Credits: %s', 'shambix-growth-console' ),
 				'creditsEllipsis'  => __( 'Credits: …', 'shambix-growth-console' ),
 				'profileCredits'   => /* translators: 1: profile name, 2: credit balance */ __( '%1$s · Credits: %2$s', 'shambix-growth-console' ),
+				'usageLoading'     => __( 'Loading recent activity…', 'shambix-growth-console' ),
+				'usageEmpty'       => __( 'No recent credit activity', 'shambix-growth-console' ),
+				'usageFailed'      => __( 'Could not load recent activity', 'shambix-growth-console' ),
 				'buyCredits'       => __( 'Buy credits', 'shambix-growth-console' ),
 				'lowCreditsStopped' => __( 'Not started. Add credits first, then run it again.', 'shambix-growth-console' ),
 				'creditsGuide'     => __( 'How many credits do I need?', 'shambix-growth-console' ),
@@ -915,6 +918,7 @@ class SHAMGRCO_Admin {
 									<?php endif; ?>
 									· <a href="<?php echo esc_url( $portal ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Manage in portal', 'shambix-growth-console' ); ?></a>
 								</p>
+								<ul class="sgc-bb-usage" id="sgc-bb-usage" hidden aria-live="polite" aria-label="<?php echo esc_attr__( 'Recent credit activity', 'shambix-growth-console' ); ?>"></ul>
 								<?php if ( empty( $cloud['connected'] ) ) : ?>
 									<p class="sgc-bb-acct-line sgc-bb-acct-warn" id="sgc-bb-acct-conn-warn"><span class="sgc-bb-dot is-bad is-pulse" aria-hidden="true"></span> <?php
 									echo wp_kses(
