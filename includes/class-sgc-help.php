@@ -206,7 +206,7 @@ class SHAMGRCO_Help {
 					'warn',
 					sprintf(
 						/* translators: %s: Profiles edit URL */
-						__( 'New published or scheduled content since the last AI profile. The Dashboard notice lists titles and URLs; you can dismiss it until the next publish. Run <b>AI Recheck</b> on <a href="%s">Profiles</a> when hubs or audit paths should follow the new pages. Body edits alone do not need Recheck (Regenerate AI advice covers those).', 'shambix-growth-console' ),
+						__( 'Structural changes (pages, products, or key categories/topics) since the last AI profile. The Dashboard notice lists them; dismiss until the next structural publish. Routine posts and similar editorial content do not need Recheck. Run <b>AI Recheck</b> on <a href="%s">Profiles</a> when hubs or audit paths should follow. Body edits alone: Regenerate AI advice.', 'shambix-growth-console' ),
 						$edit
 					),
 				);

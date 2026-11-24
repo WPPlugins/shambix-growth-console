@@ -433,7 +433,7 @@ class SHAMGRCO_Jobs {
 			SHAMGRCO_Wizard::clear_inventory_drift_cache( $profile_id );
 			$drift = SHAMGRCO_Wizard::inventory_drift( $profile_id );
 			if ( ! empty( $drift['drift'] ) ) {
-				$job['log'][] = __( 'New published or scheduled pages since last AI profile: AI Recheck recommended (Tips).', 'shambix-growth-console' );
+				$job['log'][] = __( 'Structural inventory changes since last AI profile (pages/products/key categories): AI Recheck recommended (Tips).', 'shambix-growth-console' );
 				self::save( $job );
 			}
 		}

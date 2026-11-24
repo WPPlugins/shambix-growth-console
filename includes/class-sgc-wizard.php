@@ -1186,12 +1186,165 @@ class SHAMGRCO_Wizard {
 	}
 
 	/**
-	 * Payload hashed by inventory_fp() (page paths + publish/future type counts).
+	 * Pure scope for inventory drift: which post types / taxonomies can change hubs or audit paths.
+	 * Routine posts / news / portfolio / rubrica CPTs are excluded; body edits never enter the fingerprint.
 	 *
-	 * @return array{pages:array<int,array{path:string,status:string}>,counts:array<string,int>}
+	 * @param string $site_kind services|shop|content
+	 * @param bool   $catalog_mode
+	 * @param array  $available Optional flags: product, product_cat, category, post_tag (default true when omitted).
+	 * @return array{post_types:string[],taxonomies:string[]}
 	 */
-	public static function inventory_fp_payload() {
-		$c    = self::wp_inventory_core();
+	public static function inventory_drift_scope( $site_kind, $catalog_mode = false, $available = array() ) {
+		$kind = class_exists( 'SHAMGRCO_Profiles' )
+			? SHAMGRCO_Profiles::normalize_site_kind( $site_kind )
+			: ( in_array( (string) $site_kind, array( 'services', 'shop', 'content' ), true ) ? (string) $site_kind : 'services' );
+		$catalog = ! empty( $catalog_mode );
+		if ( 'content' === $kind ) {
+			$catalog = false;
+		}
+		$has = static function ( $key ) use ( $available ) {
+			return ! array_key_exists( $key, $available ) || ! empty( $available[ $key ] );
+		};
+		$post_types = array( 'page' );
+		$taxonomies = array();
+		// Same gate as Profiles::is_product_site (shop or catalog_mode; content already forced off).
+		$is_product = ( 'shop' === $kind ) || $catalog;
+		if ( $is_product && $has( 'product' ) ) {
+			$post_types[] = 'product';
+		}
+		if ( $is_product && $has( 'product_cat' ) ) {
+			$taxonomies[] = 'product_cat';
+		}
+		if ( 'content' === $kind ) {
+			if ( $has( 'category' ) ) {
+				$taxonomies[] = 'category';
+			}
+			if ( $has( 'post_tag' ) ) {
+				$taxonomies[] = 'post_tag';
+			}
+		}
+		return array(
+			'post_types' => array_values( array_unique( $post_types ) ),
+			'taxonomies' => array_values( array_unique( $taxonomies ) ),
+		);
+	}
+
+	/**
+	 * Live drift scope for a profile (falls back to active profile when $id empty).
+	 *
+	 * @param string|null $id Profile id.
+	 * @return array{post_types:string[],taxonomies:string[]}
+	 */
+	public static function inventory_drift_scope_for_profile( $id = null ) {
+		$kind    = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::site_kind( $id ) : 'services';
+		$catalog = class_exists( 'SHAMGRCO_Profiles' ) ? SHAMGRCO_Profiles::catalog_mode( $id ) : false;
+		$avail   = array(
+			'product'     => post_type_exists( 'product' ),
+			'product_cat' => taxonomy_exists( 'product_cat' ),
+			'category'    => taxonomy_exists( 'category' ),
+			'post_tag'    => taxonomy_exists( 'post_tag' ),
+		);
+		return self::inventory_drift_scope( $kind, $catalog, $avail );
+	}
+
+	/**
+	 * Money / topic term rows for drift fingerprint and notice list.
+	 *
+	 * @param string[] $taxonomies
+	 * @param string   $base Site base URL without trailing slash.
+	 * @return array<int,array{path:string,title:string,status:string,type:string,type_label:string,url:string}>
+	 */
+	private static function inventory_drift_term_items( $taxonomies, $base ) {
+		$items = array();
+		$labels = array(
+			'product_cat' => __( 'Product category', 'shambix-growth-console' ),
+			'category'    => __( 'Category', 'shambix-growth-console' ),
+			'post_tag'    => __( 'Tag', 'shambix-growth-console' ),
+		);
+		foreach ( (array) $taxonomies as $tax ) {
+			$tax = sanitize_key( (string) $tax );
+			if ( ! $tax || ! taxonomy_exists( $tax ) ) {
+				continue;
+			}
+			$cap = ( 'product_cat' === $tax ) ? 120 : 80;
+			$terms = get_terms(
+				array(
+					'taxonomy'   => $tax,
+					'hide_empty' => true,
+					'number'     => $cap,
+					'orderby'    => 'count',
+					'order'      => 'DESC',
+				)
+			);
+			if ( is_wp_error( $terms ) || ! is_array( $terms ) ) {
+				continue;
+			}
+			// product_cat: prefer roots + hot children via existing soft-cap helper when enough rows.
+			if ( 'product_cat' === $tax ) {
+				$raw = array();
+				foreach ( $terms as $t ) {
+					$raw[] = array(
+						'id'     => (int) $t->term_id,
+						'slug'   => (string) $t->slug,
+						'name'   => (string) $t->name,
+						'parent' => (int) $t->parent,
+						'count'  => (int) $t->count,
+					);
+				}
+				$default_cat = (int) get_option( 'default_product_cat' );
+				$picked      = self::select_woo_cat_terms( $raw, $default_cat, 80 );
+				$keep_ids    = array();
+				foreach ( $picked as $row ) {
+					if ( ! empty( $row['id'] ) ) {
+						$keep_ids[ (int) $row['id'] ] = true;
+					}
+				}
+				if ( $keep_ids ) {
+					$terms = array_values(
+						array_filter(
+							$terms,
+							static function ( $t ) use ( $keep_ids ) {
+								return isset( $keep_ids[ (int) $t->term_id ] );
+							}
+						)
+					);
+				}
+			}
+			$type_label = isset( $labels[ $tax ] ) ? $labels[ $tax ] : $tax;
+			foreach ( $terms as $t ) {
+				$link = get_term_link( $t );
+				if ( is_wp_error( $link ) ) {
+					continue;
+				}
+				$path = class_exists( 'SHAMGRCO_Collector' ) ? SHAMGRCO_Collector::path( $link ) : '';
+				if ( ! $path ) {
+					continue;
+				}
+				$path = self::normalize_inventory_path( $path );
+				$url  = ( '/' === $path ) ? $base . '/' : $base . $path;
+				$items[] = array(
+					'path'       => $path,
+					'title'      => (string) $t->name,
+					'status'     => 'live',
+					'type'       => 'term:' . $tax,
+					'type_label' => $type_label,
+					'url'        => $url,
+				);
+			}
+		}
+		return $items;
+	}
+
+	/**
+	 * Payload hashed by inventory_fp() (structural pages/products + money/topic terms).
+	 *
+	 * @param string|null $id Profile id (site-kind aware).
+	 * @return array{pages:array,counts:array<string,int>,terms:array}
+	 */
+	public static function inventory_fp_payload( $id = null ) {
+		$scope = self::inventory_drift_scope_for_profile( $id );
+		// Pages already all-languages via wp_inventory_core; counts/terms match that scope.
+		$c = self::wp_inventory_core();
 		$rows = array();
 		foreach ( isset( $c['pages'] ) ? $c['pages'] : array() as $pg ) {
 			$rows[] = array(
@@ -1205,68 +1358,91 @@ class SHAMGRCO_Wizard {
 				return strcmp( $a['path'], $b['path'] );
 			}
 		);
-		$types = array(
-			'page' => 0,
-			'post' => 0,
-		);
-		$count_args = self::inventory_list_args(
-			array(
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'no_found_rows'  => false,
-			)
-		);
-		foreach ( array( 'page', 'post' ) as $pt ) {
-			$q            = new WP_Query( array_merge( $count_args, array( 'post_type' => $pt ) ) );
-			$types[ $pt ] = (int) $q->found_posts;
-		}
-		foreach ( get_post_types( array( 'public' => true, '_builtin' => false ), 'names' ) as $pt ) {
-			$q            = new WP_Query( array_merge( $count_args, array( 'post_type' => $pt ) ) );
-			$types[ $pt ] = (int) $q->found_posts;
-			if ( count( $types ) >= 17 ) {
-				break;
+		$extra = self::with_all_languages(
+			function () use ( $scope ) {
+				$types = array();
+				$count_args = self::inventory_list_args(
+					array(
+						'posts_per_page' => 1,
+						'fields'         => 'ids',
+						'no_found_rows'  => false,
+					)
+				);
+				foreach ( $scope['post_types'] as $pt ) {
+					if ( ! post_type_exists( $pt ) ) {
+						continue;
+					}
+					$q            = new WP_Query( array_merge( $count_args, array( 'post_type' => $pt ) ) );
+					$types[ $pt ] = (int) $q->found_posts;
+				}
+				ksort( $types );
+				$base      = class_exists( 'SHAMGRCO_Settings' ) ? rtrim( (string) SHAMGRCO_Settings::get( 'site_base' ), '/' ) : rtrim( (string) home_url(), '/' );
+				$term_rows = array();
+				foreach ( self::inventory_drift_term_items( $scope['taxonomies'], $base ) as $row ) {
+					$term_rows[] = array(
+						'path'   => $row['path'],
+						'status' => 'live',
+						'type'   => $row['type'],
+					);
+				}
+				usort(
+					$term_rows,
+					static function ( $a, $b ) {
+						$c = strcmp( $a['type'], $b['type'] );
+						return 0 !== $c ? $c : strcmp( $a['path'], $b['path'] );
+					}
+				);
+				return array(
+					'counts' => $types,
+					'terms'  => $term_rows,
+				);
 			}
-		}
-		ksort( $types );
+		);
 		return array(
 			'pages'  => $rows,
-			'counts' => $types,
+			'counts' => isset( $extra['counts'] ) ? $extra['counts'] : array(),
+			'terms'  => isset( $extra['terms'] ) ? $extra['terms'] : array(),
 		);
 	}
 
 	/**
-	 * Cheap fingerprint of publish+future inventory identity (paths + status + type counts).
-	 * Ignores post modified dates: body edits are for AI analysis; this flags new/removed/scheduled pages for AI Recheck.
+	 * Cheap fingerprint of structural inventory identity (pages/products + money/topic terms).
+	 * Ignores routine posts and body edits; those do not need AI Recheck.
 	 *
+	 * @param string|null $id Profile id.
 	 * @return string sha256 hex or ''
 	 */
-	public static function inventory_fp() {
-		$payload = self::inventory_fp_payload();
+	public static function inventory_fp( $id = null ) {
+		$payload = self::inventory_fp_payload( $id );
 		$json    = wp_json_encode( $payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		return $json ? hash( 'sha256', $json ) : '';
 	}
 
 	/**
-	 * Live publish/future content for drift detail (title + path + status + type label).
+	 * Live structural content for drift detail (pages/products + money/topic terms).
 	 *
+	 * @param string|null $id Profile id.
 	 * @return array<int,array{path:string,title:string,status:string,type:string,type_label:string,url:string}>
 	 */
-	public static function inventory_content_items() {
+	public static function inventory_content_items( $id = null ) {
+		$scope = self::inventory_drift_scope_for_profile( $id );
 		return self::with_all_languages(
-			function () {
-				$base  = class_exists( 'SHAMGRCO_Settings' ) ? rtrim( (string) SHAMGRCO_Settings::get( 'site_base' ), '/' ) : rtrim( (string) home_url(), '/' );
-				$types = array(
-					'page' => __( 'Page', 'shambix-growth-console' ),
-					'post' => __( 'Post', 'shambix-growth-console' ),
+			function () use ( $scope ) {
+				$base = class_exists( 'SHAMGRCO_Settings' ) ? rtrim( (string) SHAMGRCO_Settings::get( 'site_base' ), '/' ) : rtrim( (string) home_url(), '/' );
+				$labels = array(
+					'page'    => __( 'Page', 'shambix-growth-console' ),
+					'product' => __( 'Product', 'shambix-growth-console' ),
 				);
-				foreach ( get_post_types( array( 'public' => true, '_builtin' => false ), 'objects' ) as $pt ) {
-					$types[ $pt->name ] = $pt->labels->singular_name ? (string) $pt->labels->singular_name : (string) $pt->label;
-					if ( count( $types ) >= 17 ) {
-						break;
-					}
-				}
 				$items = array();
-				foreach ( $types as $pt => $type_label ) {
+				foreach ( $scope['post_types'] as $pt ) {
+					if ( ! post_type_exists( $pt ) ) {
+						continue;
+					}
+					$type_label = isset( $labels[ $pt ] ) ? $labels[ $pt ] : $pt;
+					$obj        = get_post_type_object( $pt );
+					if ( $obj && ! empty( $obj->labels->singular_name ) ) {
+						$type_label = (string) $obj->labels->singular_name;
+					}
 					$limit = ( 'page' === $pt ) ? 60 : 40;
 					$posts = get_posts(
 						self::inventory_list_args(
@@ -1293,6 +1469,9 @@ class SHAMGRCO_Wizard {
 							'url'        => $url,
 						);
 					}
+				}
+				foreach ( self::inventory_drift_term_items( $scope['taxonomies'], $base ) as $row ) {
+					$items[] = $row;
 				}
 				return $items;
 			}
@@ -1340,9 +1519,9 @@ class SHAMGRCO_Wizard {
 	 * @param array<int,array{path:string,title:string,status:string,type:string}> $stored_snap
 	 * @return array<int,array{path:string,title:string,status:string,type:string,type_label:string,url:string,change:string}>
 	 */
-	public static function inventory_drift_new_items( $stored_snap, $live_items = null ) {
+	public static function inventory_drift_new_items( $stored_snap, $live_items = null, $id = null ) {
 		if ( null === $live_items ) {
-			$live_items = self::inventory_content_items();
+			$live_items = self::inventory_content_items( $id );
 		}
 		if ( ! is_array( $stored_snap ) ) {
 			$stored_snap = array();
@@ -1392,7 +1571,7 @@ class SHAMGRCO_Wizard {
 		if ( ! $id ) {
 			return false;
 		}
-		$live = self::inventory_fp();
+		$live = self::inventory_fp( $id );
 		if ( '' === $live ) {
 			return false;
 		}
@@ -1412,7 +1591,7 @@ class SHAMGRCO_Wizard {
 		if ( ! $id ) {
 			return false;
 		}
-		$live = self::inventory_fp();
+		$live = self::inventory_fp( $id );
 		if ( '' === $live ) {
 			return false;
 		}
@@ -1479,14 +1658,14 @@ class SHAMGRCO_Wizard {
 		if ( ! is_array( $m ) ) {
 			return false;
 		}
-		$fp = self::inventory_fp();
+		$fp = self::inventory_fp( $id );
 		if ( '' === $fp ) {
 			return false;
 		}
 		$m['inventory_fp']         = $fp;
 		$m['inventory_fp_at']      = gmdate( 'c' );
-		$m['inventory_fp_ver']     = 3;
-		$m['inventory_items_snap'] = self::inventory_items_snap_compact( self::inventory_content_items() );
+		$m['inventory_fp_ver']     = 4;
+		$m['inventory_items_snap'] = self::inventory_items_snap_compact( self::inventory_content_items( $id ) );
 		$ok = SHAMGRCO_Profiles::write_meta( $id, $m );
 		if ( $ok ) {
 			delete_transient( 'shamgrco_inv_drift_' . $id );
@@ -1520,15 +1699,16 @@ class SHAMGRCO_Wizard {
 		if ( ! is_array( $m ) ) {
 			return array( 'drift' => false );
 		}
-		// v1: modified dates. v2: path identity. v3: all-languages + language-home paths (/it/ not /it/home/).
+		// v1: modified dates. v2: path identity. v3: all-languages + language-home paths.
+		// v4: structural only (pages/products + money/topic terms; ignore routine posts/CPTs).
 		$ver = isset( $m['inventory_fp_ver'] ) ? (int) $m['inventory_fp_ver'] : 1;
-		if ( $ver < 3 ) {
+		if ( $ver < 4 ) {
 			self::stamp_inventory_fp( $id );
 			$out = array( 'drift' => false, 'stamped' => true );
 			set_transient( $cache_key, array( 'drift' => false ), 6 * HOUR_IN_SECONDS );
 			return $out;
 		}
-		$live = self::inventory_fp();
+		$live = self::inventory_fp( $id );
 		if ( '' === $live ) {
 			return array( 'drift' => false );
 		}
@@ -1541,8 +1721,8 @@ class SHAMGRCO_Wizard {
 		}
 		$out = array( 'drift' => ( $live !== $stored ) );
 		if ( $out['drift'] ) {
-			$snap          = isset( $m['inventory_items_snap'] ) && is_array( $m['inventory_items_snap'] ) ? $m['inventory_items_snap'] : array();
-			$out['items']  = self::inventory_drift_new_items( $snap );
+			$snap         = isset( $m['inventory_items_snap'] ) && is_array( $m['inventory_items_snap'] ) ? $m['inventory_items_snap'] : array();
+			$out['items'] = self::inventory_drift_new_items( $snap, null, $id );
 		}
 		set_transient( $cache_key, $out, 6 * HOUR_IN_SECONDS );
 		return $out;
@@ -1567,7 +1747,7 @@ class SHAMGRCO_Wizard {
 		$has_snap = is_array( $meta ) && ! empty( $meta['inventory_items_snap'] );
 		$items    = isset( $drift['items'] ) && is_array( $drift['items'] ) ? $drift['items'] : array();
 		if ( ! $items && $has_snap ) {
-			$items = self::inventory_drift_new_items( $meta['inventory_items_snap'] );
+			$items = self::inventory_drift_new_items( $meta['inventory_items_snap'], null, $id );
 		}
 		?>
 		<div class="notice notice-info is-dismissible inline sgc-inv-drift-notice" data-profile="<?php echo esc_attr( $id ); ?>">
@@ -1576,7 +1756,7 @@ class SHAMGRCO_Wizard {
 			echo wp_kses(
 				sprintf(
 					/* translators: %s: URL to Profiles edit page */
-					__( 'New published or scheduled content since the last AI profile check. Run <strong>AI Recheck</strong> on <a href="%s">Profiles</a> so hubs and audit paths stay accurate. Refresh still works while the profile stays ready. Body content edits alone do not need Recheck (use <strong>Regenerate AI advice</strong> for those). After Recheck, Regenerate if the Action plan still targets outdated draft paths.', 'shambix-growth-console' ),
+					__( 'Structural site changes (pages, products, or key categories/topics) since the last AI profile check. Run <strong>AI Recheck</strong> on <a href="%s">Profiles</a> if hubs or audit paths should follow them. Routine posts and similar editorial content do not need Recheck. Refresh still works while the profile stays ready. Body edits alone: use <strong>Regenerate AI advice</strong>. After Recheck, Regenerate if the Action plan still targets outdated draft paths.', 'shambix-growth-console' ),
 					esc_url( $recheck )
 				),
 				array(
@@ -1615,9 +1795,9 @@ class SHAMGRCO_Wizard {
 					?></p>
 				<?php endif; ?>
 			<?php elseif ( ! $has_snap ) : ?>
-				<p class="description"><?php echo esc_html__( 'Run AI Recheck once to store a content snapshot; new items will be listed here on the next publish.', 'shambix-growth-console' ); ?></p>
+				<p class="description"><?php echo esc_html__( 'Run AI Recheck once to store an inventory snapshot; new structural items will be listed here afterward.', 'shambix-growth-console' ); ?></p>
 			<?php else : ?>
-				<p class="description"><?php echo esc_html__( 'Publishing activity changed since the last profile check, but no new URLs were found in the stored snapshot. Run AI Recheck to refresh hubs and audit paths.', 'shambix-growth-console' ); ?></p>
+				<p class="description"><?php echo esc_html__( 'Structural inventory changed since the last profile check, but no new URLs were found in the stored snapshot. Run AI Recheck to refresh hubs and audit paths.', 'shambix-growth-console' ); ?></p>
 			<?php endif; ?>
 		</div>
 		<?php
