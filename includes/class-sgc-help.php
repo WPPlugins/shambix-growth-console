@@ -206,7 +206,7 @@ class SHAMGRCO_Help {
 					'warn',
 					sprintf(
 						/* translators: %s: Profiles edit URL */
-						__( 'Structural changes (pages, products, or key categories/topics) since the last AI profile. The Dashboard notice lists them; dismiss until the next structural publish. Routine posts and similar editorial content do not need Recheck. Run <b>AI Recheck</b> on <a href="%s">Profiles</a> when hubs or audit paths should follow. Body edits alone: Regenerate AI advice.', 'shambix-growth-console' ),
+						__( 'Your site changed since the AI last studied it (pages, products or main categories added or removed). Run <b>AI Recheck</b> on <a href="%s">Profiles</a> so the advice covers them. New blog posts and text edits do not need it.', 'shambix-growth-console' ),
 						$edit
 					),
 				);
@@ -219,12 +219,12 @@ class SHAMGRCO_Help {
 				$dfs
 					? sprintf(
 						/* translators: %s: Help URL */
-						__( 'DataForSEO is configured but no Trends data yet, run <b>Refresh data</b> (with keyword research) to enrich. <a href="%s">How →</a>', 'shambix-growth-console' ),
+						__( 'DataForSEO is set up but has no data yet. Run <b>Refresh data</b> with keyword research. <a href="%s">How →</a>', 'shambix-growth-console' ),
 						esc_url( self::url( 'trends' ) )
 					)
 					: sprintf(
 						/* translators: %s: Help URL */
-						__( 'DataForSEO is <b>optional</b>. Keyword opportunities already work from autocomplete + Search Console. Add it in Settings for Trend idx and/or a weekly SERP panel. <a href="%s">Add later →</a>', 'shambix-growth-console' ),
+						__( 'DataForSEO is <b>optional</b>: keyword ideas already work without it. Add it in Settings if you also want search-interest trends and a weekly look at who ranks for your searches. <a href="%s">Add later →</a>', 'shambix-growth-console' ),
 						esc_url( self::url( 'trends' ) )
 					),
 			);
@@ -254,7 +254,7 @@ class SHAMGRCO_Help {
 				'ok',
 				sprintf(
 					/* translators: %s: Help URL for weekly routine */
-					__( 'All set. Read Overview (Where things stand + Recommended Action Plan), then work the Action plan and mark tasks <b>Done</b> as you ship them, Overview → Shipped updates automatically. <a href="%s">Weekly routine →</a>', 'shambix-growth-console' ),
+					__( 'All set. Read the Overview, work through the Action plan and mark tasks <b>Done</b> as you finish them. <a href="%s">Weekly routine →</a>', 'shambix-growth-console' ),
 					esc_url( self::url( 'routine' ) )
 				),
 			);
@@ -396,7 +396,7 @@ class SHAMGRCO_Help {
 							(int) $s['kw_count'],
 							(int) $s['kw_days'],
 							empty( $s['kw_enabled'] )
-								? __( ' (autocomplete off, GSC rematch only)', 'shambix-growth-console' )
+								? __( ' (search suggestions off, Search Console data only)', 'shambix-growth-console' )
 								: sprintf(
 									/* translators: %d: refresh interval in days */
 									__( ' (auto-refreshed every %d days)', 'shambix-growth-console' ),
@@ -443,7 +443,7 @@ class SHAMGRCO_Help {
 				<h2><?php esc_html_e( '3. The buttons', 'shambix-growth-console' ); ?></h2>
 				<p><?php echo wp_kses_post( __( 'Default weekly pass: <b>Refresh data</b> with <b>+ AI</b>. Untick + AI when you only want fresh numbers.', 'shambix-growth-console' ) ); ?></p>
 				<dl class="sgc-dl">
-					<dt><?php esc_html_e( 'Refresh data', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'Needs a <b>ready</b> profile. Pulls Search Console and GA4, discovers GA4 outcome event names into Settings, audits your pages, updates keywords, and rebuilds the dashboard. Keep the tab open; it resumes if you reload.', 'shambix-growth-console' ) ); ?></dd>
+					<dt><?php esc_html_e( 'Refresh data', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'Needs a <b>ready</b> profile. Gets your latest Search Console and Analytics data, checks your key pages and updates the dashboard. Keep the tab open; if you reload, it continues where it stopped.', 'shambix-growth-console' ) ); ?></dd>
 					<dt><?php esc_html_e( '+ AI', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Runs AI advice after Refresh (uses credits). Leave on for the weekly plan; untick for numbers only.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( '+ keywords', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Forces a full keyword research run (slower). Use after changing hubs or seeds; leave unticked otherwise.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Regenerate AI advice', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Rewrites Overview and the Action plan from existing data. Refresh first if numbers are old.', 'shambix-growth-console' ); ?></dd>
@@ -456,15 +456,15 @@ class SHAMGRCO_Help {
 				<h2><?php esc_html_e( '4. The dashboard tabs', 'shambix-growth-console' ); ?></h2>
 				<dl class="sgc-dl">
 					<dt><?php esc_html_e( 'Overview', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'KPIs, AI summary, the top three open tasks, weekly charts with numbered site-change markers, and what you shipped.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Funnels', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Organic search stage funnel (impressions → clicks → visits → organic outcomes; Overview Tracked leads counts all channels), monthly Search Console trend, then on-site path flow, likely abandon pages, and pages closest to conversion from all channels. Dead GA paths stay on Tracking health.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Funnels', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'How people from Google move toward contacting you or buying: impressions, clicks, visits, then leads or sales. Also shows the monthly search trend, the pages where people leave and the pages closest to a conversion.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Search queries', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Buyer-intent queries where you already rank near page 1, plus rising queries.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Service pages / Product pages', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Your money pages: index status, impressions, top queries, and on-page issues.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Keyword opportunities', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Keyword ideas scored for demand and fit with your money pages. Filter and export as needed.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Content', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Pages Google showed recently, with flags for hobbyist traffic that rarely converts.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Sources', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Where visitors come from: channels, top sources, countries, devices, and visits referred from AI tools such as ChatGPT or Perplexity (referral attribution, not whether the tools cite your pages). Monthly search trend lives on Funnels.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Sales', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'On active selling shops only: WooCommerce net revenue, orders, average order value, top and low products, categories, and shipping countries (not searcher countries). Overview also shows Revenue and Avg order value after Refresh. No credits for the visuals.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'GA4 events (90 days), referral spam, dead GA paths (404s / probes) with CSV export, sitemaps, and a tracking checklist with plain-language checks (click vs session ratio, outcomes, spam, Direct share, Woo vs GA4 order mismatch on selling shops, and similar). Outcome rows (page + day) support − for KPI test exclusions; count shows raw (−excluded) · net. Outcome names come from Settings (discovered on Refresh). Custom marks non-standard GA4 event names. Overview updates after save.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list by priority. View or Edit icons open the live page or WordPress editor (posts, pages, and categories when editable). With an SEO plugin active, content tasks also show a reminder chip. Mark Done (optional note) or Ignore; export or print when you want.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Sources', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Where visitors come from: channels, websites, countries, devices, and AI tools such as ChatGPT or Perplexity that sent you visits.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Sales', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Shops only: WooCommerce revenue, orders, average order value, best and weakest products, categories and shipping countries. Uses no credits.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Tracking health', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Checks that your analytics work: which events are recorded, spam visits, broken pages that visitors hit, sitemaps, and a simple checklist. On shops it also flags when WooCommerce and Google Analytics count different orders. If one of your own test leads or orders got counted, click − on its row to leave it out of the Overview.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Action plan', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'The full task list, most important first. Each task links to the page and its editor. Mark it Done (with an optional note) or Ignore. You can export or print the list.', 'shambix-growth-console' ); ?></dd>
 				</dl>
 			</section>
 
@@ -482,7 +482,7 @@ class SHAMGRCO_Help {
 						);
 					?></li>
 					<li><?php echo wp_kses_post( __( 'Click <b>Test Google connection</b>. If it fails, confirm that account can open the same property in Search Console / GA4.', 'shambix-growth-console' ) ); ?></li>
-					<li><?php echo wp_kses_post( __( 'After Refresh, edit <b>GA4 lead events</b> / <b>GA4 purchase events</b> in Settings if you need to add or remove outcome names (remove suppresses rediscovery).', 'shambix-growth-console' ) ); ?></li>
+					<li><?php echo wp_kses_post( __( 'After the first Refresh, check <b>GA4 lead events</b> / <b>GA4 purchase events</b> in Settings: these are the actions counted as leads or sales. Remove any that are not real enquiries or orders.', 'shambix-growth-console' ) ); ?></li>
 				</ol>
 				<p><?php
 					printf(
@@ -516,7 +516,7 @@ class SHAMGRCO_Help {
 					<li><?php echo wp_kses_post( __( 'Dashboard → <b>Refresh data</b> (tick <b>+ AI</b> for the first advice report).', 'shambix-growth-console' ) ); ?></li>
 				</ol>
 				<p><?php echo wp_kses_post( __( 'Refresh, Ask, Regenerate, and automatic refresh all need a <em>ready</em> profile. After big site changes, run AI Recheck. See <a href="#credits">Credits &amp; prices</a> for packs and typical usage.', 'shambix-growth-console' ) ); ?></p>
-				<p><?php echo wp_kses_post( __( 'If AI stops mid-run: completed work is already charged. Advice may show as incomplete until you Regenerate. Profiling does not become ready until Build/Recheck finishes. Check the Dashboard log or <a href="#troubleshooting">Troubleshooting</a>.', 'shambix-growth-console' ) ); ?></p>
+				<p><?php echo wp_kses_post( __( 'If the AI stops halfway, the work already done is still charged and the advice may look incomplete: click Regenerate. A profile becomes ready only when Build or Recheck finishes. See the Dashboard log or <a href="#troubleshooting">Troubleshooting</a>.', 'shambix-growth-console' ) ); ?></p>
 			</section>
 
 			<section id="credits" class="sgc-card">
@@ -529,7 +529,7 @@ class SHAMGRCO_Help {
 				</tbody></table>
 				<p class="description"><?php esc_html_e( 'Per-credit discounts are vs the Small pack. Prices may change so we can keep using the best models at the lowest price. EUR for now.', 'shambix-growth-console' ); ?></p>
 				<p><?php esc_html_e( 'A full analysis uses many credits because the AI may read several pages and write a long plan.', 'shambix-growth-console' ); ?></p>
-				<p><?php esc_html_e( 'With fewer than 100 credits, we warn you before an AI analysis or a profile build or recheck. If your credits run out halfway, the run stops and the credits already used are not refunded, because the AI has already done that work. Adding credits first avoids that.', 'shambix-growth-console' ); ?></p>
+				<p><?php esc_html_e( 'Below 100 credits, we warn you before an AI analysis or profile build. If credits run out halfway, the run stops and the credits already used are not refunded, since that work was done. Top up first to avoid this.', 'shambix-growth-console' ); ?></p>
 				<p><b><?php esc_html_e( 'Typical use (medium site):', 'shambix-growth-console' ); ?></b></p>
 				<ul class="ul-disc">
 					<li><?php echo wp_kses_post( __( '<b>First profile:</b> about 40–120 credits once.', 'shambix-growth-console' ) ); ?></li>
@@ -591,7 +591,7 @@ class SHAMGRCO_Help {
 			<section id="schedule" class="sgc-card">
 				<h2><?php esc_html_e( '8. Automatic refresh', 'shambix-growth-console' ); ?></h2>
 				<p><?php echo wp_kses_post( __( 'Settings → Refresh: choose <em>Weekly</em> or <em>Daily</em>, optionally with AI. Needs a <em>ready</em> default profile.', 'shambix-growth-console' ) ); ?></p>
-				<p><?php echo wp_kses_post( __( 'WordPress WP-Cron runs when someone visits the site or opens wp-admin. If the due time was missed, Growth Console starts a catch-up when an admin next opens wp-admin.', 'shambix-growth-console' ) ); ?></p>
+				<p><?php echo wp_kses_post( __( 'The automatic refresh starts when someone visits the site or an admin opens WordPress. If a run was missed, it catches up the next time an admin logs in.', 'shambix-growth-console' ) ); ?></p>
 				<p><?php echo wp_kses_post( __( 'A real server cron that hits <code>wp-cron.php</code> is optional (last resort for fully unattended sites). Example:', 'shambix-growth-console' ) ); ?></p>
 				<p><code class="sgc-code"><?php echo esc_html( $cron ); ?></code></p>
 				<p><b><?php
@@ -618,13 +618,13 @@ class SHAMGRCO_Help {
 				<h2><?php esc_html_e( '9. Settings & Profiles', 'shambix-growth-console' ); ?></h2>
 				<p><?php echo wp_kses_post( __( '<b>Settings</b> = connections: Growth Cloud key, Google (including GA4 outcome event lists for this property), optional DataForSEO Trends/SERP, advice language, refresh schedule.', 'shambix-growth-console' ) ); ?></p>
 				<p><?php echo wp_kses_post( __( '<b>Advice language</b> controls AI output (summaries, Action plan, Ask). Your WordPress language controls the admin screens.', 'shambix-growth-console' ) ); ?></p>
-				<p><?php echo wp_kses_post( __( '<b>Profiles</b> = how the site is understood (business context, owner constraints, KPI test exclusions, money pages, pages to audit, milestones). Build / Recheck until <b>ready</b> before Refresh or Ask.', 'shambix-growth-console' ) ); ?></p>
+				<p><?php echo wp_kses_post( __( '<b>Profiles</b> tell the AI how your site works: what you offer, your rules, your key pages and the dates of big changes. A profile must be <b>ready</b> before Refresh or Ask AI.', 'shambix-growth-console' ) ); ?></p>
 				<dl class="sgc-dl">
 					<dt><?php esc_html_e( 'Owner constraints', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Standing rules for every advice run (e.g. do not change titles). Saving this does not need AI Recheck.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Sites like yours', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Optional 0-10 peer domains for Advice context only (no ranks). Prefer empty if nothing fits. Saving does not need AI Recheck or a dashboard rebuild.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'KPI test exclusions', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Dated test leads or purchases to subtract from Overview and the dashboard widget. Optional event names and page paths limit the subtract. Editable in place; also addable from Tracking. Stays Ready and rebuilds the dashboard (no AI Recheck).', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Site kind', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Services / leads, Shop / ecommerce, or Blog / editorial. Blog / editorial uses your categories as topics and measures reach, engaged visits and optional signups instead of leads. After changing it, run AI Recheck, then Refresh data, so hubs and keyword seeds match.', 'shambix-growth-console' ); ?></dd>
-					<dt><?php esc_html_e( 'Money hubs', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'Your money pages (services or product categories). After changes: AI Recheck, then Refresh with <b>+ keywords</b>.', 'shambix-growth-console' ) ); ?></dd>
+					<dt><?php esc_html_e( 'Sites like yours', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Optional: up to 10 similar websites, so the AI understands your market. Leave it empty if none fit.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'KPI test exclusions', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Test leads or orders you made yourself, so they are not counted in the Overview. You can also add them from the Tracking tab.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Site kind', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Services (leads), Shop (sales) or Blog (readers and signups). It changes what the dashboard measures. After changing it, run AI Recheck, then Refresh data.', 'shambix-growth-console' ); ?></dd>
+					<dt><?php esc_html_e( 'Money hubs', 'shambix-growth-console' ); ?></dt><dd><?php echo wp_kses_post( __( 'The pages that bring you business (services or product categories). After changing them, run AI Recheck, then Refresh with <b>+ keywords</b>.', 'shambix-growth-console' ) ); ?></dd>
 					<dt><?php esc_html_e( 'Pages to audit', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Paths checked for title, meta, H1, and thin copy.', 'shambix-growth-console' ); ?></dd>
 					<dt><?php esc_html_e( 'Chart milestones', 'shambix-growth-console' ); ?></dt><dd><?php esc_html_e( 'Markers on charts and a before/after date on Overview so you can judge big changes over time.', 'shambix-growth-console' ); ?></dd>
 				</dl>
@@ -662,7 +662,7 @@ class SHAMGRCO_Help {
 					<dt><?php esc_html_e( 'AI failed or timed out', 'shambix-growth-console' ); ?></dt><dd><?php
 						printf(
 							/* translators: %s: Logs admin URL */
-							wp_kses_post( __( 'Check <a href="%s">Logs</a>. Low credits → buy a pack in the portal. Wrong key → re-paste it in Settings. Mid-run stops: Regenerate for a full new analysis (completed work is already charged).', 'shambix-growth-console' ) ),
+							wp_kses_post( __( 'Check <a href="%s">Logs</a>. Low credits: buy a pack in the portal. Wrong key: paste it again in Settings. If a run stopped halfway, click Regenerate (work already done is charged).', 'shambix-growth-console' ) ),
 							esc_url( admin_url( 'admin.php?page=shamgrco-logs' ) )
 						);
 					?></dd>

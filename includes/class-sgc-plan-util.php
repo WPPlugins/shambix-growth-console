@@ -902,6 +902,7 @@ class SHAMGRCO_Plan_Util {
 			'tel_click',
 			'phone_click',
 			'contact_link_click',
+			'whatsapp_click',
 		);
 	}
 
@@ -939,10 +940,32 @@ class SHAMGRCO_Plan_Util {
 		if ( isset( $platform[ $n ] ) && ! self::ga4_event_name_in_list( $n, $seeds_l ) ) {
 			return null;
 		}
-		if ( self::ga4_event_name_in_list( $n, $seeds_l ) || ! isset( $platform[ $n ] ) ) {
+		if ( self::ga4_event_name_in_list( $n, $seeds_l ) ) {
+			return 'leads';
+		}
+		// Unknown custom events join the lead/goal list automatically only when the name itself reads
+		// like a conversion (form submit, lead, email, phone, WhatsApp, signup, booking...). Interest
+		// signals (CTA clicks, views, reads, shares) stay out; the owner can still add them in Settings.
+		if ( ! isset( $platform[ $n ] ) && self::ga4_is_conversion_event_name( $n ) ) {
 			return 'leads';
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a custom event name reads like a conversion (enquiry, signup, booking), not interest or navigation.
+	 * Matches whole name segments, so 'newsletter_signup' and 'audit_request_submit' qualify while
+	 * 'service_cta_click', 'read_article' and 'share_whatsapp' do not.
+	 *
+	 * @param string $n Sanitized event name.
+	 * @return bool
+	 */
+	public static function ga4_is_conversion_event_name( $n ) {
+		$n = (string) $n;
+		if ( preg_match( '/(^|_)(view|views|read|scroll|open|impression|share|cta|nav|menu)(_|$)/', $n ) ) {
+			return false;
+		}
+		return (bool) preg_match( '/(^|_)(lead|leads|submit|submission|mailto|email|whatsapp|tel|phone|call|enquiry|inquiry|quote|signup|subscribe|subscription|newsletter|register|registration|booking|appointment|reservation|demo|trial)(_|$)/', $n );
 	}
 
 	/**
